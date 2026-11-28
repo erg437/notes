@@ -44,7 +44,7 @@
     height: var(--nt-size); min-height: var(--nt-size);
     margin: 0; padding: 0; border: 0; border-radius: var(--nt-radius);
     background: transparent; color: var(--muted); box-shadow: none;
-    font: 600 10px/1 var(--note-sans, Inter, system-ui, sans-serif); letter-spacing: .01em;
+    font: 600 11px/1 var(--note-ui); letter-spacing: .01em;
     -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none;
     transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
   }
@@ -90,7 +90,7 @@
   #floatingTools .toolbar.nt-bar .nt-customise {
     flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0 0 0 2px; padding: 0;
     border: 0; border-radius: 12px; background: transparent; color: var(--quiet); cursor: pointer;
-    font: 650 13px/1 var(--note-sans, Inter, system-ui, sans-serif);
+    font: 650 13px/1 var(--note-ui);
     transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
   }
   #floatingTools .toolbar.nt-bar .nt-customise .icon { width: 19px; height: 19px; }
@@ -125,7 +125,7 @@
     position: absolute; z-index: 2; top: -6px; left: -6px; display: grid; place-items: center;
     width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
     background: var(--ink); color: var(--panel); box-shadow: 0 0 0 2px var(--panel);
-    font: 700 14px/1 var(--note-sans, Inter, system-ui, sans-serif); cursor: pointer;
+    font: 700 14px/1 var(--note-ui); cursor: pointer;
   }
   #floatingTools .toolbar.nt-bar .nt-remove::before { content: ''; position: absolute; inset: -6px; }
   #floatingTools .toolbar.nt-bar .nt-remove:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -174,7 +174,7 @@
   .nt-chip {
     display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 11px;
     border: 0; border-radius: 12px; background: var(--surface-muted); color: var(--ink); cursor: grab; touch-action: none;
-    font: 600 .84rem/1 var(--note-sans, Inter, system-ui, sans-serif);
+    font: 600 .84rem/1 var(--note-ui);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
     transition: background-color .15s ease, scale .12s ease-out;
   }
@@ -187,7 +187,7 @@
   .nt-beta input { width: 16px; height: 16px; accent-color: var(--primary); }
   .nt-reset {
     min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--iris); cursor: pointer;
-    font: 650 .84rem/1 var(--note-sans, Inter, system-ui, sans-serif);
+    font: 650 .84rem/1 var(--note-ui);
   }
   .nt-reset:disabled { color: var(--quiet); opacity: .6; cursor: default; }
   .nt-reset:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }

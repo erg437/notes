@@ -19,8 +19,7 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./app.css?v=34">
-  <link rel="stylesheet" href="./workspace.css?v=34">
+  <link rel="stylesheet" href="./legacy.css?v=37">
   <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
   <script defer src="./vendor/math.js"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
@@ -33,18 +32,15 @@
   <script defer src="./notebook.js?v=25"></script>
   <script defer src="./workspace-tools.js?v=34"></script>
   <link rel="stylesheet" href="./fonts/fonts.css?v=25">
-  <link rel="stylesheet" href="./themes.css?v=34">
-  <link rel="stylesheet" href="./studio.css?v=35">
   <script defer src="./paper-geometry.js?v=25"></script>
   <script defer src="./ink-geometry.js?v=36"></script>
   <script defer src="./toolbar.js?v=34"></script>
-  <script defer src="./studio.js?v=35"></script>
+  <script defer src="./studio.js?v=39"></script>
   <script defer src="./ink-studio.js?v=36"></script>
-  <link rel="stylesheet" href="./notebook-editor.css?v=35">
-  <link rel="stylesheet" href="./toolbar.css?v=34">
-  <link rel="stylesheet" href="./ui.css?v=34">
+  <link rel="stylesheet" href="./toolbar.css?v=43">
+  <link rel="stylesheet" href="./ui.css?v=43">
   <script defer src="./book-turn.js?v=25"></script>
-  <script defer src="./app.js?v=37"></script>
+  <script defer src="./app.js?v=41"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -645,6 +641,19 @@
       </section>
       <section class="guide-section" id="guideVersions" hidden>
         <h3>Version log</h3>
+        <details class="version-entry release-featured" open>
+          <summary><strong>5.5</strong><span>One consistent notebook</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
+          <p class="release-lead">The notebook screen now follows the same care as the library: one set of sizes, corners, shadows and motion for everything you touch.</p>
+          <ul>
+            <li>Rebuilt the top bar. Settings, Find an action and More are matching icon buttons, the page controls sit together in one group, and the notebook title is larger. On tablets the Library button becomes an icon, so nothing overlaps.</li>
+            <li>The page now lifts off the desk: a warmer desk with soft light and a layered shadow under the paper.</li>
+            <li>The Pages panel has larger, centred thumbnails, a clear current page, and the bookmark on the thumbnail.</li>
+            <li>Menus, panels, dialogs and the tool options share one surface, one button style and one field style. Settings has a quieter section list and a single search field.</li>
+            <li>Tap targets grow to 44px on touch screens.</li>
+            <li>Colour fills on shapes you draw by hand now meet the outline with no gap, for ballpoint, pencil and thin pens, and the outline always stays on top.</li>
+            <li>Toolbar labels use the app font, and prompts and labels use the same three text sizes throughout.</li>
+          </ul>
+        </details>
         <details class="version-entry release-featured" open>
           <summary><strong>5.4.3</strong><span>Fills reach the outline</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>

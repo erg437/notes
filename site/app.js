@@ -1612,6 +1612,8 @@
       context.fillStyle=shape.fill;
       if(shape.shape==='region') {
         clipFillBloom(context,shape);
+        // Paint behind any ink already on this layer so the outline always stays on top of the fill.
+        context.globalCompositeOperation='destination-over';
         context.translate(shape.x+(shape.flipX?shape.w:0),shape.y+(shape.flipY?shape.h:0));
         context.scale((shape.flipX?-1:1)*shape.w/Math.max(1,shape.regionW),(shape.flipY?-1:1)*shape.h/Math.max(1,shape.regionH));
         context.beginPath();(shape.boxes||[]).forEach(function(rect){context.rect(rect[0],rect[1],rect[2],rect[3]);});context.fill();

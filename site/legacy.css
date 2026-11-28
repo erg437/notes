@@ -1,0 +1,9 @@
+/* The original stylesheets, kept as they were but placed in a low-priority layer.
+   Anything unlayered (toolbar.css, ui.css) wins over them by order alone, so new
+   rules never need !important or inflated selectors. Delete a file from here once
+   its rules have all moved into ui.css. */
+@import url("./app.css?v=37") layer(legacy);
+@import url("./workspace.css?v=37") layer(legacy);
+@import url("./themes.css?v=37") layer(legacy);
+@import url("./studio.css?v=37") layer(legacy);
+@import url("./notebook-editor.css?v=37") layer(legacy);

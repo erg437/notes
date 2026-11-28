@@ -1,5 +1,229 @@
 /* Shared interface pieces for _notes 6. Loaded after the older sheets so each
    component has one definition here rather than a stack of overrides. */
+/* ==========================================================================
+   _notes design system
+   One scale for space, type, radius, control size, elevation and motion. Every
+   component below is built from these, so a change here changes the whole app.
+   ========================================================================== */
+:root {
+  /* space (4px base) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  /* radius: controls, panels, sheets. Nested shapes use outer = inner + padding. */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
+  /* control heights */
+  --ctl-sm: 32px; --ctl-md: 40px; --ctl-lg: 44px;
+  /* type: three UI sizes, serif for titles */
+  --fs-xs: .75rem; --fs-sm: .875rem; --fs-md: 1rem;
+  --font-title: var(--note-display, Georgia, serif);
+  /* elevation: resting, floating, overlay */
+  --elev-1: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+  --elev-2: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent), 0 12px 28px -8px color-mix(in srgb, var(--ink) 24%, transparent);
+  --elev-3: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 2px 4px color-mix(in srgb, var(--ink) 8%, transparent), 0 24px 64px -12px color-mix(in srgb, var(--ink) 38%, transparent);
+  /* the paper itself: the one place with real depth */
+  --paper-lift: 0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent), 0 1px 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 3px 6px color-mix(in srgb, var(--ink) 7%, transparent), 0 18px 36px -10px color-mix(in srgb, var(--ink) 22%, transparent), 0 44px 80px -28px color-mix(in srgb, var(--ink) 28%, transparent);
+  /* motion */
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --dur-1: .12s; --dur-2: .18s;
+}
+
+/* Touch screens get 44px controls from the same tokens, so nothing needs a second stylesheet. */
+@media (pointer: coarse) {
+  :root { --ctl-sm: 40px; --ctl-md: 44px; }
+}
+
+@media screen {
+  /* ---- focus: one visible ring everywhere ---- */
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+  /* ---- controls in the notebook shell, panels and dialogs ---- */
+  :is(.notebook-mast, .page-rail, .double-note-pane, dialog, .panel) .icon-button {
+    display: inline-grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); min-width: var(--ctl-md); padding: 0;
+    border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted);
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease-out);
+  }
+  :is(.notebook-mast, .page-rail, .double-note-pane, dialog, .panel) .icon-button .icon { width: 20px; height: 20px; }
+  :is(.notebook-mast, .page-rail, .double-note-pane, dialog, .panel) .icon-button:active:not(:disabled) { scale: .94; }
+  @media (hover: hover) {
+    :is(.notebook-mast, .page-rail, .double-note-pane, dialog, .panel) .icon-button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  }
+  :is(.notebook-mast, .page-rail, .double-note-pane, dialog, .panel) .icon-button[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
+
+  :is(dialog, .panel, .double-note-pane, .page-rail) .quiet-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-md); padding: 0 var(--sp-4);
+    border: 0; border-radius: var(--r-md); background: var(--surface-muted); color: var(--ink);
+    font: 600 var(--fs-sm)/1.2 var(--note-ui); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease-out);
+  }
+  :is(dialog, .panel, .double-note-pane, .page-rail) .quiet-button:active:not(:disabled) { scale: .97; }
+  @media (hover: hover) {
+    :is(dialog, .panel, .double-note-pane, .page-rail) .quiet-button:hover:not(:disabled) { background: var(--hover); }
+  }
+  :is(dialog, .panel, .double-note-pane, .page-rail) .quiet-button[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); box-shadow: inset 0 0 0 1px var(--iris-line); }
+
+  :is(dialog) .insert-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-md); padding: 0 var(--sp-5);
+    border: 0; border-radius: var(--r-md); background: var(--primary); color: var(--primary-ink);
+    font: 650 var(--fs-sm)/1.2 var(--note-ui); box-shadow: none;
+    transition: background-color var(--dur-1) ease, scale var(--dur-1) var(--ease-out);
+  }
+  :is(dialog) .insert-button:active:not(:disabled) { scale: .97; }
+  @media (hover: hover) { :is(dialog) .insert-button:hover:not(:disabled) { background: var(--primary-hover); } }
+  :is(dialog) .insert-button.danger-button { background: var(--danger-solid); color: #fff; }
+
+  :is(dialog, .panel, .double-note-pane) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+    min-height: var(--ctl-md); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md); background: var(--field); color: var(--ink);
+    font: 450 var(--fs-sm)/1.3 var(--note-ui); box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow var(--dur-1) ease;
+  }
+  :is(dialog, .panel, .double-note-pane) textarea { padding: var(--sp-3); }
+  :is(dialog, .panel, .double-note-pane) :is(input, select, textarea):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+
+  /* ---- menus and panels: one floating surface ---- */
+  .panel {
+    padding: var(--sp-2); border: 0; border-radius: var(--r-lg); background: var(--panel); color: var(--ink); box-shadow: var(--elev-2);
+    font: 450 var(--fs-sm)/1.35 var(--note-ui);
+  }
+  .panel .panel-label { padding: var(--sp-2) var(--sp-3) var(--sp-1); color: var(--quiet); font: 650 var(--fs-xs)/1.3 var(--note-ui); letter-spacing: .02em; }
+  .panel .menu-action {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--ctl-md); padding: 0 var(--sp-3);
+    border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); text-align: left;
+    font: 500 var(--fs-sm)/1.2 var(--note-ui); transition: background-color var(--dur-1) ease;
+  }
+  .panel .menu-action .icon { width: 18px; height: 18px; flex: none; color: var(--muted); }
+  @media (hover: hover) { .panel .menu-action:hover:not(:disabled) { background: var(--hover); } }
+  .panel .menu-action:active:not(:disabled) { background: var(--iris-hover); }
+
+  /* ---- dialogs: one overlay surface ---- */
+  dialog:not(#graphFocus) { border: 0; border-radius: var(--r-xl); background: var(--panel); color: var(--ink); box-shadow: var(--elev-3); font: 450 var(--fs-sm)/1.45 var(--note-ui); }
+  dialog::backdrop { background: color-mix(in srgb, var(--ink) 34%, transparent); backdrop-filter: blur(3px); }
+  dialog .dialog-heading { padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line); background: transparent; }
+
+  /* ---- the notebook top bar ---- */
+  .notebook-mast {
+    display: flex; align-items: center; gap: var(--sp-4); min-height: 64px; padding: 0 var(--sp-5);
+    border: 0; background: var(--chrome); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink); font: 450 var(--fs-sm)/1.3 var(--note-ui);
+  }
+  .notebook-mast .notebook-identity { flex: 1 1 0; display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+  .notebook-mast .library-return {
+    display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); padding: 0 var(--sp-3) 0 var(--sp-2);
+    border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted); font: 600 var(--fs-sm)/1 var(--note-ui);
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+  }
+  .notebook-mast .library-return .icon { width: 20px; height: 20px; }
+  @media (hover: hover) { .notebook-mast .library-return:hover { background: var(--hover); color: var(--ink); } }
+  .notebook-mast #mastCover { flex: none; }
+  .notebook-mast .notebook-name { min-width: 0; display: grid; gap: 1px; }
+  .notebook-mast #displayTitle {
+    max-width: 100%; padding: 2px var(--sp-2); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink);
+    font: 500 1.5rem/1.2 var(--font-title); letter-spacing: -.03em; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  @media (hover: hover) { .notebook-mast #displayTitle:hover { background: var(--hover); } }
+  .notebook-mast .notebook-breadcrumb { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--quiet); font: 450 var(--fs-xs)/1.3 var(--note-ui); white-space: nowrap; }
+  .notebook-mast .notebook-breadcrumb #saveStatus { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .notebook-mast .notebook-identity { overflow: hidden; }
+  @media (max-width: 960px) {
+    .notebook-mast { gap: var(--sp-2); padding-inline: var(--sp-3); }
+    .notebook-mast .library-return { padding: 0; width: var(--ctl-md); justify-content: center; }
+    .notebook-mast .library-return > span { display: none; }
+    .notebook-mast #displayTitle { font-size: 1.25rem; }
+  }
+
+  .notebook-mast .book-navigation {
+    flex: none; display: flex; align-items: center; gap: 2px; padding: var(--sp-1); border-radius: calc(var(--r-md) + var(--sp-1));
+    background: var(--surface-muted); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .notebook-mast .book-navigation .nav-divider { width: 1px; height: 20px; margin-inline: var(--sp-1); background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .notebook-mast .book-navigation .page-position {
+    display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md);
+    background: transparent; color: var(--ink); font: 600 var(--fs-sm)/1 var(--note-ui); font-variant-numeric: tabular-nums;
+    transition: background-color var(--dur-1) ease;
+  }
+  .notebook-mast .book-navigation .page-position .icon { display: none; }
+  @media (hover: hover) { .notebook-mast .book-navigation .page-position:hover { background: var(--hover); } }
+  .notebook-mast .book-navigation .page-position[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
+  .notebook-mast .book-navigation .icon-button { width: var(--ctl-md); }
+
+  .notebook-mast .notebook-utilities { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-1); min-width: 0; }
+  .notebook-mast .reading-switch,
+  .notebook-mast .action-trigger,
+  .notebook-mast .view-trigger {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-md); min-width: var(--ctl-md); padding: 0 var(--sp-3);
+    border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted); font: 600 var(--fs-sm)/1 var(--note-ui);
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease-out);
+  }
+  .notebook-mast :is(.reading-switch, .action-trigger, .view-trigger) .icon { width: 20px; height: 20px; flex: none; }
+  .notebook-mast :is(.action-trigger, .view-trigger) { padding: 0; width: var(--ctl-md); }
+  .notebook-mast :is(.action-trigger, .view-trigger) > span, .notebook-mast .action-trigger kbd { display: none; }
+  @media (hover: hover) { .notebook-mast :is(.reading-switch, .action-trigger, .view-trigger):hover { background: var(--hover); color: var(--ink); } }
+  .notebook-mast :is(.reading-switch, .action-trigger, .view-trigger):active { scale: .96; }
+  .notebook-mast .reading-switch[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); box-shadow: inset 0 0 0 1px var(--iris-line); }
+
+  /* ---- desk and paper ---- */
+  .canvas-scroller { background:
+      radial-gradient(130% 70% at 50% -10%, color-mix(in srgb, var(--panel) 50%, transparent), transparent 62%),
+      color-mix(in srgb, var(--board) 62%, var(--background)); }
+  .page-sheet { box-shadow: var(--paper-lift); }
+
+  /* ---- search fields: the container is the field, the input inside is bare ---- */
+  :is(.settings-search, .finder-search) {
+    display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md);
+    background: var(--field); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow var(--dur-1) ease;
+  }
+  :is(.settings-search, .finder-search):focus-within { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+  :is(.settings-search, .finder-search) .icon { flex: none; width: 18px; height: 18px; color: var(--quiet); }
+  dialog :is(.settings-search, .finder-search) input[type="search"] {
+    flex: 1; min-width: 0; min-height: var(--ctl-md); padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  }
+  dialog :is(.settings-search, .finder-search) input[type="search"]:focus-visible { box-shadow: none; }
+
+  /* ---- settings navigation: a quiet list with one clear selection ---- */
+  dialog .settings-index .quiet-button {
+    justify-content: flex-start; gap: 10px; padding: 0 var(--sp-3); background: transparent; box-shadow: none; color: var(--muted); font-weight: 500;
+  }
+  dialog .settings-index .quiet-button .icon { width: 18px; height: 18px; }
+  @media (hover: hover) { dialog .settings-index .quiet-button:hover:not([aria-pressed="true"]) { background: var(--hover); color: var(--ink); } }
+  dialog .settings-index .quiet-button[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); box-shadow: none; font-weight: 650; }
+
+  /* ---- pages panel ---- */
+  .page-rail {
+    inset: var(--sp-3) auto var(--sp-3) var(--sp-3); width: min(248px, calc(100% - 24px)); padding: var(--sp-3); overflow: hidden;
+    display: flex; flex-direction: column; gap: var(--sp-3); border: 0; border-radius: var(--r-xl); background: var(--panel); box-shadow: var(--elev-2);
+  }
+  .page-rail > header { display: flex; align-items: center; justify-content: space-between; padding-inline: var(--sp-1) 0; }
+  .page-rail > header h2 { margin: 0; }
+  .page-rail .rail-filters { display: flex; gap: var(--sp-2); padding-inline: var(--sp-1); }
+  .page-rail .rail-filters button {
+    min-height: var(--ctl-sm); padding: 0 var(--sp-3); border: 0; border-radius: 999px; background: var(--surface-muted); color: var(--muted);
+    font: 600 var(--fs-xs)/1 var(--note-ui); transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+  }
+  .page-rail .rail-filters button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+  .page-rail #railThumbs { display: grid; align-content: start; gap: var(--sp-1); min-height: 0; flex: 1; padding: var(--sp-1); overflow: auto; }
+  .page-rail .thumb-row { position: relative; }
+  .page-rail .thumb-jump {
+    display: grid; justify-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-3) var(--sp-3) var(--sp-2);
+    border: 0; border-radius: var(--r-lg); background: transparent; color: var(--muted); font: 600 var(--fs-xs)/1 var(--note-ui);
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+  }
+  @media (hover: hover) { .page-rail .thumb-jump:hover { background: var(--hover); color: var(--ink); } }
+  .page-rail .thumb-paper { width: min(100%, 152px); height: auto; border: 0; border-radius: 4px; box-shadow: var(--elev-1); background: var(--paper); }
+  .page-rail [aria-current="page"] > .thumb-jump { background: var(--iris-soft); color: var(--iris); }
+  .page-rail [aria-current="page"] > .thumb-jump .thumb-paper { outline: 0; box-shadow: 0 0 0 2px var(--iris), var(--elev-1); }
+  .page-rail .thumb-flag {
+    position: absolute; top: var(--sp-4); right: var(--sp-4); width: var(--ctl-sm); height: var(--ctl-sm); min-width: var(--ctl-sm);
+    border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); box-shadow: var(--elev-1);
+  }
+  .page-rail .thumb-flag .icon { width: 16px; height: 16px; }
+  .page-rail .thumb-flag[aria-pressed="true"] { color: var(--iris); }
+
+  /* ---- the subdock (tool options) matches the toolbar ---- */
+  .floating-tools .active-tool-dock {
+    padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--elev-2);
+    font: 500 var(--fs-sm)/1.3 var(--note-ui); color: var(--ink);
+  }
+  #toast { border: 0; border-radius: var(--r-md); box-shadow: var(--elev-2); font: 500 var(--fs-sm)/1.35 var(--note-ui); }
+}
+
 @media screen {
   /* ---- blank-page prompt ---- */
   .workspace .page-intro {
@@ -8,9 +232,9 @@
   }
   .workspace .page-intro > span { padding: 0 4px 0 0; background: transparent; }
   .workspace .page-intro button {
-    pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px 0 10px;
-    border: 0; border-radius: 11px; background: var(--panel); color: var(--ink);
-    font: 600 .84rem/1 var(--note-ui);
+    pointer-events: auto; display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); padding: 0 var(--sp-4) 0 var(--sp-3);
+    border: 0; border-radius: var(--r-md); background: var(--panel); color: var(--ink);
+    font: 600 var(--fs-sm)/1 var(--note-ui);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent), 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
     transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
   }
@@ -21,7 +245,7 @@
     .workspace .page-intro button:hover { background: var(--iris-soft); color: var(--iris); }
   }
   .workspace .page-intro #dismissPageIntro {
-    width: 36px; min-height: 36px; padding: 0; justify-content: center; background: transparent; box-shadow: none; color: var(--quiet);
+    width: var(--ctl-md); min-height: var(--ctl-md); padding: 0; justify-content: center; background: transparent; box-shadow: none; color: var(--quiet);
   }
   .workspace .page-intro #dismissPageIntro .icon { width: 15px; height: 15px; color: currentColor; }
   @media (hover: hover) {

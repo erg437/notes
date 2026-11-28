@@ -261,7 +261,7 @@
         const marked=!!note.pageOptions?.[i]?.bookmarked;if(railFilter&&!marked)continue;
         const row=elem('div','thumb-row');row.dataset.index=i;
         const link=button('Page '+(i+1),()=>{api.jump(i);markPage();if(window.innerWidth<650)toggleRail(false);},null,'thumb-jump');
-        const preview=elem('canvas','thumb-paper');preview.dataset.page=i;preview.width=120;preview.height=Math.round(120*1100/NotesPaperGeometry.logicalWidth(note));link.prepend(preview);
+        const preview=elem('canvas','thumb-paper');preview.dataset.page=i;preview.width=304;preview.height=Math.round(304*1100/NotesPaperGeometry.logicalWidth(note));link.prepend(preview);
         const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{api.bookmark(i,!marked);rail(true);},'bookmark','thumb-flag icon-button');
         flag.setAttribute('aria-pressed',String(marked));flag.setAttribute('aria-label',marked?'Remove bookmark from page '+(i+1):'Bookmark page '+(i+1));flag.disabled=app.readOnly;
         row.append(link,flag);wrap.append(row);if(thumbObserver)thumbObserver.observe(preview);else api.thumbnail(note,i,preview);
