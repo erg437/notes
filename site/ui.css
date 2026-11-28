@@ -539,3 +539,19 @@ input[type="range"] { touch-action: none; }
 :is(.release-content p, .guide-section dd, .whats-new-topics dd, .rail-hint, .setting-note, #confirmMessage) { text-wrap: pretty; }
 /* Crisper text on macOS screens (no effect elsewhere). */
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+/* A select shows its chosen value on one line; long values end in an ellipsis instead of wrapping (5.12.1). */
+select { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+select option, select optgroup { white-space: normal; }
+
+/* Tablet and portrait laptop widths (5.13): the header gives the notebook title room. The cover thumbnail
+   steps aside and the page controls tighten. */
+@media screen and (min-width: 561px) and (max-width: 960px) {
+  .notebook-mast #mastCover, .notebook-mast .book-navigation .nav-divider { display: none; }
+  .notebook-mast .book-navigation { padding-inline: var(--sp-1); gap: 0; }
+}
+/* Shape names stay on one line. */
+.shape-menu { width: min(348px, calc(100vw - 20px)); }
+.shape-menu-grid button { white-space: nowrap; }
+/* Blank-page buttons use the regular weight like every other secondary button. */
+@media screen { .workspace .page-intro button { font-weight: 400; } }

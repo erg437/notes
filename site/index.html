@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.12"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.12">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.13"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.13">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.12"></script>
+  <script src="./palette.js?v=5.13"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -21,34 +21,34 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.12">
+  <link rel="stylesheet" href="./legacy.css?v=5.13">
   <script async src="./vendor/mathjax/tex-chtml.js"></script>
-  <script defer src="./engine.js?v=5.12"></script>
+  <script defer src="./engine.js?v=5.13"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="./vendor/pdfjs/pdf.min.js"></script>
-  <script defer src="./pen-touch.js?v=5.12"></script>
-  <script defer src="./study.js?v=5.12"></script>
-  <script defer src="./math-actions.js?v=5.12"></script>
-  <script defer src="./handwriting.js?v=5.12"></script>
-  <script defer src="./pdf-text.js?v=5.12"></script>
-  <script defer src="./paper-grid.js?v=5.12"></script>
-  <script defer src="./graph-inspect.js?v=5.12"></script>
-  <script defer src="./notebook.js?v=5.12"></script>
-  <script defer src="./workspace-tools.js?v=5.12"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.12">
-  <script defer src="./paper-geometry.js?v=5.12"></script>
-  <script defer src="./ink-geometry.js?v=5.12"></script>
-  <script defer src="./stroke-geometry.js?v=5.12"></script>
-  <script defer src="./graph-maths.js?v=5.12"></script>
-  <script defer src="./math-calculate.js?v=5.12"></script>
-  <script defer src="./ink-reading.js?v=5.12"></script>
-  <script defer src="./toolbar.js?v=5.12"></script>
-  <script defer src="./library.js?v=5.12"></script>
-  <script defer src="./studio.js?v=5.12"></script>
-  <script defer src="./ink-studio.js?v=5.12"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.12">
-  <link rel="stylesheet" href="./ui.css?v=5.12">
-  <script defer src="./book-turn.js?v=5.12"></script>
-  <script defer src="./editor.js?v=5.12"></script>
+  <script defer src="./pen-touch.js?v=5.13"></script>
+  <script defer src="./study.js?v=5.13"></script>
+  <script defer src="./math-actions.js?v=5.13"></script>
+  <script defer src="./handwriting.js?v=5.13"></script>
+  <script defer src="./pdf-text.js?v=5.13"></script>
+  <script defer src="./paper-grid.js?v=5.13"></script>
+  <script defer src="./graph-inspect.js?v=5.13"></script>
+  <script defer src="./notebook.js?v=5.13"></script>
+  <script defer src="./workspace-tools.js?v=5.13"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.13">
+  <script defer src="./paper-geometry.js?v=5.13"></script>
+  <script defer src="./ink-geometry.js?v=5.13"></script>
+  <script defer src="./stroke-geometry.js?v=5.13"></script>
+  <script defer src="./graph-maths.js?v=5.13"></script>
+  <script defer src="./math-calculate.js?v=5.13"></script>
+  <script defer src="./ink-reading.js?v=5.13"></script>
+  <script defer src="./toolbar.js?v=5.13"></script>
+  <script defer src="./library.js?v=5.13"></script>
+  <script defer src="./studio.js?v=5.13"></script>
+  <script defer src="./ink-studio.js?v=5.13"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.13">
+  <link rel="stylesheet" href="./ui.css?v=5.13">
+  <script defer src="./book-turn.js?v=5.13"></script>
+  <script defer src="./editor.js?v=5.13"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -358,7 +358,7 @@
   <div class="panel note-options" id="noteMenu" aria-label="Notebook options" hidden>
     <div class="option-heading" id="currentNoteMenuLabel">Notebook</div>
     <div class="workspace-options">
-      <div class="menu-fields menu-view-fields"><label id="noteLayoutRow">Page layout<select id="pageLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option></select></label><div class="zoom-row"><span>Zoom</span><div class="canvas-zoom" id="canvasZoom">
+      <div class="menu-fields menu-view-fields"><label id="noteLayoutRow">Page layout<select id="pageLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Two pages</option></select></label><div class="zoom-row"><span>Zoom</span><div class="canvas-zoom" id="canvasZoom">
             <button id="zoomCanvasOut" type="button" aria-label="Zoom out">−</button><button id="resetCanvas" type="button" aria-label="Reset zoom">100%</button><button id="zoomCanvasIn" type="button" aria-label="Zoom in">+</button><button id="fitPage" type="button" aria-label="Fit page"><svg class="icon" aria-hidden="true"><use href="#i-fit"/></svg></button>
           </div></div></div>
       <button type="button" class="menu-action phone-only" id="menuRead"><svg class="icon" aria-hidden="true"><use href="#i-read"/></svg><span>Read</span></button><button type="button" class="menu-action phone-only" id="menuFind"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Find an action</span></button><button type="button" class="menu-action phone-only" id="menuSettings"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></button><button type="button" class="menu-action" id="openDoubleNote" aria-controls="doubleNotePane" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-split"/></svg><span>Open second notebook</span></button><button type="button" class="menu-action" id="writingFocusMode" ><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg><span>Focus on writing</span></button><button type="button" class="menu-action" id="foldTools" aria-controls="floatingTools" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Hide toolbar</span></button><button type="button" class="menu-action" id="viewArrange" ><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span>Customise toolbar</span></button>
@@ -491,7 +491,8 @@
         <label class="setting-row">Interface animations<input class="setting-switch" id="interfaceMotion" type="checkbox" role="switch"></label>
 
         <label class="setting-row">Page numbers<input class="setting-switch" id="visiblePageNumbers" type="checkbox" role="switch" checked></label>
-        <label class="setting-row">Toolbar position<select id="toolbarPosition"><option value="auto">Automatic: side in landscape, bottom in portrait</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label class="setting-row" data-setting-search="automatic landscape portrait side bottom">Toolbar position<select id="toolbarPosition" aria-describedby="toolbarPositionHelp"><option value="auto">Automatic</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <p class="setting-note" id="toolbarPositionHelp">Automatic puts the toolbar at the side in landscape and at the bottom in portrait.</p>
         <label class="setting-row" data-setting-search="alignment dock swap flip centre center">Put tool options on the opposite edge<input class="setting-switch" id="dockOpposite" type="checkbox" role="switch"></label>
         <label class="setting-row">Open tool options when switching tools<input class="setting-switch" id="dockAutoOpen" type="checkbox" role="switch"></label>
         <label class="setting-row">Show tool names under icons<input class="setting-switch" id="dockLabels" type="checkbox" role="switch"></label>
@@ -500,7 +501,7 @@
       </fieldset>
       <fieldset data-settings-section="prompts" hidden><legend>Prompts</legend><label class="setting-row">Disable all prompts<input class="setting-switch" id="mutePrompts" type="checkbox" role="switch"></label><div id="promptChoices"><label class="setting-row">Blank page insert suggestions<input class="setting-switch" id="pageIntroEnabled" type="checkbox" role="switch"></label><label class="setting-row">Tool tips<input class="setting-switch" id="toolPrompts" type="checkbox" role="switch"></label><label class="setting-row">Action confirmations<input class="setting-switch" id="actionPrompts" type="checkbox" role="switch"></label></div></fieldset>
       <fieldset data-settings-section="notebook" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Notebook</legend>
-        <label class="setting-row">Paper size for new notes<select id="defaultPaperSize"></select></label><label class="setting-row">Layout for new notes<select id="defaultLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option></select></label>
+        <label class="setting-row">Paper size for new notes<select id="defaultPaperSize"></select></label><label class="setting-row">Layout for new notes<select id="defaultLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Two pages</option></select></label>
         <label class="setting-row" data-setting-search="insert equation graph table image position">Placement for inserts and pastes<select id="insertPlacement"><option value="manual">Manual</option><option value="auto">Auto</option></select></label>
         <p class="setting-note">Manual shows a preview you can move. Auto picks a spot on the page.</p>
         <label class="setting-row">Remember page when switching notes<input class="setting-switch" id="rememberPage" type="checkbox" role="switch" checked></label>
@@ -512,7 +513,8 @@
         <label class="setting-row">Laser mode<select id="laserMode"><option value="trail">Fading stroke</option><option value="pointer">Pointer</option></select></label>
         <label class="setting-row">Laser duration<select id="laserTime"><option value="500">Short</option><option value="1400">Medium</option><option value="3100">Long</option></select></label>
         <label class="setting-row">Colour-drop fill<input id="enableFill" type="checkbox" class="setting-switch"></label>
-        <label class="setting-row">Fingers<select id="fingerMode"><option value="auto">Scroll once a pen is used</option><option value="scroll">Always scroll and zoom</option><option value="draw">Write and draw</option></select></label>
+        <label class="setting-row" data-setting-search="touch finger scroll zoom draw">Fingers<select id="fingerMode" aria-describedby="fingerModeHelp"><option value="auto">Automatic</option><option value="scroll">Scroll</option><option value="draw">Draw</option></select></label>
+        <p class="setting-note" id="fingerModeHelp">Automatic: fingers draw until you use a pen, then they scroll and zoom.</p>
         <label class="setting-row">Smooth ink<input class="setting-switch" id="smoothInk" type="checkbox" role="switch" checked></label>
         <label class="setting-row">Stroke stabiliser<select id="strokeStabilizer"><option value="off">Off</option><option value="light">Light</option><option value="medium">Medium</option><option value="strong">Strong</option></select></label>
         <label class="setting-row">Draw &amp; hold to snap<input class="setting-switch" id="holdShape" type="checkbox" role="switch" checked></label>
@@ -659,7 +661,8 @@
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.12</strong><span>Works offline, and What’s new</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">_notes now opens without a connection after your first visit, can be installed as an app, and tells you what changed after an update.</p><div class="release-topics"><details class="release-topic"><summary>Offline and install</summary><p>After one visit, _notes opens and works without the internet: writing, equations, graphs and PDFs. Your browser can install it as an app. Your notebooks stay where they always were.</p></details><details class="release-topic"><summary>What’s new</summary><p>The first time you open _notes after an update, a short summary of the newest version appears once. The full history stays in Guide → Version log.</p></details><details class="release-topic"><summary>Accessibility and details</summary><p>Screen readers find the Library and the toolbar more easily, and numbers that change, like the page counter and zoom, no longer make the text beside them jump.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.13</strong><span>A tidier interface</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">A final pass over every screen at both laptop orientations, so nothing wraps, gets cut off or covers something else.</p><div class="release-topics"><details class="release-topic"><summary>Settings</summary><p>Choices fit on one line: Fingers is now Automatic, Scroll or Draw, and Toolbar position offers Automatic, each with a short note underneath that explains it. Fingers sits with the other touch settings under Pen feel and touch protection.</p></details><details class="release-topic"><summary>Header in portrait</summary><p>With the laptop upright the notebook name and save status show in full; the small cover picture beside the name steps aside to make room.</p></details><details class="release-topic"><summary>Menus beside a side toolbar</summary><p>Shapes and Maths open next to their tool when the toolbar is on the side, instead of over the header, and every shape name fits on one line.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.12</strong><span>Works offline, and What’s new</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">_notes now opens without a connection after your first visit, can be installed as an app, and tells you what changed after an update.</p><div class="release-topics"><details class="release-topic"><summary>Offline and install</summary><p>After one visit, _notes opens and works without the internet: writing, equations, graphs and PDFs. Your browser can install it as an app. Your notebooks stay where they always were.</p></details><details class="release-topic"><summary>What’s new</summary><p>The first time you open _notes after an update, a short summary of the newest version appears once. The full history stays in Guide → Version log.</p></details><details class="release-topic"><summary>Accessibility and details</summary><p>Screen readers find the Library and the toolbar more easily, and numbers that change, like the page counter and zoom, no longer make the text beside them jump.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.11</strong><span>Equations, paste and a faster start</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equations land the way you previewed them, paste skips a step, and the Library opens faster.</p><div class="release-topics"><details class="release-topic"><summary>Equations</summary><p>While you place an equation you see the equation itself, at the size it will have, and it lands at the size the preview showed. Drag a corner to make it bigger or smaller.</p></details><details class="release-topic"><summary>Paste</summary><p>Pasted writing appears straight away next to the original, already selected, so you can drag it where you want. Paste again and the next copy steps a little further.</p></details><details class="release-topic"><summary>Fonts</summary><p>The font list shows which fonts look the same on every device and which come from your computer and may look different elsewhere.</p></details><details class="release-topic"><summary>Faster start</summary><p>The maths engine now loads only when you open a notebook or a maths tool, so the Library opens faster.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.10</strong><span>More of the page, a quieter toolbar</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">On a laptop in landscape the toolbar moves to the side so you see more of the page, and the toolbar, icons and maths tools are quieter.</p><div class="release-topics"><details class="release-topic"><summary>Toolbar placement</summary><p>The toolbar sits on the left in landscape and at the bottom in portrait, and moves when you turn the laptop. Tool options open next to the tool. Choose a fixed edge in Settings → Toolbar.</p></details><details class="release-topic"><summary>Icons only</summary><p>The toolbar shows just icons, with no small arrows or dividers. To see a name under every icon, turn on Settings → Toolbar → Show tool names under icons. All icons are new, with finer lines.</p></details><details class="release-topic"><summary>Snap to grid</summary><p>Snap to grid now lines up resizing as well as moving, and has a switch in Select’s options.</p></details><details class="release-topic"><summary>Maths and graphs</summary><p>Maths actions shows what you type as maths, has a calmer layout and a clearer result. Graphs resize in proportion, so the plot always fills the card, and graph readouts are rounded to four figures.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.9</strong><span>Better with a pen and fingers</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Fixes from testing on a touch-screen laptop with a pen: fingers scroll, sliders follow the pen, PDFs print in full and stay sharp.</p><div class="release-topics"><details class="release-topic"><summary>Fingers and palms</summary><p>Once you use a pen, fingers scroll and zoom and only the pen writes, so your palm cannot draw either. Change it in Settings → Pen → Fingers.</p></details><details class="release-topic"><summary>Sliders and keyboard</summary><p>Every slider follows a pen or a finger. Opening Maths actions, an equation or a graph with a pen no longer brings up the on-screen keyboard; tap the field when you want it.</p></details><details class="release-topic"><summary>Shapes and laser</summary><p>Hold to snap a shape works even when the pen drifts a little on the glass. The laser draws a smooth line, has a width setting, and no longer glows.</p></details><details class="release-topic"><summary>PDFs</summary><p>Print or save PDF includes every PDF page. New imports are sharper, so they stay clear when you zoom in; import an older PDF again to sharpen it. PDFs and equations now work offline.</p></details><details class="release-topic"><summary>Fixes</summary><p>The infinite canvas is paper with a grid again. The Labs switch turns off in one click and remembers your choices. Handwritten sin x, sin²x and sec x convert as functions. On phones the notebook title has room, and the guide uses tabs.</p></details></div></div></details>
@@ -1101,7 +1104,7 @@
       <button class="insert-button" id="insertGraph" type="button">Add graph</button>
     </div>
   </dialog>
-  <dialog class="folio-dialog" id="coverDialog" aria-labelledby="coverDialogTitle"><div class="dialog-heading"><h2 id="coverDialogTitle">New notebook</h2><button class="icon-button" data-close-dialog type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="editor-body"><form id="coverForm"><label class="folio-field">Notebook title<input id="coverTitle" maxlength="80" required autocomplete="off"></label><div id="coverProof" aria-hidden="true"></div><div class="cover-options" id="coverOptions"></div><div class="cover-modifiers"><label>Cover colour <input type="color" id="coverColour" value="#a55a44"></label><button type="button" class="cover-upload" id="chooseCoverImage" aria-label="Upload a cover image" title="Upload a cover image"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>Upload image</span></button><input id="coverUpload" type="file" accept="image/*" hidden></div><div class="cover-page-choices"><label>Page size<select id="coverPaper"></select></label><label>Paper<select id="coverGrid"><option value="grid">Squared</option><option value="lined">Ruled</option><option value="dots">Dotted</option><option value="blank">Blank</option><option value="cornell">Cornell</option></select></label><label>Layout<select id="coverLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option><option value="canvas">Infinite canvas</option></select></label></div><button type="submit" id="saveCover" class="insert-button">Create notebook</button></form></div></dialog>
+  <dialog class="folio-dialog" id="coverDialog" aria-labelledby="coverDialogTitle"><div class="dialog-heading"><h2 id="coverDialogTitle">New notebook</h2><button class="icon-button" data-close-dialog type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="editor-body"><form id="coverForm"><label class="folio-field">Notebook title<input id="coverTitle" maxlength="80" required autocomplete="off"></label><div id="coverProof" aria-hidden="true"></div><div class="cover-options" id="coverOptions"></div><div class="cover-modifiers"><label>Cover colour <input type="color" id="coverColour" value="#a55a44"></label><button type="button" class="cover-upload" id="chooseCoverImage" aria-label="Upload a cover image" title="Upload a cover image"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>Upload image</span></button><input id="coverUpload" type="file" accept="image/*" hidden></div><div class="cover-page-choices"><label>Page size<select id="coverPaper"></select></label><label>Paper<select id="coverGrid"><option value="grid">Squared</option><option value="lined">Ruled</option><option value="dots">Dotted</option><option value="blank">Blank</option><option value="cornell">Cornell</option></select></label><label>Layout<select id="coverLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Two pages</option><option value="canvas">Infinite canvas</option></select></label></div><button type="submit" id="saveCover" class="insert-button">Create notebook</button></form></div></dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="precisionCursor" class="precision-cursor" aria-hidden="true" hidden></div>

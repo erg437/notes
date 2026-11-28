@@ -2,6 +2,17 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.13 (28 Nov 2026): a tidier interface
+A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), checked for controls whose text wraps or is cut off.
+### Fixed
+- Long choices in Settings wrapped onto two lines inside their dropdown ("Always scroll and zoom"). Fingers is now *Automatic / Scroll / Draw* and Toolbar position *Automatic*, each with a note explaining it; the two-page layout is called *Two pages*. Saved values are unchanged. A dropdown's chosen value can no longer wrap anywhere in the app; a value too long ends in an ellipsis.
+- Fingers sat on its own between two Settings groups; it now leads *Pen feel and touch protection*.
+- In portrait (561–960px wide) the notebook name and save status were cut off ("Untitled note…", "Unsort…"). The cover thumbnail steps aside and the page controls tighten at those widths.
+- With the toolbar on the side, Shapes and Maths opened above their tool and could cover the header. They now open beside the toolbar, level with the tool, below the header.
+- "Right triangle" wrapped in the Shapes menu; the menu is slightly wider and shape names stay on one line.
+### Changed
+- The blank-page Equation, Graph and Table buttons use the regular weight, like other secondary buttons.
+
 ## 5.12 (28 Nov 2026): overhaul batch 6, offline, What's new and accessibility
 ### Added
 - _notes works offline after the first visit and can be installed as an app: a web app manifest with icons, and a service worker that keeps the app's own files (never your notebooks) (decision 0012).

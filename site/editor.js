@@ -6138,6 +6138,19 @@
     x = Math.max(gutter, Math.min(x, window.innerWidth - panel.offsetWidth - gutter));
     var toolbar = app.activePanel.anchor.closest('.floating-tools');
     var position = toolbar?.dataset.position;
+    if (position === 'left' || position === 'right') {
+      // Side toolbar: open beside the bar, level with the tool, and below the header (5.12.1).
+      var barRect = toolbar.querySelector('.toolbar')?.getBoundingClientRect() || anchor;
+      var headerBottom = document.querySelector('.notebook-mast')?.getBoundingClientRect().bottom || 0;
+      var minTop = Math.max(gutter, headerBottom + 8);
+      panel.style.maxHeight = Math.max(80, window.innerHeight - minTop - gutter) + 'px';
+      var sx = position === 'left' ? barRect.right + 8 : barRect.left - panel.offsetWidth - 8;
+      var sy = (anchor.top + anchor.bottom) / 2 - panel.offsetHeight / 2;
+      panel.style.left = Math.max(gutter, Math.min(sx, window.innerWidth - panel.offsetWidth - gutter)) + 'px';
+      panel.style.top = Math.max(minTop, Math.min(sy, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
+      panel.classList.remove('opens-above');
+      return;
+    }
     var top = anchor.top, bottom = anchor.bottom;
     var dock = document.getElementById('activeToolDock');
     if (toolbar && !dock.hidden && !app.dockOpposite) {

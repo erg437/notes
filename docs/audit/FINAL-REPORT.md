@@ -1,4 +1,4 @@
-# Overhaul final report (5.7 to 5.12)
+# Overhaul final report (5.7 to 5.13)
 
 28 Nov 2026. Baseline: 5.6.1 (commit 4f7e0b1). Plan: `docs/superpowers/plans/2026-11-28-complete-overhaul.md`.
 
@@ -12,6 +12,7 @@
 | 5.10 | 4, visual and layout | Automatic toolbar placement, icons only with optional names, Phosphor icons, no carets or dividers, resize snapping, proportional graphs, calmer maths dialogs, phone header | 480 pass |
 | 5.11 | 5, improvements | Real-size equation ghost and preview-size insert, paste beside the original, grouped fonts, maths engine on first use | 487 pass |
 | 5.12 | 6, bold ideas | Works offline and installs as an app, What's new after updates, accessibility fixes (axe: 0 violations), finishing details | 490 pass, 0 fail |
+| 5.13 | final UI check | Settings choices on one line, no wrapping select values, full title in portrait, side-toolbar menus beside the bar, shape names on one line | 487 pass + 3 load flakes that pass on re-run |
 
 ## Test log
 `docs/audit/TEST-LOG.md` lists every checklist item with its baseline and latest result in six configurations (1440 and 820 in Paper and Midnight; the Yoga 7 as a touch screen at 1280×800 and 800×1280). Latest run `v512`: all 95 checks pass.
