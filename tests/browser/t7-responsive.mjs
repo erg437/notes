@@ -67,9 +67,23 @@ export default [
   return separate ? pass('library, editor and toolbar are separate modules; shared maths and geometry in their own files: ' + JSON.stringify(files)) : fail(JSON.stringify(files));
 }},
 { id: 'R9', kind: 'B', area: A, name: '"What\'s new" launch page', matrix: 'once', run: async (page, { base }) => {
-  await page.context().addInitScript(() => { localStorage.setItem('_notes-seen-version', '5.0'); });
-  await openApp(page, base); await page.waitForTimeout(600);
-  const shown = await page.evaluate(() => [...document.querySelectorAll('dialog[open], .whats-new')].some(e => /new/i.test(e.textContent)));
-  return shown ? pass('a What\'s new page appears after an update') : missing('no What\'s new launch page (only the version log inside the guide)');
+  // After an update the newest release shows once; a first visit and later launches show nothing.
+  await page.context().addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('_notes-seen-version', '5.0'); } });
+  const open = () => page.evaluate(() => document.getElementById('whatsNewDialog')?.open || false);
+  await openApp(page, base); await page.waitForTimeout(800); const afterUpdate = await open();
+  const title = await page.evaluate(() => document.getElementById('whatsNewTitle')?.textContent || '');
+  await page.keyboard.press('Escape'); await page.reload(); await page.waitForTimeout(800); const again = await open();
+  const fresh = await page.context().browser().newContext(); const p2 = await fresh.newPage(); await openApp(p2, base); await p2.waitForTimeout(800);
+  const firstVisit = await p2.evaluate(() => document.getElementById('whatsNewDialog')?.open || false); await fresh.close();
+  return afterUpdate && !again && !firstVisit ? pass(`"${title}" opens once after an update; not again, and not on a first visit`) : fail(JSON.stringify({ afterUpdate, again, firstVisit }));
+}},
+{ id: 'R10', kind: 'B', area: A, name: 'Works offline after the first visit', matrix: 'once', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(2500);
+  await page.context().setOffline(true); await page.reload(); await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => ({ ui: !!document.querySelector('#floatingTools .toolbar'), mathjax: !!window.MathJax?.typesetPromise, pdf: !!window.pdfjsLib }));
+  await page.evaluate(() => document.getElementById('openMathActions').click()); await page.waitForTimeout(1500);
+  r.engine = await page.evaluate(() => !!window.math); await page.context().setOffline(false);
+  return Object.values(r).every(Boolean) ? pass('with the network off the app reloads; equations, PDFs and the maths engine all work') : fail(JSON.stringify(r));
 }},
 ];

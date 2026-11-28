@@ -25,6 +25,8 @@ Full run `v510` in six configurations: 480 pass, 7 fail (M10, R6), 2 not found (
 ## 5.11 (batch 5, improvements) – done
 Full run `v511` in six configurations: 487 pass, 0 fail, 2 not found (R4, R9).
 
+## 5.12 (batch 6: offline, What's new, accessibility) – done
+Full run `v512` in six configurations: 490 pass, 0 fail, 0 not found. The overhaul plan is complete; see FINAL-REPORT.md.
+
 ## Next
-1. 5.12 (batch 6) in the working copy: manifest and service worker (R4), What's new (R9), offline check (R10), accessibility audit (axe-core: 0 violations), finishing details.
-2. Final report.
+Storage and backup (out of scope for this run): see FINAL-REPORT.md, "Left for the storage work".

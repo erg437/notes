@@ -358,10 +358,26 @@
       if(isHome()&&e.key==='/'&&!e.target.closest('input,textarea')){e.preventDefault();e.stopImmediatePropagation();$('librarySearch').focus();}
       else if(!isHome()&&e.key==='Escape'&&!e.target.closest('input,textarea')&&!$('pageRail').hidden){toggleRail(false);}
     },true);
+    // What's new: after an update, the first launch shows the newest release once (taken from the version log,
+    // so there is one source). First visits and versions already seen show nothing.
+    function whatsNew(){
+      const entry=document.querySelector('#guideVersions .version-entry');if(!entry)return;
+      const version=entry.querySelector('summary strong').textContent.trim();let seen=null;
+      try{seen=localStorage.getItem('_notes-seen-version');localStorage.setItem('_notes-seen-version',version);}catch{}
+      if(!seen||seen===version)return;
+      $('whatsNewTitle').textContent='What’s new in '+version;
+      $('whatsNewRelease').textContent=entry.querySelector('summary span')?.textContent||'';
+      $('whatsNewLead').textContent=entry.querySelector('.release-lead')?.textContent||'';
+      $('whatsNewTopics').replaceChildren(...[...entry.querySelectorAll('.release-topic')].flatMap(t=>[elem('dt','',t.querySelector('summary').textContent),elem('dd','',t.querySelector('p').textContent)]));
+      setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('whatsNewDialog').showModal();},400);
+    }
+    $('whatsNewAll').onclick=()=>{$('whatsNewDialog').close();$('galleryGuide').click();};
+    // Offline: the service worker keeps the app's own files (not your notebooks) so _notes opens without a connection.
+    if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const register=()=>navigator.serviceWorker.register('./sw.js').catch(()=>{});if(document.readyState==='complete')register();else addEventListener('load',register,{once:true});}
     // On phones Read, Find an action and Settings live in the notebook menu, so the title has room.
     $('menuRead').onclick=()=>{api.close();readOnly(true);};$('menuFind').onclick=()=>{api.close();$('findAction').click();};$('menuSettings').onclick=()=>{api.close();api.settings();};
     $('quickInk').onclick=e=>api.panel(e.currentTarget,$('quickInkPanel'));$('fastWords').onclick=()=>{api.close();api.quick('text');};$('fastMath').onclick=()=>{api.close();api.quick('math');};
-    bar.render();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();
+    bar.render();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();whatsNew();
     return {home,enter,refresh,rail,markPage,theme,settings,placeNotice,noteChanged,toolChanged,penPreview:brush.preview,
       rememberActiveNotebook};
   }

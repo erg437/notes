@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.12 (28 Nov 2026): overhaul batch 6, offline, What's new and accessibility
+### Added
+- _notes works offline after the first visit and can be installed as an app: a web app manifest with icons, and a service worker that keeps the app's own files (never your notebooks) (decision 0012).
+- What's new: the first launch after an update shows the newest release once, taken from the version log. First visits show nothing.
+### Fixed
+- Accessibility: the Library's main area sat inside another landmark, and the toolbar used a role its element does not allow. axe-core now reports no violations on the Library, the notebook, Maths actions or Settings, in Paper and Midnight (`docs/audit/a11y.md`).
+### Improved
+- Numbers that change in place (page counter, zoom, counts, readouts) keep their width; headings break into even lines and paragraphs avoid a lone last word; crisper text on macOS.
+
 ## 5.11 (28 Nov 2026): overhaul batch 5, improvements
 ### Improved
 - Placing an equation shows the equation itself, typeset at the size it will have, instead of the word "Equation". New equations land at the size the dialog previewed them, and the corner handles scale them (B11, M10).

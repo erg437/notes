@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.11"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.11">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.12"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.12">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.11"></script>
+  <script src="./palette.js?v=5.12"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -19,34 +21,34 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.11">
+  <link rel="stylesheet" href="./legacy.css?v=5.12">
   <script async src="./vendor/mathjax/tex-chtml.js"></script>
-  <script defer src="./engine.js?v=5.11"></script>
+  <script defer src="./engine.js?v=5.12"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="./vendor/pdfjs/pdf.min.js"></script>
-  <script defer src="./pen-touch.js?v=5.11"></script>
-  <script defer src="./study.js?v=5.11"></script>
-  <script defer src="./math-actions.js?v=5.11"></script>
-  <script defer src="./handwriting.js?v=5.11"></script>
-  <script defer src="./pdf-text.js?v=5.11"></script>
-  <script defer src="./paper-grid.js?v=5.11"></script>
-  <script defer src="./graph-inspect.js?v=5.11"></script>
-  <script defer src="./notebook.js?v=5.11"></script>
-  <script defer src="./workspace-tools.js?v=5.11"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.11">
-  <script defer src="./paper-geometry.js?v=5.11"></script>
-  <script defer src="./ink-geometry.js?v=5.11"></script>
-  <script defer src="./stroke-geometry.js?v=5.11"></script>
-  <script defer src="./graph-maths.js?v=5.11"></script>
-  <script defer src="./math-calculate.js?v=5.11"></script>
-  <script defer src="./ink-reading.js?v=5.11"></script>
-  <script defer src="./toolbar.js?v=5.11"></script>
-  <script defer src="./library.js?v=5.11"></script>
-  <script defer src="./studio.js?v=5.11"></script>
-  <script defer src="./ink-studio.js?v=5.11"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.11">
-  <link rel="stylesheet" href="./ui.css?v=5.11">
-  <script defer src="./book-turn.js?v=5.11"></script>
-  <script defer src="./editor.js?v=5.11"></script>
+  <script defer src="./pen-touch.js?v=5.12"></script>
+  <script defer src="./study.js?v=5.12"></script>
+  <script defer src="./math-actions.js?v=5.12"></script>
+  <script defer src="./handwriting.js?v=5.12"></script>
+  <script defer src="./pdf-text.js?v=5.12"></script>
+  <script defer src="./paper-grid.js?v=5.12"></script>
+  <script defer src="./graph-inspect.js?v=5.12"></script>
+  <script defer src="./notebook.js?v=5.12"></script>
+  <script defer src="./workspace-tools.js?v=5.12"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.12">
+  <script defer src="./paper-geometry.js?v=5.12"></script>
+  <script defer src="./ink-geometry.js?v=5.12"></script>
+  <script defer src="./stroke-geometry.js?v=5.12"></script>
+  <script defer src="./graph-maths.js?v=5.12"></script>
+  <script defer src="./math-calculate.js?v=5.12"></script>
+  <script defer src="./ink-reading.js?v=5.12"></script>
+  <script defer src="./toolbar.js?v=5.12"></script>
+  <script defer src="./library.js?v=5.12"></script>
+  <script defer src="./studio.js?v=5.12"></script>
+  <script defer src="./ink-studio.js?v=5.12"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.12">
+  <link rel="stylesheet" href="./ui.css?v=5.12">
+  <script defer src="./book-turn.js?v=5.12"></script>
+  <script defer src="./editor.js?v=5.12"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -114,13 +116,13 @@
     <symbol id="i-check" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M228.24,76.24l-128,128a6,6,0,0,1-8.48,0l-56-56a6,6,0,0,1,8.48-8.48L96,191.51,219.76,67.76a6,6,0,0,1,8.48,8.48Z"/></g></symbol>
     <symbol id="i-sliders" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M40,86H74.6a30,30,0,0,0,58.8,0H216a6,6,0,0,0,0-12H133.4a30,30,0,0,0-58.8,0H40a6,6,0,0,0,0,12Zm64-24A18,18,0,1,1,86,80,18,18,0,0,1,104,62ZM216,170H197.4a30,30,0,0,0-58.8,0H40a6,6,0,0,0,0,12h98.6a30,30,0,0,0,58.8,0H216a6,6,0,0,0,0-12Zm-48,24a18,18,0,1,1,18-18A18,18,0,0,1,168,194Z"/></g></symbol>
   </svg>
-<section id="gallery" aria-label="Notebook gallery">
+<div id="gallery">
 <header class="gallery-header"><a class="wordmark" id="homeWordmark" href="#library" aria-label="_notes library">_notes</a><div class="gallery-header-tools"><label class="gallery-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="librarySearch" type="search" aria-label="Search notebooks" placeholder="Search notebooks"><kbd>/</kbd></label><button type="button" id="gallerySettings" aria-label="Settings" title="Settings" class="icon-button"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button></div></header>
 <div class="library-shell"><nav class="library-navigation" aria-label="Library collections"><div class="nav-caption">Library</div><button data-collection="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg>All notebooks</button><button data-collection="pinned"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Pinned</button><button data-collection="trash"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Recently deleted</button><div class="folder-head"><span>Folders</span><button type="button" id="galleryNewFolder" aria-label="New folder" title="New folder" class="icon-button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div><button type="button" id="galleryFolderOptions" hidden>Folder options</button><div id="galleryFolders"></div><button id="galleryGuide"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>What’s new</button></nav>
 <main class="gallery-main"><div class="gallery-mast"><div><h1 id="shelfTitle">My notebooks</h1><p id="libraryCount"></p></div><div class="gallery-create"><button type="button" id="galleryImport" aria-label="Import PDF" title="Import PDF" class="folio-button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>Import PDF</span></button><button type="button" id="galleryNew" aria-label="New notebook" title="New notebook" class="folio-button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>New notebook</span></button></div></div>
 <section class="cover-showcase" id="coverShowcase" aria-label="Notebook cover collection"><div class="cover-edition"><span class="cover-insignia" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-cover"/></svg></span><h2>Cover <br>collection</h2><button type="button" id="browseCovers">Choose a cover <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button></div><div class="cover-samples" id="coverSamples"></div></section>
 <section class="continue-row" id="continueRow" aria-labelledby="continueTitle" hidden><h2 id="continueTitle">Continue writing</h2><div class="continue-items" id="continueItems"></div></section>
-<div class="shelf-actions"><h2 id="shelfHeading">Notebooks</h2><button type="button" class="folio-button" id="emptyTrash" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Empty recently deleted</button><div><svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg><select aria-label="Sort notebooks" id="shelfSort"><option value="recent">Last edited</option><option value="title">Title A–Z</option><option value="oldest">Oldest first</option></select><button type="button" id="shelfView" class="icon-button" aria-label="Switch to list view"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button></div></div><div id="shelfItems" class="shelf-items"></div></main></div></section>
+<div class="shelf-actions"><h2 id="shelfHeading">Notebooks</h2><button type="button" class="folio-button" id="emptyTrash" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Empty recently deleted</button><div><svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg><select aria-label="Sort notebooks" id="shelfSort"><option value="recent">Last edited</option><option value="title">Title A–Z</option><option value="oldest">Oldest first</option></select><button type="button" id="shelfView" class="icon-button" aria-label="Switch to list view"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button></div></div><div id="shelfItems" class="shelf-items"></div></main></div></div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Notebook">
       <div class="brand-row">
@@ -287,7 +289,7 @@
         </div>
         <div id="laserOptions" class="tool-options" hidden><label class="laser-colour" title="Laser colour"><input type="color" id="laserColour" aria-label="Laser colour" value="#ef574a"></label><label class="laser-width">Width <input type="range" id="laserWidth" min="2" max="14" step="1" value="4" aria-label="Laser width"></label><label><select id="laserQuickMode" aria-label="Laser mode"><option value="trail">Fading stroke</option><option value="pointer">Pointer</option></select></label><label>Fade <select id="laserQuickTime" aria-label="Laser fade time"><option value="500">Short</option><option value="1400">Medium</option><option value="3100">Long</option></select></label></div><button type="button" id="closeSubdock" class="icon-button" title="Close tool options" aria-label="Close tool options"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
-        <section class="toolbar" aria-label="Toolbar">
+        <div class="toolbar" aria-label="Toolbar">
           <div class="tool-group drawing-tools">
             <button class="tool-button has-dock" id="selectMenuToggle" type="button" aria-controls="selectMenu" aria-expanded="false" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-select"/></svg><span>Select</span></button>
             <button class="tool-button has-dock selected" id="inkMenuToggle" type="button" aria-controls="inkMenu" aria-expanded="false" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-pen" id="inkToolIcon"/></svg><span id="inkToolLabel">Pen</span><span class="ink-dot" aria-hidden="true"></span></button>
@@ -304,7 +306,7 @@
             <button class="tool-button" id="undo" type="button" aria-label="Undo" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
             <button class="tool-button" id="redo" type="button" aria-label="Redo" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
           </div>
-        </section>
+        </div>
       </div>
       </div>
 
@@ -435,6 +437,13 @@
     </form>
   </dialog>
 
+  <dialog class="small-dialog whats-new" id="whatsNewDialog" aria-labelledby="whatsNewTitle" aria-describedby="whatsNewLead">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="whatsNewTitle">What’s new</h2><button class="icon-button" value="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="whats-new-body"><p class="whats-new-release" id="whatsNewRelease"></p><p class="whats-new-lead" id="whatsNewLead"></p><dl class="whats-new-topics" id="whatsNewTopics"></dl></div>
+      <div class="dialog-actions"><button class="quiet-button" type="button" id="whatsNewAll">Every version</button><button class="insert-button" value="close" autofocus>Start writing</button></div>
+    </form>
+  </dialog>
   <dialog class="small-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
     <form method="dialog">
       <div class="dialog-heading"><h2 id="confirmTitle">Delete notebook?</h2></div>
@@ -650,7 +659,8 @@
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.11</strong><span>Equations, paste and a faster start</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equations land the way you previewed them, paste skips a step, and the Library opens faster.</p><div class="release-topics"><details class="release-topic"><summary>Equations</summary><p>While you place an equation you see the equation itself, at the size it will have, and it lands at the size the preview showed. Drag a corner to make it bigger or smaller.</p></details><details class="release-topic"><summary>Paste</summary><p>Pasted writing appears straight away next to the original, already selected, so you can drag it where you want. Paste again and the next copy steps a little further.</p></details><details class="release-topic"><summary>Fonts</summary><p>The font list shows which fonts look the same on every device and which come from your computer and may look different elsewhere.</p></details><details class="release-topic"><summary>Faster start</summary><p>The maths engine now loads only when you open a notebook or a maths tool, so the Library opens faster.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.12</strong><span>Works offline, and What’s new</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">_notes now opens without a connection after your first visit, can be installed as an app, and tells you what changed after an update.</p><div class="release-topics"><details class="release-topic"><summary>Offline and install</summary><p>After one visit, _notes opens and works without the internet: writing, equations, graphs and PDFs. Your browser can install it as an app. Your notebooks stay where they always were.</p></details><details class="release-topic"><summary>What’s new</summary><p>The first time you open _notes after an update, a short summary of the newest version appears once. The full history stays in Guide → Version log.</p></details><details class="release-topic"><summary>Accessibility and details</summary><p>Screen readers find the Library and the toolbar more easily, and numbers that change, like the page counter and zoom, no longer make the text beside them jump.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.11</strong><span>Equations, paste and a faster start</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equations land the way you previewed them, paste skips a step, and the Library opens faster.</p><div class="release-topics"><details class="release-topic"><summary>Equations</summary><p>While you place an equation you see the equation itself, at the size it will have, and it lands at the size the preview showed. Drag a corner to make it bigger or smaller.</p></details><details class="release-topic"><summary>Paste</summary><p>Pasted writing appears straight away next to the original, already selected, so you can drag it where you want. Paste again and the next copy steps a little further.</p></details><details class="release-topic"><summary>Fonts</summary><p>The font list shows which fonts look the same on every device and which come from your computer and may look different elsewhere.</p></details><details class="release-topic"><summary>Faster start</summary><p>The maths engine now loads only when you open a notebook or a maths tool, so the Library opens faster.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.10</strong><span>More of the page, a quieter toolbar</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">On a laptop in landscape the toolbar moves to the side so you see more of the page, and the toolbar, icons and maths tools are quieter.</p><div class="release-topics"><details class="release-topic"><summary>Toolbar placement</summary><p>The toolbar sits on the left in landscape and at the bottom in portrait, and moves when you turn the laptop. Tool options open next to the tool. Choose a fixed edge in Settings → Toolbar.</p></details><details class="release-topic"><summary>Icons only</summary><p>The toolbar shows just icons, with no small arrows or dividers. To see a name under every icon, turn on Settings → Toolbar → Show tool names under icons. All icons are new, with finer lines.</p></details><details class="release-topic"><summary>Snap to grid</summary><p>Snap to grid now lines up resizing as well as moving, and has a switch in Select’s options.</p></details><details class="release-topic"><summary>Maths and graphs</summary><p>Maths actions shows what you type as maths, has a calmer layout and a clearer result. Graphs resize in proportion, so the plot always fills the card, and graph readouts are rounded to four figures.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.9</strong><span>Better with a pen and fingers</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Fixes from testing on a touch-screen laptop with a pen: fingers scroll, sliders follow the pen, PDFs print in full and stay sharp.</p><div class="release-topics"><details class="release-topic"><summary>Fingers and palms</summary><p>Once you use a pen, fingers scroll and zoom and only the pen writes, so your palm cannot draw either. Change it in Settings → Pen → Fingers.</p></details><details class="release-topic"><summary>Sliders and keyboard</summary><p>Every slider follows a pen or a finger. Opening Maths actions, an equation or a graph with a pen no longer brings up the on-screen keyboard; tap the field when you want it.</p></details><details class="release-topic"><summary>Shapes and laser</summary><p>Hold to snap a shape works even when the pen drifts a little on the glass. The laser draws a smooth line, has a width setting, and no longer glows.</p></details><details class="release-topic"><summary>PDFs</summary><p>Print or save PDF includes every PDF page. New imports are sharper, so they stay clear when you zoom in; import an older PDF again to sharpen it. PDFs and equations now work offline.</p></details><details class="release-topic"><summary>Fixes</summary><p>The infinite canvas is paper with a grid again. The Labs switch turns off in one click and remembers your choices. Handwritten sin x, sin²x and sec x convert as functions. On phones the notebook title has room, and the guide uses tabs.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.8</strong><span>Move pages, and clearer wording</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Pages can be moved from the Pages panel, and messages and the guide say plainly what happens.</p><div class="release-topics"><details class="release-topic"><summary>Move pages</summary><p>Open the Pages panel and drag a page to a new place. On a touch screen, drag the grip in its corner. With a keyboard, press Alt and an arrow key. Everything on the page moves with it, and Undo puts it back.</p></details><details class="release-topic"><summary>Wording</summary><p>Confirmations say what will happen and how to get it back, messages say notebook instead of note, and the guide now describes today’s toolbar, page layouts and Labs.</p></details><details class="release-topic"><summary>Tidier menus</summary><p>The Colour rows in the notebook and folder menus are gone, because they no longer changed anything. A notebook’s menu in the Library shows only that notebook’s options.</p></details><details class="release-topic"><summary>Easier to use without a mouse</summary><p>Library search shows a clear focus ring, and screen readers hear the notebook’s name as the page heading.</p></details></div></div></details>

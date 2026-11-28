@@ -58,10 +58,13 @@ export default [
 }},
 { id: 'P20', area: PEN, name: 'Opening a dialog by pen or finger keeps the on-screen keyboard down', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  // Under load the blank-page prompt can appear a moment after the notebook; wait for it before measuring.
+  await page.waitForSelector('[data-insert-shortcut="insertEquation"]', { state: 'visible', timeout: 10000 });
   const r = await page.locator('[data-insert-shortcut="insertEquation"]').boundingBox(); const x = r.x + r.width / 2, y = r.y + r.height / 2;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(400);
   const opened = await page.evaluate(() => ({ open: document.getElementById('equationDialog').open, focus: document.activeElement.id || document.activeElement.tagName }));
+  await page.waitForSelector('#equationInput', { state: 'visible', timeout: 10000 });
   const f = await page.locator('#equationInput').boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: f.x + 20, y: f.y + 10, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(300); const tapped = await page.evaluate(() => document.activeElement.id);

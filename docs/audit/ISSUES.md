@@ -100,17 +100,20 @@ Checklist items from the test log that fail are listed here too, under their are
 ## Copy pass (batch 3, design:ux-copy)
 Confirmations now name the action on the button and say what happens and how to undo it; messages use notebook, not note; errors say what to do next. Left as they are: the backup and storage messages ("Notes, pages and images backed up.", "This browser is running low on storage…"), because storage and backup are out of scope.
 
+## Accessibility audit (5.12)
+See `docs/audit/a11y.md`. axe-core reports no violations on the Library, the notebook, Maths actions and Settings in both palettes after two fixes: the Library's main landmark was nested in a named section, and role="toolbar" sat on a section element.
+
 ## Checklist items still open after batch 1
 | # | Tag | Item | Status |
 |---|---|---|---|
 | E4 | improve | [B] Drag thumbnails to reorder pages: not built | fixed (batch 3), decision 0009 |
 | M10 | improve | [B] Equations insert at preview size, with corner resize and a real-size ghost: the ghost is a word and there is no corner handle | fixed (5.11) |
 | M11 | – | PDF text selection: pdf.js could not load from the CDN in the test machine | fixed (5.9): pdf.js is bundled; M14 imports and prints a real PDF |
-| R4 | bold | [B] Web app manifest and service worker: none | open (batch 6) |
+| R4 | bold | [B] Web app manifest and service worker: none | fixed (5.12): manifest, icons and a service worker that caches the app (decision 0012) |
 | R5 | bold | [B] MathJax and PDF.js bundled for offline use | fixed (5.9): both in site/vendor. Tesseract (Labs OCR for scanned PDFs) still downloads on first use |
 | R6 | improve | [B] Maths engine loaded on first use: math.js loads at startup (the handwriting model already loads on first use) | fixed (5.11): engine.js loads math.js on first use; the handwriting model already loaded on first use |
 | R8 | code | [B] Module split for Library, editor and toolbar | fixed (batch 2), decision 0008 |
-| R9 | bold | [B] "What's new" launch page: only the version log in the guide | open (batch 6) |
+| R9 | bold | [B] "What's new" launch page: only the version log in the guide | fixed (5.12): shown once after an update, from the newest version log entry |
 
 ## Test fixes
 Checks that were wrong in the baseline run and were fixed, so their baseline failure was the check's fault:

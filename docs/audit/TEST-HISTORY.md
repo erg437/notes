@@ -13,3 +13,5 @@ Each full run of `tests/browser/all.sh` (four configurations). Counts are per ch
 - 2026-11-28 18:40 `v510` (5.10, six configurations): pass 480, fail 7, not-found 2.
 - 2026-11-28 16:44 `v511`: pass 487, not-found 2
 - 2026-11-28 20:10 `v511` (5.11, six configurations): pass 487, not-found 2. No failures.
+- 2026-11-28 16:58 `v512`: pass 490
+- 2026-11-28 21:15 `v512` (5.12, six configurations): pass 490. P20 failed twice under six-way load because the check measured the prompt before it appeared; the check now waits, and passes in all six configurations run together.

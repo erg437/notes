@@ -3,7 +3,7 @@
 Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and 820px, in Paper (light) and Midnight (dark). Status letters per configuration, in order 1440 light, 1440 dark, 820 light, 820 dark, then the Yoga 7 touch screen at 1280×800 landscape (light) and 800×1280 portrait (dark): **P** passed, **F** failed, **N** not found, **S** skipped, **·** not run in that configuration (checks marked "once" run at 1440 light, or set their own sizes).
 
 - Baseline: `baseline-5.6.1` (5.6.1, commit 4f7e0b1, served locally; the live site cannot be reached from the test machine). The baseline ran with the first version of each check; checks that were wrong were fixed afterwards (listed in ISSUES.md under Test fixes), so some baseline failures were the check's fault, not the app's.
-- Latest: `v511`
+- Latest: `v512`
 
 ## Navigation and organisation
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -65,7 +65,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | P5 | [B] Serif heading style by default for text boxes; page ink colour | FFFF·· | PPPPPP | passed | Heading renders in Notebook Display; body in Notebook Sans; text follows the page ink (rgb(23, 25, 24)) |
 | P6 | [B] No stray text cursor or vertical bar outside text editing | PPPP·· | PPPPPP | passed | focus leaves editable fields; no visible caret bars |
 | P7 | [B] Transitions respect reduced motion | PPPP·· | PPPPPP | passed | no movement transitions with reduced motion |
-| P8 | [B] Custom colour picker is responsive | PPPP·· | PPPPPP | passed | 0.20 ms per colour change |
+| P8 | [B] Custom colour picker is responsive | PPPP·· | PPPPPP | passed | 0.46 ms per colour change |
 | P9 | Circular pen colour picker | PPPP·· | PPPPPP | passed | 12 swatches on a circle |
 | P10 | Colour drag fills a closed outline, closes the menu, works where dropped | PPPP·· | PPPPPP | passed | filled; menu closed during drag |
 | P11 | Fill sits under the outline with no halo | PFPF·· | PPPPPP | passed | no light pixels between outline and fill |
@@ -120,12 +120,13 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | R1 | [B] Layout at 1440, 820, 500, 375, portrait and landscape | F····· | P····· | passed | no off-screen controls or sideways scroll at any size |
 | R2 | [B] Narrow screens: no clipped toolbar, hidden actions, wrapping library buttons, desktop scrollbars | F····· | P····· | passed | 820, 500 and 375: toolbar in view, every header action on screen or in the notebook menu, no wrapping buttons or desktop scrollbars |
 | R3 | 44px touch targets | F····· | P····· | passed | every header, toolbar and prompt control ≥44px on touch |
-| R4 | [B] Web app manifest and service worker | N····· | N····· | not found | {"manifest":"","sw":false} |
-| R5 | [B] MathJax and PDF.js bundled for offline use | F····· | P····· | passed | served from the site: mathjax/tex-chtml.js, pdfjs/pdf.min.js, notes/pdf-text.js?v=5.11 |
+| R4 | [B] Web app manifest and service worker | N····· | P····· | passed | manifest linked; service worker registered |
+| R5 | [B] MathJax and PDF.js bundled for offline use | F····· | P····· | passed | served from the site: mathjax/tex-chtml.js, pdfjs/pdf.min.js, notes/pdf-text.js?v=5.12 |
 | R6 | [B] Handwriting model and maths engine load on first use | F····· | P····· | passed | nothing heavy loads with the Library; math.js arrives when a notebook or maths dialog needs it (Maths actions worked: 2 + 3 = 5); the handwriting model only when converting |
 | R7 | Source files in site/ and a separate toolbar module | P····· | P····· | passed | site/toolbar.js served as its own module |
-| R8 | [B] Module split for Library, editor and toolbar | F····· | P····· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":188,"editor.js":9782,"toolbar.js":487,"studio.js":369,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
-| R9 | [B] "What's new" launch page | N····· | N····· | not found | no What's new launch page (only the version log inside the guide) |
+| R8 | [B] Module split for Library, editor and toolbar | F····· | P····· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":188,"editor.js":9782,"toolbar.js":487,"studio.js":385,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
+| R9 | [B] "What's new" launch page | N····· | P····· | passed | "What’s new in 5.12" opens once after an update; not again, and not on a first visit |
+| R10 | [B] Works offline after the first visit | · | P····· | passed | with the network off the app reloads; equations, PDFs and the maths engine all work |
 
 ## Run history
 See [TEST-HISTORY.md](TEST-HISTORY.md).

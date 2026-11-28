@@ -25,6 +25,8 @@ Then open http://localhost:8000/.
 ## Deployment
 Every push to `main` runs `.github/workflows/pages.yml`, which uploads the `site/` folder to GitHub Pages. Pushing to `main` therefore updates the live site, so run the browser tests first.
 
+For each release: add a version log entry in `site/index.html` (the newest one has `open`), add a CHANGELOG entry, set every `?v=` number in `site/index.html` and `site/legacy.css` to the new version, and set `VERSION` in `site/sw.js` to match so returning visitors get the new files. One change is a patch (5.11.1); several make a minor release (5.12).
+
 ## How the code is organised
 ```
 site/
@@ -43,6 +45,7 @@ site/
   ink-reading.js      tidies handwriting recognition results and orders the choices
   pen-touch.js        sliders that follow a pen or finger; no on-screen keyboard when a dialog opens by touch
   engine.js           loads the maths engine (math.js) the first time it is needed
+  sw.js, manifest.webmanifest, icons/   offline support and installing the app (decision 0012)
   ui.css              design tokens and shared components (see DESIGN.md)
   legacy.css          older stylesheets in a low-priority cascade layer (docs/decisions/0002)
   app.css, studio.css, notebook-editor.css, workspace.css, themes.css   the older stylesheets
