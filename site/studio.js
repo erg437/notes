@@ -126,7 +126,8 @@
         const preview=elem('canvas','thumb-paper');preview.dataset.page=i;preview.width=304;preview.height=Math.round(304*1100/NotesPaperGeometry.logicalWidth(note));link.prepend(preview);
         const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{api.bookmark(i,!marked);rail(true);},'bookmark','thumb-flag icon-button');
         flag.setAttribute('aria-pressed',String(marked));flag.setAttribute('aria-label',marked?'Remove bookmark from page '+(i+1):'Bookmark page '+(i+1));flag.disabled=app.readOnly;
-        row.append(link,flag);wrap.append(row);if(thumbObserver)thumbObserver.observe(preview);else api.thumbnail(note,i,preview);
+        const grip=elem('span','thumb-grip');grip.append(icon('grip'));grip.title='Drag to move this page';grip.setAttribute('aria-hidden','true');
+        row.append(link,flag);if(!app.readOnly&&!railFilter&&count>1)row.append(grip);wrap.append(row);if(thumbObserver)thumbObserver.observe(preview);else api.thumbnail(note,i,preview);
       }
       if(!wrap.children.length)wrap.append(elem('p','shelf-empty','No bookmarked pages.'));
       markPage();
@@ -135,6 +136,45 @@
     $('showPages').onclick=()=>toggleRail($('pageRail').hidden);$('hidePages').onclick=()=>toggleRail(false);
     $('railAll').onclick=()=>setRailFilter(false);$('railMarks').onclick=()=>setRailFilter(true);
     function setRailFilter(on){railFilter=on;$('railAll').setAttribute('aria-pressed',String(!on));$('railMarks').setAttribute('aria-pressed',String(on));rail(true);}
+    /* Reorder pages. Drag a thumbnail with a mouse, drag its grip with a finger or pen (the rest of the
+       thumbnail still scrolls the panel), or press Alt+↑ / Alt+↓ on a focused thumbnail. */
+    let thumbDrag=null,suppressThumbClick=false;
+    const thumbRows=()=>[...$('railThumbs').querySelectorAll('.thumb-row')];
+    function dropAt(y){for(const row of thumbRows()){if(row===thumbDrag?.row)continue;const r=row.getBoundingClientRect();if(y<r.top+r.height/2)return +row.dataset.index;}const last=thumbRows().at(-1);return last?+last.dataset.index+1:0;}
+    function showDrop(index){const list=thumbRows();list.forEach(row=>{row.classList.toggle('drop-before',+row.dataset.index===index);row.classList.remove('drop-after');});const last=list.at(-1);if(last&&index>+last.dataset.index)last.classList.add('drop-after');}
+    function reorder(from,to){
+      if(!api.movePage(from,to))return;
+      $('railLive').textContent='Page '+(from+1)+' moved to page '+(to+1)+'.';
+      rail(true);requestAnimationFrame(()=>$('railThumbs').querySelector('.thumb-row[data-index="'+to+'"] .thumb-jump')?.focus());
+    }
+    function startThumbDrag(){thumbDrag.live=true;thumbDrag.row.classList.add('is-dragging');$('railThumbs').classList.add('is-reordering');try{thumbDrag.row.setPointerCapture(thumbDrag.id);}catch{}}
+    function endThumbDrag(commit){
+      const d=thumbDrag;thumbDrag=null;if(!d)return;
+      $('railThumbs').classList.remove('is-reordering');thumbRows().forEach(row=>{row.classList.remove('drop-before','drop-after','is-dragging');row.style.translate='';});
+      if(!d.live)return;suppressThumbClick=true;setTimeout(()=>{suppressThumbClick=false;},0);
+      if(commit&&d.to!=null){const to=d.to>d.from?d.to-1:d.to;if(to!==d.from)reorder(d.from,to);}
+    }
+    $('railThumbs').addEventListener('pointerdown',e=>{
+      const row=e.target.closest('.thumb-row');
+      if(!row||e.button>0||app.readOnly||railFilter||e.target.closest('.thumb-flag'))return;
+      const grip=!!e.target.closest('.thumb-grip');if(e.pointerType!=='mouse'&&!grip)return;
+      thumbDrag={row,from:+row.dataset.index,id:e.pointerId,x:e.clientX,y:e.clientY,live:false,to:null};
+      if(grip){e.preventDefault();startThumbDrag();}
+    });
+    addEventListener('pointermove',e=>{
+      if(!thumbDrag||e.pointerId!==thumbDrag.id)return;
+      if(!thumbDrag.live){if(Math.hypot(e.clientX-thumbDrag.x,e.clientY-thumbDrag.y)<6)return;startThumbDrag();}
+      e.preventDefault();const wrap=$('railThumbs'),box=wrap.getBoundingClientRect();
+      if(e.clientY<box.top+36)wrap.scrollTop-=12;else if(e.clientY>box.bottom-36)wrap.scrollTop+=12;
+      thumbDrag.row.style.translate='0 '+(e.clientY-thumbDrag.y)+'px';showDrop(thumbDrag.to=dropAt(e.clientY));
+    },{passive:false});
+    addEventListener('pointerup',e=>{if(thumbDrag&&e.pointerId===thumbDrag.id)endThumbDrag(true);});
+    addEventListener('pointercancel',e=>{if(thumbDrag&&e.pointerId===thumbDrag.id)endThumbDrag(false);});
+    $('railThumbs').addEventListener('click',e=>{if(suppressThumbClick){e.preventDefault();e.stopPropagation();}},true);
+    $('railThumbs').addEventListener('keydown',e=>{
+      const row=e.target.closest('.thumb-row');if(!row||!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key)||app.readOnly||railFilter)return;
+      e.preventDefault();const from=+row.dataset.index;reorder(from,from+(e.key==='ArrowUp'?-1:1));
+    });
     function readOnly(value){
       if(value){api.finish();api.clearEdit();beforeRead=app.tool;api.pick('scroll');}
       app.readLayout=null;app.readOnly=value;api.prompts();document.body.classList.toggle('reading-only',value);$('noteTitle').readOnly=value;

@@ -8,7 +8,7 @@ Your notebooks are saved in your own browser on your own device. Nothing is uplo
 
 ## Features at a glance
 - **Library:** covers, folders, tags, pinning, search, a Continue writing row and Recently deleted.
-- **Notebook:** vertical, horizontal, two-page Book and infinite-canvas layouts; A4, Letter, landscape, square and phone paper; a Pages panel with bookmarks; a second notebook side by side; read-only mode.
+- **Notebook:** vertical, horizontal, two-page Book and infinite-canvas layouts; A4, Letter, landscape, square and phone paper; a Pages panel with bookmarks where you drag pages into a new order; a second notebook side by side; a Reading mode.
 - **Writing:** pen styles, highlighter, erasers, shapes, sticky notes, laser, colour drop into closed shapes, a zoomed writing strip and palm protection.
 - **Maths:** an equation editor with a keypad, graph plotting and inspection (roots, turning points, tangents, areas), maths actions (calculate, simplify, solve, differentiate, integrate), handwriting recognition and conversion.
 - **Toolbar:** customised in place, with Undo and Redo pinned at the end and automatic overflow into More.

@@ -280,6 +280,26 @@
   }
   .page-rail .thumb-flag .icon { width: var(--icon-md); height: var(--icon-md); }
   .page-rail .thumb-flag[aria-pressed="true"] { color: var(--iris); }
+  /* Reordering pages: drag a thumbnail (mouse) or its grip (touch and pen); Alt+arrow keys move the focused one. */
+  .page-rail .thumb-grip {
+    position: absolute; top: var(--sp-4); left: var(--sp-4); display: grid; place-items: center;
+    width: var(--ctl-sm); height: var(--ctl-sm); border-radius: var(--r-md); color: var(--muted);
+    background: var(--panel); box-shadow: var(--elev-1); cursor: grab; touch-action: none;
+    opacity: 0; transition: opacity var(--dur-1) ease;
+  }
+  .page-rail .thumb-row:is(:hover, :focus-within) .thumb-grip, .page-rail .thumb-row.is-dragging .thumb-grip { opacity: 1; }
+  @media (hover: none), (pointer: coarse) { .page-rail .thumb-grip { opacity: 1; } }
+  .page-rail .thumb-grip .icon { width: var(--icon-md); height: var(--icon-md); }
+  .page-rail .thumb-row.is-dragging { z-index: 2; }
+  .page-rail .thumb-row.is-dragging .thumb-jump { background: var(--panel); box-shadow: var(--elev-3); cursor: grabbing; }
+  .page-rail #railThumbs.is-reordering { cursor: grabbing; user-select: none; }
+  .page-rail .thumb-row.drop-before::before, .page-rail .thumb-row.drop-after::after {
+    content: ''; position: absolute; left: var(--sp-3); right: var(--sp-3); height: 2px; border-radius: 1px; background: var(--iris);
+  }
+  .page-rail .thumb-row.drop-before::before { top: -3px; }
+  .page-rail .thumb-row.drop-after::after { bottom: -3px; }
+  .page-rail .rail-hint { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); color: var(--muted); font: 400 var(--fs-xs)/1.4 var(--note-ui); }
+  .reading-only .page-rail .rail-hint { display: none; }
 
   /* ---- the subdock (tool options) matches the toolbar ---- */
   .floating-tools .active-tool-dock {
@@ -359,3 +379,13 @@
 }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 :root[data-motion="off"] :is(.turn-stage, .floating-tools) *, :root[data-motion="off"] #toast { animation: none !important; transition: none !important; }
+
+/* Text for screen readers only. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* The notebook menu opened from a Library tile: only what belongs to that notebook. */
+body.gallery-open #noteMenu #openGuide { display: none; }
+
+/* Library search shows focus like the Settings and Find an action searches: border and a 1px ring. */
+.gallery-search:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.gallery-search input:focus-visible { outline: 0; }

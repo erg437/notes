@@ -13,6 +13,9 @@ Full run `batch1`: 266 pass, 7 fail, 6 not found, 4 skipped (baseline 180 / 89 /
 ## Batch 2 (code quality) – done, 5.7.1
 Full run `batch2` (on a frozen copy of the commit): 271 pass, 6 fail, 6 not found, 4 skipped. Remaining are scheduled. Screenshots of every screen and toolbar placement identical to 5.7 except the Hide toolbar fix (B13).
 
+## Batch 3 (UX and copy) – done, 5.8
+Full run `batch3`: 275 pass, 6 fail, 2 not found, 4 skipped; all remaining are scheduled (M10, R4, R5, R6, R9, M11 skipped).
+
 ## Next
-1. Batch 3 (UX, copy, [B]) in progress: E4 reorder, L2 tile menu, L3 wording, L5 focus, E-c heading, E-e laser toast, B9, B14 guide, copy pass.
-2. Batches 4–6 per docs/superpowers/plans/2026-11-28-complete-overhaul.md.
+1. Batch 4 (visual polish) in progress: DESIGN.md updated; phone header and prompt (B16), Library button invisible on phones, Pages button overlap, customise at 375 (B15), pen options at 375, page menu bookmarks filter, guide tabs (E-f), ink dot (B17), toolbar handoff spec.
+2. Batches 5–6 per the plan.

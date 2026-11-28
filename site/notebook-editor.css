@@ -335,7 +335,7 @@
   .panel .menu-action, .note-options .menu-action, .panel summary,
   .settings-index .quiet-button, .guide-index .quiet-button {font:400 var(--ui-label)/1.35 var(--note-ui);}
   .panel .menu-action {border-radius:var(--control-round);padding:7px 10px;min-height:35px;}
-  .panel .menu-fields label,.panel .panel-label,.panel .palette-line {font:400 var(--ui-small)/1.4 var(--note-ui);}
+  .panel .menu-fields label, .panel .panel-label {font:400 var(--ui-small)/1.4 var(--note-ui);}
   #noteMenu {width:min(308px,calc(100vw - 20px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
   #noteMenu .option-heading {margin:2px 4px 4px;padding:8px 6px 10px;border-bottom:1px solid var(--line);font:500 1rem/1.25 var(--note-ui);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #noteMenu .menu-action {display:flex;justify-content:flex-start;align-items:center;gap:10px;width:100%;text-align:start;margin:0;background:transparent;color:var(--ink);}

@@ -339,7 +339,7 @@
         });
       }
     } catch (error) {
-      showToast('Could not read saved notes. You can still write in this tab.');
+      showToast('Could not read your saved notebooks. You can still write in this tab.');
     }
     return [makeNote('Untitled notebook')];
   }
@@ -526,8 +526,6 @@
     document.getElementById('folderMenuTitle').textContent = folder ? folder.name : 'Folders';
     document.getElementById('renameFolder').disabled = !folder || folder.name === DEFAULT_FOLDER;
     document.getElementById('deleteFolder').disabled = !folder || folder.name === DEFAULT_FOLDER;
-    document.getElementById('folderColourRow').hidden = !folder;
-    if (folder) updateAccentButtons('folderColours', folder.colour);
   }
 
   function refreshPageIntro() {
@@ -547,6 +545,7 @@
     studio?.noteChanged();
     titleInput.value = noteName(note);
     document.getElementById('displayTitle').textContent = titleInput.value;
+    document.getElementById('editorHeading').textContent = titleInput.value || 'Untitled notebook';
     titleInput.hidden = true; document.getElementById('displayTitle').hidden = false;
     refreshPageIntro();
     document.getElementById('noteTags').value = (note.tags || []).join(', ');
@@ -1211,7 +1210,7 @@
     var text = selectedPdfText();
     if (!text) return;
     try { await navigator.clipboard.writeText(text); showToast('PDF text copied.','action'); }
-    catch (error) { showToast('Use Ctrl+C to copy the selected text.'); }
+    catch (error) { showToast('Press Ctrl+C (⌘C on a Mac) to copy the selected text.'); }
   });
 
   document.addEventListener('copy', function (event) {
@@ -3339,7 +3338,7 @@
       var note = app.notes.find(function (item) { return item.id === targetNoteId; });
       if (!note) return;
       if (!currentNote() || currentNote().id !== targetNoteId) {
-        showToast('Image not added. Open the picker from the note you want to use.');
+        showToast('Image not added. Open the picker from the notebook you want it in.');
         return;
       }
       var noteId = targetNoteId;
@@ -5700,7 +5699,7 @@
       showToast('This page is already clear.');
       return;
     }
-    if (!await confirmAction('Clear page ' + (pageIndex + 1) + '?', 'Writing and inserted objects on this page will be cleared.', 'Clear page')) return;
+    if (!await confirmAction('Clear page ' + (pageIndex + 1) + '?', 'Everything on this page is removed. Undo brings it back.', 'Clear page')) return;
     checkpoint();
     note.strokes = note.strokes.filter(function (stroke) { return !strokeInPage(stroke); });
     note.objects = note.objects.filter(function (object) { return !inPage(object); });
@@ -5712,7 +5711,7 @@
 
   async function deleteNote(note) {
     if (!note || !app.notes.includes(note)) return;
-    if (!await confirmAction('Delete notebook?', '“' + noteName(note) + '” and its pages will move to Recently deleted.', 'Move to trash')) return;
+    if (!await confirmAction('Delete “' + noteName(note) + '”?', 'The notebook and its pages move to Recently deleted, where you can restore them.', 'Delete notebook')) return;
     var deletedId = note.id;
     archivedNotes.push(Object.assign({}, note, { deletedAt: new Date().toISOString() }));
     noteSessions.delete(deletedId);
@@ -5730,12 +5729,61 @@
     studio?.home({quiet:true}); showToast('Notebook moved to Recently deleted.','action');
   }
 
+  // Moves page `from` to position `to`. Everything on the page goes with it: ink, inserted
+  // objects, the PDF page and its text, the bookmark and the page's paper. Undo puts it back.
+  function movePage(from, to) {
+    var note = currentNote();
+    if (!note || app.readOnly || note.layout === 'canvas') return false;
+    var count = Math.max(1, Math.ceil(note.pageHeight / PAGE_HEIGHT));
+    from = Math.max(0, Math.min(count - 1, from | 0));
+    to = Math.max(0, Math.min(count - 1, to | 0));
+    if (from === to) return false;
+    finishTextEdit();
+    cancelPlacement();
+    checkpoint(true);
+    clearPdfTextSelection();
+    var order = Array.from({ length: count }, function (_, index) { return index; });
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    var target = [];
+    order.forEach(function (old, index) { target[old] = index; });
+    function pageAt(y) { return Math.max(0, Math.min(count - 1, Math.floor(y / PAGE_HEIGHT))); }
+    function remap(entries) {
+      return Object.fromEntries(Object.entries(entries || {}).map(function ([index, value]) {
+        index = Number(index);
+        return [index < count ? target[index] : index, value];
+      }));
+    }
+    note.strokes = note.strokes.map(function (stroke) {
+      var middle = stroke.points.reduce(function (sum, point) { return sum + point.y; }, 0) / Math.max(1, stroke.points.length);
+      var page = pageAt(middle), shift = (target[page] - page) * PAGE_HEIGHT;
+      return shift ? Object.assign({}, stroke, { points: stroke.points.map(function (point) {
+        return Object.assign({}, point, { y: point.y + shift });
+      }) }) : stroke;
+    });
+    note.objects = note.objects.map(function (object) {
+      var page = pageAt(object.y), shift = (target[page] - page) * PAGE_HEIGHT;
+      return shift ? Object.assign({}, object, { y: object.y + shift }) : object;
+    });
+    note.pdfPages = remap(note.pdfPages);
+    note.pageOptions = remap(note.pageOptions);
+    var textLength = note.pdfText.length;
+    var text = Array.from({ length: Math.max(count, note.pdfText.length) }, function (_, index) { return note.pdfText[index] || ''; });
+    note.pdfText = text.map(function (_, index) { return index < count ? text[order[index]] : text[index]; });
+    while (note.pdfText.length > textLength && !note.pdfText[note.pdfText.length - 1]) note.pdfText.pop();
+    note.updatedAt = new Date().toISOString();
+    app.selection = { strokeIds: [], objectIds: [], rect: null };
+    drawAll(); renderObjects();
+    jumpToPage(to);
+    updatePagePosition(); saveSoon();
+    return true;
+  }
+
   async function deleteVisiblePage() {
     var note = currentNote();
     if (!note) return;
     var pageIndex = app.pageIndex;
     var pageCount = Math.max(1, Math.ceil(note.pageHeight / PAGE_HEIGHT));
-    var message = pageCount === 1 ? 'This will leave one blank page.' : 'This page and its contents will be removed.';
+    var message = pageCount === 1 ? 'Its contents move to Recently deleted and the notebook keeps one blank page.' : 'The page and everything on it move to Recently deleted, where you can restore them.';
     if (!await confirmAction('Delete page ' + (pageIndex + 1) + '?', message, 'Delete page')) return;
     if (note !== currentNote()) return;
     checkpoint(true);
@@ -6067,26 +6115,6 @@
     }
   }
 
-  function updateAccentButtons(id, colour) {
-    document.getElementById(id).querySelectorAll('button').forEach(function (button) {
-      button.setAttribute('aria-pressed', String(button.dataset.accent === colour));
-    });
-  }
-
-  function buildAccentButtons(id, onColour) {
-    var row = document.getElementById(id);
-    Object.keys(NOTE_COLOURS).forEach(function (colour) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'accent-swatch';
-      button.dataset.accent = colour;
-      button.style.setProperty('--swatch', NOTE_COLOURS[colour][0]);
-      button.setAttribute('aria-label', NOTE_COLOURS[colour][1]);
-      button.addEventListener('click', function () { onColour(colour); });
-      row.appendChild(button);
-    });
-  }
-
   function menuNote() {
     return app.notes.find(function (note) { return note.id === app.noteMenuId; }) || currentNote();
   }
@@ -6110,7 +6138,6 @@
     var pin = document.getElementById('pinNote');
     pin.querySelector('span').textContent = note.pinned ? 'Unpin notebook' : 'Pin notebook';
     pin.setAttribute('aria-pressed', String(note.pinned));
-    updateAccentButtons('noteColours', note.colour);
   }
 
   var folderBeingRenamed = null;
@@ -6153,7 +6180,7 @@
   async function deleteFolder() {
     var name = app.folderFilter;
     if (!name || name === DEFAULT_FOLDER) return;
-    if (!await confirmAction('Delete “' + name + '”?', 'Notes in this folder will move to Unsorted.', 'Delete folder')) return;
+    if (!await confirmAction('Delete “' + name + '”?', 'Notebooks in this folder move to Unsorted.', 'Delete folder')) return;
     app.notes.forEach(function (note) { if (note.folder === name) note.folder = DEFAULT_FOLDER; });
     app.folders = app.folders.filter(function (folder) { return folder.name !== name; });
     app.folderFilter = '';
@@ -7217,7 +7244,7 @@
       var imported = await importPdfFile(pdf, { second: true, folder: note.folder, at: (entry.page || 1) - 1 });
       if (imported) { entry.noteId = imported.id; saveNow(); }
     } catch (error) {
-      showToast('The earlier split-view PDF could not be opened.');
+      showToast('The PDF for the second notebook could not be opened.');
     } finally {
       doublePicker.disabled = false;
       renderDoubleNote();
@@ -8923,20 +8950,6 @@
     renderNotes();
     saveSoon(note);
   });
-  buildAccentButtons('noteColours', function (colour) {
-    var note = menuNote();
-    note.colour = colour;
-    updateNoteMenu();
-    renderNotes();
-    saveSoon(note);
-  });
-  buildAccentButtons('folderColours', function (colour) {
-    var folder = app.folders.find(function (item) { return item.name === app.folderFilter; });
-    if (!folder) return;
-    folder.colour = colour;
-    renderFolderControls();
-    saveNow();
-  });
 
   document.getElementById('deleteNote').addEventListener('click', function () { var note = menuNote(); closePanel(true); deleteNote(note); });
   document.getElementById('deletePage').addEventListener('click', function () { closePanel(true); deleteVisiblePage(); });
@@ -8977,7 +8990,7 @@
       return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     });
     if (!files.length) { showToast('Drop a PDF file to insert pages.'); return; }
-    if (displayMode() === 'canvas') { showToast('Open a paged note to insert PDF pages.'); return; }
+    if (displayMode() === 'canvas') { showToast('Open a notebook with pages to insert PDF pages.'); return; }
     var note = currentNote(), index = app.pageIndex;
     for (var file of files) {
       var before = Object.keys(note.pdfPages).length;
@@ -9283,7 +9296,7 @@
     refreshToolDocks(); updatePlacement(); savePreferences();
   }
   function runWorkspaceAction(id) {
-    if (app.readOnly && !['pagePosition','topSettings','openGuide','scroll','fitPage','showPages','readingMode','returnGallery','openDoubleNote'].includes(id)) { showToast('Switch off Read only to edit.'); return; }
+    if (app.readOnly && !['pagePosition','topSettings','openGuide','scroll','fitPage','showPages','readingMode','returnGallery','openDoubleNote'].includes(id)) { showToast('You’re reading. Choose Edit to make changes.'); return; }
     if(id==='studioSticky'){previewPlacement('Sticky note',230,150,app.selection.rect,function(pos){openTextEditor(null,Object.assign({w:230,sticky:studioPrefs.sticky},pos));});return;}
     if(id==='studioLaser'){setTool('laser');return;}
     if (['pen', 'highlighter', 'text', 'select', 'scroll', 'stroke-eraser'].includes(id)) { setTool(id); return; }
@@ -9312,7 +9325,7 @@
       dockFavourite: 'openGraph', toolbarPosition: 'bottom', interfaceMotion: true, finderKey: true, pageIntro: true });
     refreshSettings(); refreshToolDocks(); updatePlacement();
     settingsChoices.forEach(function ([id, field]) { document.getElementById(id).value = app[field]; });
-    savePreferences(); showToast('Workspace controls reset.','action');
+    savePreferences(); showToast('Toolbar settings reset. Your tools keep their order.','action');
   });
   document.getElementById('resetSnapping').addEventListener('click', function () {
     Object.assign(app, { gridSnap: false, gridDivisions: 1, showSnapMarker: true });
@@ -9337,7 +9350,7 @@
     var single = entries.length === 1;
     var title = single ? 'Delete this ' + (entries[0].type === 'note' ? 'notebook' : 'page') + ' forever?' : 'Empty recently deleted?';
     var name = single ? '“' + entries[0].name + '”' : 'These ' + entries.length + ' items';
-    if (!await confirmAction(title, name + ' will be permanently deleted from this device.', 'Delete forever')) return false;
+    if (!await confirmAction(title, name + ' will be deleted from this device. This can’t be undone.', 'Delete forever')) return false;
     var notesToRemove = new Set(), pagesToRemove = new Map();
     for (var entry of entries) {
       if (entry.type === 'note') notesToRemove.add(entry.id);
@@ -9513,7 +9526,7 @@
     sticky:function(colour){previewPlacement('Sticky note',230,150,app.selection.rect,function(pos){
       openTextEditor(null,Object.assign({w:230,sticky:colour},pos));
     });},
-    quick:function(mode){openConversion(false,mode);},jump:jumpToPage,
+    quick:function(mode){openConversion(false,mode);},jump:jumpToPage,movePage:movePage,
     bookmark:function(index,on){if(app.readOnly)return;jumpToPage(index);app.pageIndex=index;setPageOption('bookmarked',on);},
     prompts:function(){refreshPageIntro();updateBookCornerLabels();},
     repaint:function(){if(currentNote()){updateInkColour();positionNoteObjects();drawAll();renderDoubleNote(true);drawWritingStrip();}},

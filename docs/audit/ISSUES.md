@@ -21,10 +21,11 @@ Checklist items from the test log that fail are listed here too, under their are
 | # | Tag | Issue | Status |
 |---|---|---|---|
 | L1 | bug | Recently deleted shows the "Continue writing" row (the trash view returns before the row is hidden) | fixed (batch 1) |
-| L2 | ux | The tile ··· menu is the full notebook menu: layout, folder, tags, paper, colour, print, guide. "Guide & version history" does not belong to a notebook | open |
-| L3 | ux | Delete confirmation says "Move to trash" but the place is called Recently deleted | open |
+| L2 | ux | The tile ··· menu is the full notebook menu: layout, folder, tags, paper, colour, print, guide. "Guide & version history" does not belong to a notebook | fixed (batch 3): the Guide item is hidden when the menu opens from the Library; the dead Colour row is gone (L7) |
+| L3 | ux | Delete confirmation says "Move to trash" but the place is called Recently deleted | fixed (batch 3): the button says Delete notebook, and the message says it moves to Recently deleted, where you can restore it |
 | L4 | visual | At 820px "Import PDF" and "New notebook" wrap onto two lines and "My notebooks" breaks across two lines | fixed (batch 1): labels never wrap; Import becomes an icon under 1100px |
-| L5 | a11y | Library search shows only a faint border change on focus | open |
+| L5 | a11y | Library search shows only a faint border change on focus | fixed (batch 3): border plus a 1px ring, like the other search fields |
+| L7 | ux | The Colour rows in the notebook and folder menus coloured only the old sidebar, which is hidden, so they did nothing | fixed (batch 3): removed; saved colours left as they are |
 | L6 | ux | A fresh library always holds one auto-created notebook, so the cover collection banner never appears for new users | left: the cover picker is in New notebook; showing the banner beside a notebook would duplicate it |
 
 ## Notebook editor
@@ -32,9 +33,9 @@ Checklist items from the test log that fail are listed here too, under their are
 |---|---|---|---|
 | E-a | ux | Page menu mixes navigation (jump, bookmarks), page settings (paper) and actions (add, clear, delete); Delete is not separated or marked | fixed (batch 1): Go to page / This page / Delete, with icons and clearer labels |
 | E-b | ux | Read only shows a passing toast only; no persistent Reading pill or one-tap Edit | fixed (batch 1) |
-| E-c | a11y | The editor screen has no heading; the notebook title is a button | open |
+| E-c | a11y | The editor screen has no heading; the notebook title is a button | fixed (batch 3): a visually hidden h1 holds the notebook name |
 | E-d | a11y | The toolbar has role="toolbar" but every tool is a Tab stop and arrow keys do nothing | fixed (batch 1): one Tab stop, arrows/Home/End, named groups |
-| E-e | ux | Choosing the laser shows a "Laser · fading ink" toast every time | open |
+| E-e | ux | Choosing the laser shows a "Laser · fading ink" toast every time | fixed (batch 3): shown only when the laser options do not open |
 | E-f | visual | The guide's tabs look like five bordered buttons, not tabs | open |
 
 ## Pen, text and colour
@@ -58,7 +59,7 @@ Checklist items from the test log that fail are listed here too, under their are
 | B6 | bug | Back left the site from anywhere in the app | fixed (batch 1): every view has an address (decision 0006) |
 | B7 | ux | Second notebook picked the first other notebook in list order, not the most recent | fixed (batch 1) |
 | B8 | ux | Experimental features were three scattered switches under "In testing" | fixed (batch 1): one Labs switch (decision 0007) |
-| B9 | ux | Settings calls the maths recognition mode "LaTeX"; the Convert dialog calls it "Maths" | open |
+| B9 | ux | Settings calls the maths recognition mode "LaTeX"; the Convert dialog calls it "Maths" | fixed (batch 3): the mode is LaTeX everywhere; the Labs note had said Maths. "Replace with maths" (Quick Convert) names the result, not the mode |
 | B10 | improve | Paste goes through a separate placement step; paste beside the original, selected and draggable, would save a step | open |
 | B11 | improve | The placement ghost for graphs and equations shows only a word ("Graph"), not the real object | open ([B] M10) |
 | B12 | improve | Text font choices "Serif", "Book serif", "Humanist" and others map to system fonts, so notes look different on each computer | open |
@@ -67,15 +68,18 @@ Checklist items from the test log that fail are listed here too, under their are
 | # | Tag | Issue | Status |
 |---|---|---|---|
 | B13 | bug | Hide toolbar (··· menu, F8) did nothing since 5.4: toolbar.css set `display:flex`, which beat the older hide rule. The menu label still said "Hide Main dock" | fixed (batch 2) |
-| B14 | ux | The guide still says "Open View or press F8 to hide and restore the Main dock" and "Tap Pen, Eraser or Select to show its dock" | open (batch 3, copy) |
+| B14 | ux | The guide still says "Open View or press F8 to hide and restore the Main dock" and "Tap Pen, Eraser or Select to show its dock" | fixed (batch 3): every stale passage rewritten |
 | B15 | visual | At 375px, Customise stacks the tools into a tall column with Undo, Redo and Done stuck in the middle | open (batch 4) |
 | B16 | visual | At 375px the notebook title is cut to one letter beside the page controls | open (batch 4) |
 | B17 | visual | The pen's ink-colour dot on the toolbar is hidden by an old rule; the colour only shows in the pen options | open (batch 4: decide whether the dot returns) |
 
+## Copy pass (batch 3, design:ux-copy)
+Confirmations now name the action on the button and say what happens and how to undo it; messages use notebook, not note; errors say what to do next. Left as they are: the backup and storage messages ("Notes, pages and images backed up.", "This browser is running low on storage…"), because storage and backup are out of scope.
+
 ## Checklist items still open after batch 1
 | # | Tag | Item | Status |
 |---|---|---|---|
-| E4 | improve | [B] Drag thumbnails to reorder pages: not built | open (batch 3) |
+| E4 | improve | [B] Drag thumbnails to reorder pages: not built | fixed (batch 3), decision 0009 |
 | M10 | improve | [B] Equations insert at preview size, with corner resize and a real-size ghost: the ghost is a word and there is no corner handle | open (batch 5, with B11) |
 | M11 | – | PDF text selection: pdf.js comes from a CDN the test machine cannot reach, so it is skipped, not failed | open (batch 6 bundles pdf.js) |
 | R4 | bold | [B] Web app manifest and service worker: none | open (batch 6) |

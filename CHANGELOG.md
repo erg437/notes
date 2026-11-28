@@ -2,6 +2,21 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.8 (28 Nov 2026): overhaul batch 3, UX and copy
+### Added
+- Reorder pages in the Pages panel: drag a thumbnail (or its grip on touch screens), or press Alt+↑ or Alt+↓. Everything on the page moves with it; Undo puts it back (decision 0009).
+### Improved
+- The notebook menu opened from the Library shows only what belongs to that notebook (no Guide item).
+- Library search shows a clear focus ring, like the other search fields.
+- The notebook screen has a heading for screen readers (the visible title is an editable field).
+- The laser's "fading ink" message only appears when its options do not open, since the options already show the mode.
+- Wording across the app: confirmations say what happens and how to undo it ("Delete notebook", "…move to Recently deleted, where you can restore them"); "note" is now "notebook" in messages; "Reset workspace controls" is now "Reset toolbar settings"; error messages say what to do next.
+- The guide matches the app: toolbar, tool options, three page layouts, the Pages panel, the Library's buttons and Labs. It had described the Main dock, a sidebar and "In testing", and once called the app Mathpad.
+### Fixed
+- The Labs note said "Writing or Maths"; the mode is called LaTeX everywhere else.
+### Removed
+- The Colour rows in the notebook and folder menus. They coloured a sidebar that no longer appears, so they changed nothing. The saved colours are left as they are.
+
 ## 5.7.1 (28 Nov 2026): overhaul batch 2, code quality
 ### Fixed
 - Hide toolbar (··· menu or F8) did nothing since 5.4, because toolbar.css set `display: flex` and beat the older hide rule. It now hides and restores the toolbar. The menu item said "Hide Main dock" until opened; it now says Hide toolbar.

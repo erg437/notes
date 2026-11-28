@@ -69,7 +69,7 @@
       const point=api.point(e);if(!point)return;
       if(api.fill(point,value.colour)){
         const ring=signal(e,value.colour,'fill-ripple');setTimeout(()=>ring.remove(),600);
-      }else api.toast('Drop inside a closed ink outline.');
+      }else api.toast('Drop the colour inside a closed outline.');
     }
     function enableDrag(b,value,click){
       b.addEventListener('pointerdown',e=>grab(e,value()));

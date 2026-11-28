@@ -337,17 +337,17 @@ body.sidebar-collapsed .sidebar { visibility: hidden; padding: 0; overflow: hidd
 .menu-fields input, .form-field input, .graph-fields input {
   min-height: 36px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; background: var(--field);
 }
-.palette-line { display: flex; align-items: center; gap: 10px; min-height: 37px; padding: 2px 6px; font-size: .84rem; color: var(--muted); }
-.accent-colours, .color-tools { display: flex; align-items: center; gap: 4px; }
-.accent-swatch, .color-swatch, .custom-color {
+
+.color-tools { display: flex; align-items: center; gap: 4px; }
+.color-swatch, .custom-color {
   position: relative; display: grid; place-items: center; width: 30px; height: 32px;
   padding: 0; border: 0; border-radius: 8px; background: transparent;
 }
-.accent-swatch::before, .color-swatch::before {
+.color-swatch::before {
   content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--swatch);
 }
-.accent-swatch:hover, .color-swatch:hover { background: var(--hover); }
-.accent-swatch[aria-pressed="true"]::before, .color-swatch.active::before {
+.color-swatch:hover { background: var(--hover); }
+.color-swatch.active::before {
   box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--swatch);
 }
 .color-tools { justify-content: space-around; padding: 4px 2px; }

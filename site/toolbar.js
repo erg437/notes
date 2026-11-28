@@ -97,7 +97,7 @@
         api.pick('laser');
         app.dockOpen = same ? !app.dockOpen : app.dockAutoOpen;
         api.docks();
-        api.toast(prefs.laserMode === 'pointer' ? 'Laser pointer' : 'Laser · fading ink', 'tool');
+        if (!app.dockOpen) api.toast(prefs.laserMode === 'pointer' ? 'Laser pointer' : 'Laser · fading ink', 'tool');
         return;
       }
       if (name === 'highlight') {

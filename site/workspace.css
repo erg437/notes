@@ -64,8 +64,6 @@
   .action-trigger .icon { width: 15px; height: 15px; }
   .action-trigger kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; font: 500 .67rem/1.3 system-ui, sans-serif; }
 
-  .favourite-group { border-inline-start: 1px solid var(--line); padding-inline-start: 3px; }
-  .favourite-group[hidden] { display: none; }
   .active-tool-dock { border-radius: 11px; }
   .tool-dock, .panel { border-radius: 11px; }
   .page-intro { position: absolute; z-index: 5; pointer-events: none; }

@@ -3,7 +3,7 @@
 Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and 820px, in Paper (light) and Midnight (dark). Status letters per configuration, in order 1440 light, 1440 dark, 820 light, 820 dark: **P** passed, **F** failed, **N** not found, **S** skipped, **·** not run in that configuration (checks marked "once" run at 1440 light, or set their own sizes).
 
 - Baseline: `baseline-5.6.1` (5.6.1, commit 4f7e0b1, served locally; the live site cannot be reached from the test machine). The baseline ran with the first version of each check; checks that were wrong were fixed afterwards (listed in ISSUES.md under Test fixes), so some baseline failures were the check's fault, not the app's.
-- Latest: `batch2`
+- Latest: `batch3`
 
 ## Navigation and organisation
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -12,7 +12,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | N2 | Library search, pinning, folders, tags and covers | PPPP | PPPP | passed | search 1 hit; pinned view; folder created and filled; tag searchable |
 | N3 | Continue writing row (4+), larger covers, Unsorted visible | PPPP | PPPP | passed | row shows 3, tile 239px, Unsorted listed |
 | N4 | Covers: presets, solid colour, uploaded image, full title in preview | PPPP | PPPP | passed | 5 cover options; title wraps; uploaded image shows in preview |
-| N5 | Returns to the Library after deleting a notebook | PPPP | PPPP | passed | confirm shown: "Delete notebook?"; back in library; tile gone |
+| N5 | Returns to the Library after deleting a notebook | PPPP | PPPP | passed | confirm shown: "Delete “Delete me”?"; back in library; tile gone |
 | N6 | [B] Browser Back and Forward for Library, folders, notebooks and pages | FFFF | PPPP | passed | Back/Forward move between library, folder, notebook and page |
 | N7 | [B] Full notes gallery (all notebooks, list and cover views, sort) | PPPP | PPPP | passed | all 4 shown; list view; sort by title |
 
@@ -39,7 +39,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | E1 | Book layout: facing pages, corner drag, early release, arrows and keys, endpaper, add page | FFFF | PPPP | passed | two facing pages; a short drag springs back; a full drag turns; ← and the arrow button turn; endpaper on the odd final page; the final spread adds a page |
 | E2 | Horizontal scrolling stays separate from Book layout | PPPP | PPPP | passed | ArrowRight scrolls horizontally; no book corners or endpaper |
 | E3 | Pages panel: toggle, centred thumbnails, bookmarks, navigation | PPPP | PPPP | passed | 3 thumbs centred; bookmark toggles; thumbnail jumps to page 3; closes |
-| E4 | [B] Drag thumbnails to reorder pages | NNNN | NNNN | not found | no drag-to-reorder on thumbnails |
+| E4 | [B] Drag thumbnails to reorder pages | NNNN | PPPP | passed | dragging page 1's thumbnail to the end moved its ink to page 3; Alt+↑ moved it to page 2 ("Page 3 moved to page 2.") |
 | E5 | [B] Page menu split into navigation and actions; delete last and confirmed | FFFF | PPPP | passed | sections: Go to page / This page; Delete page last |
 | E6 | [B] Second-notebook picker defaults to the most recent notebook | PPPP | PPPP | passed | defaults to "Newest" |
 | E7 | Second notebook keeps its choice per notebook | PPPP | PPPP | passed | reopening Main restores Partner beside it |
@@ -62,7 +62,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | P5 | [B] Serif heading style by default for text boxes; page ink colour | FFFF | PPPP | passed | Heading renders in Notebook Display; body in Notebook Sans; text follows the page ink (rgb(23, 25, 24)) |
 | P6 | [B] No stray text cursor or vertical bar outside text editing | PPPP | PPPP | passed | focus leaves editable fields; no visible caret bars |
 | P7 | [B] Transitions respect reduced motion | PPPP | PPPP | passed | no movement transitions with reduced motion |
-| P8 | [B] Custom colour picker is responsive | PPPP | PPPP | passed | 0.35 ms per colour change |
+| P8 | [B] Custom colour picker is responsive | PPPP | PPPP | passed | 0.19 ms per colour change |
 | P9 | Circular pen colour picker | PPPP | PPPP | passed | 12 swatches on a circle |
 | P10 | Colour drag fills a closed outline, closes the menu, works where dropped | PPPP | PPPP | passed | filled; menu closed during drag |
 | P11 | Fill sits under the outline with no halo | PFPF | PPPP | passed | no light pixels between outline and fill |
@@ -110,7 +110,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | R5 | [B] MathJax and PDF.js bundled for offline use | F··· | F··· | failed | loaded from a CDN: cdn.jsdelivr.net, cdn.jsdelivr.net |
 | R6 | [B] Handwriting model and maths engine load on first use | F··· | F··· | failed | loaded at startup: math.js |
 | R7 | Source files in site/ and a separate toolbar module | P··· | P··· | passed | site/toolbar.js served as its own module |
-| R8 | [B] Module split for Library, editor and toolbar | F··· | P··· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":187,"editor.js":9583,"toolbar.js":481,"studio.js":335,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
+| R8 | [B] Module split for Library, editor and toolbar | F··· | P··· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":187,"editor.js":9596,"toolbar.js":481,"studio.js":375,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
 | R9 | [B] "What's new" launch page | N··· | N··· | not found | no What's new launch page (only the version log inside the guide) |
 
 ## Run history
