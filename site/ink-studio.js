@@ -87,7 +87,7 @@
       b.title=c;b.setAttribute('aria-label','Choose or drag '+c);disc.append(b);enableDrag(b,()=>c,()=>{choose(c);api.close();});
     });
     const centre=document.createElement('i');centre.className='wheel-centre';disc.append(centre);
-    enableDrag(wheel,activeColour,e=>api.panel(e.currentTarget,panel));$('wheelPicker').oninput=e=>choose(e.target.value);
+    enableDrag(wheel,()=>app.inkTool==='highlighter'?activeColour():api.displayColour(activeColour()),e=>api.panel(e.currentTarget,panel));$('wheelPicker').oninput=e=>choose(e.target.value);
     ['strokeSize','highlightOpacity','penStyle'].forEach(id=>{for(const ev of ['input','change'])$(id).addEventListener(ev,()=>requestAnimationFrame(preview));});
     // Guard contacts before canvas gesture handlers can turn a palm into a second finger.
     let penDown=false, penSeen=-Infinity;const rejected=new Set();
