@@ -1,0 +1,168 @@
+/* Interface surfaces; user-chosen ink and inserted document colours have their own palette. */
+@media screen {
+  :root[data-palette="paper"],
+  [data-preview-palette="paper"] {
+    --ink: #2c251f; --muted: #574a40; --quiet: #6c6156; --line: #d9cec1;
+    --background: #f7f3ec; --panel: #fffcf6; --chrome: #fbf8f2; --surface-muted: #f2ece2; --field: #fffdf8; --hover: #eee4d8;
+    --iris: #93402c; --iris-soft: #fae6da; --iris-line: #dba88e; --iris-hover: #f2d7c6; --focus-ring: #9a432f;
+    --primary: #a34832; --primary-hover: #8b3826; --primary-ink: #ffffff;
+    --board: #e5ddcf; --board-dots: #86766136; --scroll-thumb: #9a8c79;
+    --paper: #fffcf4; --paper-grid: #e7ded0; --paper-dots: #cdbfae;
+    --plot-primary: #983e2b; --plot-tangent: #1c6b61; --plot-derivative: #70408c; --plot-second-derivative: #76540e; --plot-turning: #70408c; --plot-intercept: #8b4c21;
+    --plot-grid: #e8dfd3; --plot-axis: #786b5f;
+    --rail: #392e27; --rail-active: #503a2f; --rail-muted: #d4c1ad; --rail-line: #665042; --rail-ink: #f9f0e5; --rail-accent: #f5c5aa;
+  }
+
+  :root[data-palette="paper"][data-theme="dark"],
+  [data-preview-palette="paper"][data-preview-tone="dark"] {
+    --ink: #f4eae0; --muted: #d0bfb0; --quiet: #b9aa99; --line: #59483a;
+    --background: #201c19; --panel: #2d2621; --chrome: #28221e; --surface-muted: #352c25; --field: #28221d; --hover: #41342a;
+    --iris: #f2b297; --iris-soft: #493025; --iris-line: #835641; --iris-hover: #5b3d2e; --focus-ring: #f5bba1;
+    --primary: #f1b399; --primary-hover: #f6c5b0; --primary-ink: #332219;
+    --board: #211c18; --board-dots: #9e89783d; --scroll-thumb: #83705d;
+    --paper: #302a25; --paper-grid: #453d35; --paper-dots: #5f5145;
+    --plot-primary: #ffb197; --plot-tangent: #89d7c5; --plot-derivative: #d6b4f1; --plot-second-derivative: #e7c17c; --plot-turning: #d6b4f1; --plot-intercept: #efbf8d;
+    --plot-grid: #483f36; --plot-axis: #b8a496;
+    --rail: #211b18; --rail-active: #46352a; --rail-muted: #c3af9b; --rail-line: #5c4838; --rail-ink: #f6ece1; --rail-accent: #f4b89b;
+  }
+
+  :root[data-palette="fern"],
+  [data-preview-palette="fern"] {
+    --ink: #203027; --muted: #43554a; --quiet: #596b5f; --line: #c7d3c5;
+    --background: #f1f4eb; --panel: #fbfcf6; --chrome: #f6f8ef; --surface-muted: #eaf0e4; --field: #fdfff9; --hover: #e4eddf;
+    --iris: #215a3e; --iris-soft: #dfecdb; --iris-line: #a5c5a5; --iris-hover: #d4e6cf; --focus-ring: #2c6949;
+    --primary: #286548; --primary-hover: #1a5138; --primary-ink: #ffffff;
+    --board: #dfe6d8; --board-dots: #75856f40; --scroll-thumb: #83927f;
+    --paper: #fcfcf4; --paper-grid: #e0e7d8; --paper-dots: #bac9b8;
+    --plot-primary: #265d45; --plot-tangent: #91481a; --plot-derivative: #624c91; --plot-second-derivative: #8b3745; --plot-turning: #624c91; --plot-intercept: #824d22;
+    --plot-grid: #dfe7da; --plot-axis: #617367;
+    --rail: #203b30; --rail-active: #2f4c3d; --rail-muted: #b5ceba; --rail-line: #44624e; --rail-ink: #ecf3e9; --rail-accent: #b9d8a9;
+  }
+
+  :root[data-palette="fern"][data-theme="dark"],
+  [data-preview-palette="fern"][data-preview-tone="dark"] {
+    --ink: #e9f0e6; --muted: #bdcebf; --quiet: #a5b8a7; --line: #415a49;
+    --background: #16221c; --panel: #213129; --chrome: #1c2a22; --surface-muted: #273b2e; --field: #1c2b23; --hover: #334a39;
+    --iris: #b2d8ad; --iris-soft: #2e4934; --iris-line: #587759; --iris-hover: #3a583f; --focus-ring: #a5d8af;
+    --primary: #acd6ae; --primary-hover: #c4e5c2; --primary-ink: #1c3222;
+    --board: #18241d; --board-dots: #859f813b; --scroll-thumb: #6d8674;
+    --paper: #25342b; --paper-grid: #34493a; --paper-dots: #546955;
+    --plot-primary: #b0dcaf; --plot-tangent: #edbd8f; --plot-derivative: #c4b4eb; --plot-second-derivative: #f6b1bc; --plot-turning: #c4b4eb; --plot-intercept: #f1bd8e;
+    --plot-grid: #394c3d; --plot-axis: #a7b6a5;
+    --rail: #14231b; --rail-active: #2e4433; --rail-muted: #a9bfaa; --rail-line: #3c5744; --rail-ink: #e9f1e5; --rail-accent: #b3d9ac;
+  }
+
+  :root[data-palette="blueprint"],
+  [data-preview-palette="blueprint"] {
+    --ink: #242744; --muted: #454b69; --quiet: #5c6380; --line: #cbd2e3;
+    --background: #f1f4fa; --panel: #fcfcff; --chrome: #f7f8ff; --surface-muted: #e9edf7; --field: #fdfdff; --hover: #e5eafa;
+    --iris: #39439b; --iris-soft: #e4e8fb; --iris-line: #aeb8e8; --iris-hover: #d9dff8; --focus-ring: #4b56ad;
+    --primary: #4147a5; --primary-hover: #343b8e; --primary-ink: #ffffff;
+    --board: #dde3f0; --board-dots: #7482a142; --scroll-thumb: #8f9bb9;
+    --paper: #fbfcff; --paper-grid: #dfe5f3; --paper-dots: #c2cce0;
+    --plot-primary: #44469e; --plot-tangent: #146865; --plot-derivative: #8e454c; --plot-second-derivative: #875219; --plot-turning: #8e454c; --plot-intercept: #7e511d;
+    --plot-grid: #e0e6f2; --plot-axis: #65708d;
+    --rail: #28294d; --rail-active: #3b3d65; --rail-muted: #c3c5e0; --rail-line: #525579; --rail-ink: #efedff; --rail-accent: #c4c5ff;
+  }
+
+  :root[data-palette="blueprint"][data-theme="dark"],
+  [data-preview-palette="blueprint"][data-preview-tone="dark"] {
+    --ink: #eeeefa; --muted: #c3c8e3; --quiet: #a6afca; --line: #444c69;
+    --background: #191c30; --panel: #262a43; --chrome: #20243b; --surface-muted: #30354e; --field: #1e233b; --hover: #373d5b;
+    --iris: #bfc1ff; --iris-soft: #373d66; --iris-line: #636b9b; --iris-hover: #454c76; --focus-ring: #b8c6ff;
+    --primary: #b9bdff; --primary-hover: #d0d2ff; --primary-ink: #202343;
+    --board: #1b1f33; --board-dots: #7787b840; --scroll-thumb: #717da0;
+    --paper: #282e47; --paper-grid: #38415b; --paper-dots: #4b5676;
+    --plot-primary: #bbbeff; --plot-tangent: #82d6c9; --plot-derivative: #e8adc3; --plot-second-derivative: #e8c48b; --plot-turning: #e8adc3; --plot-intercept: #e9ba8a;
+    --plot-grid: #3b4561; --plot-axis: #a1aaca;
+    --rail: #1e203a; --rail-active: #373b59; --rail-muted: #b4b9d4; --rail-line: #4b5276; --rail-ink: #eaeaff; --rail-accent: #bec3ff;
+  }
+
+  :root[data-palette="graphite"],
+  [data-preview-palette="graphite"] {
+    --ink: #252627; --muted: #484b4b; --quiet: #626665; --line: #cfd0cc;
+    --background: #f3f3f0; --panel: #fdfdfb; --chrome: #f8f8f5; --surface-muted: #ecece9; --field: #fdfdfb; --hover: #e5e6e2;
+    --iris: #373a3c; --iris-soft: #e4e6e4; --iris-line: #b3b8b5; --iris-hover: #d9ddda; --focus-ring: #515b5c;
+    --primary: #373a3c; --primary-hover: #242628; --primary-ink: #ffffff;
+    --board: #e3e4e1; --board-dots: #72777839; --scroll-thumb: #919794;
+    --paper: #fffefa; --paper-grid: #e2e3de; --paper-dots: #c4c7be;
+    --plot-primary: #3e4346; --plot-tangent: #1d6a62; --plot-derivative: #675084; --plot-second-derivative: #855121; --plot-turning: #675084; --plot-intercept: #7b5523;
+    --plot-grid: #e1e4df; --plot-axis: #606b69;
+    --rail: #2a2d2d; --rail-active: #404746; --rail-muted: #c3c9c6; --rail-line: #56605d; --rail-ink: #f2f4f1; --rail-accent: #d7dfdb;
+  }
+
+  :root[data-palette="graphite"][data-theme="dark"],
+  [data-preview-palette="graphite"][data-preview-tone="dark"] {
+    --ink: #efefec; --muted: #c4c7c4; --quiet: #abaeaa; --line: #494e4d;
+    --background: #1c1e1e; --panel: #282c2c; --chrome: #232626; --surface-muted: #313635; --field: #222525; --hover: #383e3d;
+    --iris: #d9deda; --iris-soft: #373e3e; --iris-line: #656d69; --iris-hover: #464e4d; --focus-ring: #c6d6d1;
+    --primary: #d4dad5; --primary-hover: #e8ede8; --primary-ink: #242a27;
+    --board: #1c1f1f; --board-dots: #87908c3b; --scroll-thumb: #747e78;
+    --paper: #2b2e2d; --paper-grid: #3d4140; --paper-dots: #535a55;
+    --plot-primary: #e0e4df; --plot-tangent: #86d6c5; --plot-derivative: #c7afe2; --plot-second-derivative: #e4b981; --plot-turning: #c7afe2; --plot-intercept: #edc18b;
+    --plot-grid: #3c4240; --plot-axis: #a4aca7;
+    --rail: #1c1e1e; --rail-active: #373d3c; --rail-muted: #b8c1bb; --rail-line: #494f4d; --rail-ink: #efefed; --rail-accent: #d5ded8;
+  }
+
+  :root[data-palette="navy"],
+  [data-preview-palette="navy"] {
+    --ink: #172538; --muted: #495b71; --quiet: #596c82; --line: #d4dce4;
+    --background: #eff2f4; --panel: #ffffff; --chrome: #f7f9fa; --surface-muted: #f0f4f7; --field: #fcfdfe; --hover: #e9f0f6;
+    --iris: #215b9a; --iris-soft: #e4effa; --iris-line: #aec9e4; --iris-hover: #d8e8f7; --focus-ring: #3876b1;
+    --primary: #245d98; --primary-hover: #184976; --primary-ink: #ffffff;
+    --board: #e6ebed; --board-dots: #8c9aaf44; --scroll-thumb: #a4b1c2;
+    --paper: #fffefd; --paper-grid: #dfe6ed; --paper-dots: #becbd6;
+    --plot-primary: #245e9b; --plot-tangent: #087c69; --plot-derivative: #794d96; --plot-second-derivative: #8f4820; --plot-turning: #794d96; --plot-intercept: #87501f;
+    --plot-grid: #e6edf2; --plot-axis: #62768a;
+    --rail: #172a3e; --rail-active: #29445e; --rail-muted: #b0c4d4; --rail-line: #3b5369; --rail-ink: #f2f7fc; --rail-accent: #b9dafa;
+  }
+
+  :root[data-palette="navy"][data-theme="dark"],
+  [data-preview-palette="navy"][data-preview-tone="dark"] {
+    --ink: #eaf1f7; --muted: #b8c8d9; --quiet: #9cafc4; --line: #34475c;
+    --background: #101b28; --panel: #1b2a3b; --chrome: #162334; --surface-muted: #203245; --field: #152333; --hover: #293e53;
+    --iris: #9bcafa; --iris-soft: #263f58; --iris-line: #405e7d; --iris-hover: #304e69; --focus-ring: #94caff;
+    --primary: #a7d3fc; --primary-hover: #c3e2ff; --primary-ink: #112a42;
+    --board: #111b27; --board-dots: #778da135; --scroll-thumb: #455a70;
+    --paper: #202f40; --paper-grid: #314255; --paper-dots: #42596c;
+    --plot-primary: #98c8ff; --plot-tangent: #72d5b9; --plot-derivative: #d3a9fa; --plot-second-derivative: #f3aa73; --plot-turning: #d3a9fa; --plot-intercept: #efb16f;
+    --plot-grid: #35475b; --plot-axis: #8298ad;
+    --rail: #142437; --rail-active: #29445e; --rail-muted: #a8bdd0; --rail-line: #354a60; --rail-ink: #f2f7fc; --rail-accent: #b9dafa;
+  }
+
+  :root[data-palette], [data-preview-palette] {
+    --select-ring: var(--focus-ring);
+    --select-wash: color-mix(in srgb, var(--iris) 13%, transparent);
+    --dock-fill: var(--panel);
+    --gallery-ground: var(--background);
+    --gallery-card: var(--panel);
+    --gallery-caption: var(--quiet);
+    --gallery-accent: var(--iris);
+    --gallery-rule: var(--line);
+    --danger: #993b42;
+    --danger-soft: #f9e7e5;
+    --danger-hover: #f4d9d7;
+    --danger-solid: #a23d44;
+    --danger-solid-hover: #812d35;
+    --highlight-icon: #865815;
+    --veil: #201e284d;
+    --shadow: 0 8px 30px color-mix(in srgb, var(--ink) 12%, transparent), 0 1px 4px color-mix(in srgb, var(--ink) 7%, transparent);
+    --dialog-shadow: 0 22px 70px color-mix(in srgb, var(--ink) 22%, transparent);
+    --dock-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 14%, transparent), 0 1px 3px color-mix(in srgb, var(--ink) 8%, transparent);
+    --paper-shadow: 0 6px 22px color-mix(in srgb, var(--ink) 11%, transparent), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  :root[data-palette][data-theme="dark"], :root[data-theme="dark"] [data-preview-palette] {
+    --danger: #ffb2b7;
+    --danger-soft: #44272d;
+    --danger-hover: #54303a;
+    --danger-solid: #ad4452;
+    --danger-solid-hover: #933545;
+    --highlight-icon: #e8c285;
+    --veil: #090b116b;
+    --shadow: 0 8px 28px #07090c46, 0 1px 4px #07090c40;
+    --dialog-shadow: 0 20px 80px #05080e85;
+    --dock-shadow: 0 6px 24px #05080d54, 0 1px 4px #05080d59;
+    --paper-shadow: 0 5px 24px #07090c4a, 0 0 0 1px var(--line);
+  }
+}

@@ -1,0 +1,879 @@
+/* Paper, desk and control states for the notebook. Preview tiles consume exactly
+   the same colour roles as a selected theme. */
+@media screen {
+  :root[data-palette="paper"], [data-preview-palette="paper"] {
+    --board: #d5c9b7;
+    --paper: #fffdf6;
+  }
+  :root[data-palette="paper"][data-theme="dark"],
+  [data-preview-palette="paper"][data-preview-tone="dark"] {
+    --board: #16120f;
+    --paper: #38312b;
+  }
+
+  :root[data-palette="fern"], [data-preview-palette="fern"] {
+    --board: #c8d4c2;
+    --paper: #fcfdf5;
+  }
+  :root[data-palette="fern"][data-theme="dark"],
+  [data-preview-palette="fern"][data-preview-tone="dark"] {
+    --board: #101a13;
+    --paper: #2d3d30;
+  }
+
+  :root[data-palette="blueprint"], [data-preview-palette="blueprint"] {
+    --board: #c7cfde;
+    --paper: #fbfcff;
+  }
+  :root[data-palette="blueprint"][data-theme="dark"],
+  [data-preview-palette="blueprint"][data-preview-tone="dark"] {
+    --board: #111523;
+    --paper: #313951;
+  }
+
+  :root[data-palette="graphite"], [data-preview-palette="graphite"] {
+    --board: #cbd1ca;
+    --paper: #fffefa;
+  }
+  :root[data-palette="graphite"][data-theme="dark"],
+  [data-preview-palette="graphite"][data-preview-tone="dark"] {
+    --board: #111515;
+    --paper: #333936;
+  }
+
+  :root[data-palette="navy"], [data-preview-palette="navy"] {
+    --board: #c5d0d7;
+    --paper: #fffefd;
+  }
+  :root[data-palette="navy"][data-theme="dark"],
+  [data-preview-palette="navy"][data-preview-tone="dark"] {
+    --board: #0c141e;
+    --paper: #2a3b4f;
+  }
+
+}
+/* Notebook desk. The same type, paper and cover materials continue from the library. */
+@media screen {
+  :root { --desk-shadow:0 2px 5px #191c1b12,0 15px 32px -16px #161e1f65;--mast-height:68px;--desk-ground:var(--gallery-ground,var(--background)); }
+  :root[data-palette="midnight"],[data-preview-palette="midnight"],[data-preview-palette="midnight"][data-preview-tone="dark"] {
+    color-scheme:dark;
+    --background:#090b10;--chrome:#0d1118;--panel:#131923;--field:#10151d;--surface-muted:#202836;--hover:#293546;
+    --board:#07090d;--board-dots:#151a22;--scroll-thumb:#526174;--paper:#151b24;--paper-ink:#eff3f7;--paper-grid:#29313d;--paper-dots:#455163;
+    --ink:#f2f3f4;--muted:#bcc5d0;--quiet:#a1adbc;--line:#394352;--iris:#f4c591;--iris-soft:#382e26;--iris-line:#89694a;
+    --primary:#edc492;--primary-hover:#f6d8b1;--primary-ink:#211b16;--focus-ring:#f7cb98;--iris-hover:#514034;
+    --rail:#10141b;--rail-muted:#c4cbd4;--rail-active:#253243;--rail-ink:#f4f4f3;--rail-line:#334153;--rail-accent:#eac18a;
+    --plot-grid:#374150;--plot-axis:#abbbce;--plot-primary:#f1ba7f;--plot-derivative:#91bdeb;--plot-second-derivative:#dac2eb;--plot-tangent:#92d3bd;--plot-turning:#d0b3e7;--plot-intercept:#edbf99;
+    --gallery-ground:var(--background);
+  }
+  .app-shell .main-shell { grid-template-rows:auto minmax(0,1fr);isolation:isolate; }
+  .app-shell .notebook-mast {
+    position:relative;z-index:10;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:clamp(10px,2vw,34px);min-height:var(--mast-height);padding:10px clamp(14px,2.1vw,38px);
+    background:var(--desk-ground);border:0;border-bottom:1px solid var(--folio-rule);box-shadow:none;
+    color:var(--ink);user-select:none;
+  }
+  .notebook-mast :is(button,span,svg),.floating-tools,.page-rail,.folio-dialog,.settings-index,summary,.page-intro {user-select:none;caret-color:transparent;}
+  body :is(button,summary,label,nav,.topbar,.note-object,.page-sheet,dialog,.gallery-header) {caret-color:transparent;}
+  body :is(input[type="search"],input[type="text"],input:not([type]),textarea,[contenteditable="true"]):not([readonly]) {caret-color:var(--ink);user-select:text;}
+  button[hidden],header[hidden],nav[hidden],.notebook-mast input[hidden] {display:none!important;}
+  .notebook-identity,.notebook-utilities,.book-navigation,.notebook-breadcrumb,.library-return,.reading-switch,.view-trigger {display:flex;align-items:center;}
+  .notebook-identity {gap:clamp(8px,1.05vw,17px);min-width:0;}
+  .notebook-identity #returnGallery {
+    padding:6px 8px;min-height:34px;flex:none;gap:7px;border-radius:var(--folio-radius);color:var(--muted);
+  }
+  .notebook-identity #returnGallery:hover {background:var(--hover);color:var(--ink);}
+  #returnGallery .icon {width:17px;height:17px;}
+  .nav-divider {width:1px;height:17px;background:var(--folio-rule);flex:none;}
+  #mastCover {width:27px;flex:0 0 27px;}
+  #mastCover .book-art {border-radius:2px 4px 4px 2px;box-shadow:1px 2px 2px #0002;}
+  .notebook-name,.title-line {min-width:0;}
+  .notebook-breadcrumb {font-size:.72rem;gap:6px;color:var(--quiet);line-height:1.3;white-space:nowrap;}
+  .notebook-breadcrumb #noteLocation {display:inline;overflow:hidden;text-overflow:ellipsis;color:var(--muted);max-width:12em;}
+  .notebook-breadcrumb .save-dot {width:5px;height:5px;background:var(--iris);opacity:.75;flex:none;}
+  #saveStatus {font-size:inherit;}
+  #displayTitle,.notebook-mast .note-title {
+    display:block;width:auto;max-width:100%;min-width:0;color:var(--ink);font:500 clamp(1.33rem,1.88vw,1.85rem)/1.12 var(--note-display);letter-spacing:-.052em;
+    padding:0 2px 2px 0;border:0;background:transparent;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start;min-height:0;border-radius:3px;
+  }
+  .notebook-mast .note-title {width:min(440px,100%);box-shadow:0 1px var(--iris);outline-offset:1px;}
+  #displayTitle:hover {color:var(--iris);}
+  .reading-only #displayTitle {pointer-events:none;}
+  .book-navigation {gap:2px;justify-self:center;padding:3px;}
+  .book-navigation .nav-divider {height:17px;margin:0 4px;}
+  .book-navigation .icon-button,.book-navigation #showPages,.notebook-utilities .icon-button {margin:0;border:0;border-radius:8px;width:34px;height:34px;padding:7px;color:var(--muted);}
+  .book-navigation .icon-button:hover:not(:disabled),.notebook-utilities button:hover {background:var(--hover);color:var(--ink);}
+  .book-navigation :is(#previousLeaf,#nextLeaf) .icon {width:14px;height:14px;}
+  .book-navigation button:disabled {opacity:.35;}
+  .book-navigation #pagePosition {padding:3px 4px;min-height:32px;border:0;border-radius:6px;white-space:nowrap;background:transparent;color:var(--ink);font:550 .8rem var(--note-ui);font-variant-numeric:tabular-nums;}
+  #pagePosition .icon {display:none;}
+  .notebook-utilities {gap:clamp(3px,.55vw,9px);justify-self:end;}
+  .notebook-utilities :is(.view-trigger,.reading-switch) {gap:7px;min-height:36px;border:0;border-radius:9px;font-size:.82rem;font-weight:550;padding:6px 9px;background:transparent;color:var(--muted);}
+  .notebook-utilities .action-trigger {display:grid;place-items:center;width:34px;height:34px;border:0;background:transparent;padding:7px;}
+  .notebook-utilities #finderKeys,.notebook-utilities .action-trigger span {display:none;}
+  .notebook-utilities .icon {width:17px;height:17px;}
+  body .notebook-utilities [aria-pressed="true"],body .book-navigation #showPages[aria-expanded="true"],.notebook-utilities [aria-expanded="true"] {color:var(--iris);background:var(--iris-soft);}
+  .notebook-signals {position:absolute;z-index:13;inset:auto 18px 14px auto;pointer-events:none;display:flex;gap:6px;align-items:center;}
+  .notebook-signals button {pointer-events:auto;}
+  .notebook-signals .tool-status {display:none;}
+  .notebook-signals :is(.snap-hint,.pen-button-state):not([hidden]) {display:inline-flex;background:var(--panel);box-shadow:var(--desk-shadow);color:var(--ink);border-radius:20px;padding:5px 12px;}
+  .hide-tool-prompts :is(.tool-status,.snap-hint,.pen-button-state) {display:none!important;}
+  #toast {position:fixed;transform:none;translate:none;bottom:auto;max-width:min(365px,calc(100vw - 24px));border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:9px;box-shadow:var(--desk-shadow);padding:10px 14px;background:var(--panel);color:var(--ink);font:500 .82rem/1.35 var(--note-ui);pointer-events:none;z-index:42;}
+  .workspace .canvas-scroller:not([data-layout="canvas"]) {background:var(--desk-ground);}
+  .canvas-scroller[data-layout="vertical"] {padding-top:clamp(19px,3vh,38px);}
+  .canvas-scroller .page-cards>.page-card {
+    border-radius:3px 5px 5px 3px;
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,var(--paper)),0 3px 8px #14130d13;
+  }
+  .workspace .canvas-scroller[data-layout="spread"] {padding:var(--spread-top,20px) var(--spread-right,12px) 10px var(--spread-margin,12px);scrollbar-gutter:auto;overscroll-behavior:contain;}
+  .workspace .canvas-scroller[data-layout="spread"][data-zoomed=false] {overflow:hidden;}
+  .page-sheet[data-layout="spread"] {
+    isolation:isolate;
+    --leaf-cover:color-mix(in srgb,var(--paper) 64%,var(--binding,#7b6754));
+    --corner-area:clamp(38px,9cqw,52px);
+  }
+  .page-sheet[data-layout="spread"] .page-cards:before {
+    content:"";position:absolute;inset:-1px auto -3px -2px;width:calc(var(--spread-width) + 4px);
+    border-radius:5px;background:var(--leaf-cover);
+    box-shadow:0 3px 8px #14130d20;
+  }
+  .page-sheet[data-layout="spread"] .page-cards>.page-card {
+    border-radius:3px 0 0 3px;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 20%,var(--paper));
+  }
+  .page-sheet[data-layout="spread"] .page-cards>.page-card:nth-child(2) {border-radius:0 3px 3px 0;}
+  .page-sheet[data-layout="spread"] .page-cards:after {
+    content:"";position:absolute;inset:0 auto 0 calc(var(--spread-width) / 2 - 2cqw);width:4cqw;z-index:1;
+    background:linear-gradient(90deg,transparent 0%,#2d261b27 46%,#2d261b42 50%,#fcf5eb18 53%,transparent 100%);
+  }
+  .page-card.endpaper {background:color-mix(in srgb,var(--paper) 90%,var(--binding,#7b6754));}
+  .page-sheet .paper-number,.turn-folio {font:400 max(8px,1.5cqw) var(--note-ui);color:var(--quiet);}
+  .page-sheet[data-layout="spread"] .paper-number-page:first-child .paper-number,.turn-folio[data-side=left] {left:var(--corner-area,40px);right:auto;}
+  .page-sheet[data-layout="spread"] .paper-number-page:nth-child(2) .paper-number,.turn-folio[data-side=right] {right:var(--corner-area,40px);}
+  .off-spread {display:none!important;}
+  .workspace .page-intro {top:3.4cqw;left:4cqw;max-width:92cqw;gap:3px;color:var(--quiet);font:500 .72rem var(--note-ui);}
+  .workspace .page-intro>span {background:transparent;}
+  .workspace .page-intro button {background:color-mix(in srgb,var(--paper) 93%,var(--ink));border:0;border-radius:20px;padding:4px 9px;font-size:.72rem;color:var(--ink);}
+  .workspace .page-intro #dismissPageIntro {background:transparent;font-size:.95rem;}
+  .page-rail {inset:10px auto 10px 10px;width:min(226px,72%);border-radius:14px;z-index:15;box-shadow:var(--desk-shadow);padding:16px;}
+  .page-rail h2 {font:500 1.6rem var(--note-display);letter-spacing:-.045em;}
+  .page-rail .rail-filters button {min-height:29px;padding:3px 11px;border-radius:15px;}
+  .page-rail .rail-filters [aria-pressed=true] {background:var(--primary);color:var(--primary-ink);}
+  .floating-tools .toolbar {
+    scrollbar-width:none;scroll-padding:8px;overscroll-behavior:contain;
+  }
+  .floating-tools .toolbar::-webkit-scrollbar {display:none;}
+  .floating-tools .toolbar .tool-button:is(:hover,:focus-visible):not(:disabled) {background:var(--hover);color:var(--ink);}
+  .floating-tools .toolbar .tool-button:active:not(:disabled) {transform:scale(.96);}
+  .floating-tools .toolbar .tool-button:disabled {opacity:.42;}
+  #floatingTools:is([data-position=left],[data-position=right]) .toolbar {
+    height:max-content;max-height:calc(100% - 26px);width:max-content;max-width:79px;left:auto;right:auto;
+    display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;
+  }
+  #floatingTools[data-position=left] .toolbar {left:clamp(8px,1.55vw,26px);}
+  #floatingTools[data-position=right] .toolbar {right:clamp(8px,1.55vw,26px);}
+  #floatingTools[data-folded=true] .toolbar {display:none;}
+  .reading-only #floatingTools .toolbar {display:none;}
+  #floatingTools:is([data-position=left],[data-position=right]) .tool-button {min-width:40px;max-width:63px;padding-inline:4px;}
+  #activeToolDock #closeSubdock {order:5;width:25px;height:29px;min-height:25px;padding:4px;color:var(--quiet);}
+  #closeSubdock .icon {width:14px;height:14px;}
+  .ink-tools-switch {border-radius:8px;background:var(--surface-muted);padding:2px;}
+  body .ink-tools-switch button[aria-pressed=true],body .ink-tools-switch button.selected {background:var(--iris-soft);color:var(--iris);border-radius:5px;}
+  body .ink-tools-switch button[aria-pressed=false] {color:var(--muted);background:transparent;}
+  #laserColour {width:29px;height:29px;padding:0;border:0;border-radius:50%;background:none;overflow:hidden;cursor:pointer;}
+  #laserColour::-webkit-color-swatch-wrapper {padding:3px;}
+  #laserColour::-webkit-color-swatch {border:1px solid var(--line);border-radius:50%;}
+  .laser-colour {display:flex;align-items:center;gap:6px;}
+  .dragging-colour #floatingTools,.dragging-colour .text-mini-dock {visibility:hidden;pointer-events:none!important;}
+  .dragging-colour :is(.toolbar,.active-tool-dock) {pointer-events:none!important;}
+  body .visual-option-sample[data-preview=toolbar][data-value=left]::before,body .visual-option-sample[data-preview=toolbar][data-value=right]::before {width:4px;height:75%;align-self:center;margin:0 2px;justify-self:start;}
+  body .visual-option-sample[data-preview=toolbar][data-value=right]::before {justify-self:end;}
+  .palette-tile {position:relative;}
+  :is(#themePresets,#moreThemePresets) .palette-tile[aria-pressed=true] {border-color:var(--primary);box-shadow:0 0 0 2px var(--primary);color:var(--ink);}
+  :is(#themePresets,#moreThemePresets) .palette-tile[aria-pressed=true]:after {content:"✓";position:absolute;top:3px;right:3px;background:var(--primary);color:var(--primary-ink);border-radius:50%;width:17px;height:17px;text-align:center;font:650 12px/17px var(--note-ui);}
+  .guide-tabs button[aria-pressed=true] {background:var(--primary);color:var(--primary-ink);}
+  body .setting-switch:checked {accent-color:var(--primary);background-color:var(--primary);border-color:var(--primary);}
+  body .setting-switch:checked::after {background:var(--primary-ink);}
+  #promptChoices:has(:disabled) {opacity:.58;}
+  #coverForm {grid-template-columns:minmax(0,1fr) 115px;align-items:start;gap:15px;}
+  #coverForm>.folio-field {grid-column:1;align-self:center;}#coverProof {grid-column:2;grid-row:1 / 3;display:grid;justify-items:center;align-content:center;gap:9px;min-width:0;background:var(--surface-muted);border-radius:10px;padding:13px 7px;}
+  #coverProof .book-art {width:65px;transform:rotate(-4deg);}
+  .cover-proof-title {font:500 .93rem var(--note-display);color:var(--ink);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  #coverForm .cover-options {grid-column:1;align-self:center;gap:5px;grid-template-columns:repeat(auto-fit,minmax(37px,1fr));}
+  #coverForm .cover-options button {min-width:0;gap:5px;font-size:.63rem;}
+  #coverForm .cover-options .book-art {max-height:51px;width:auto;min-width:30px;}
+  #coverForm .cover-modifiers,#coverForm .cover-page-choices,#saveCover {grid-column:1 / -1;}
+  #chooseCoverImage {display:inline-flex;align-items:center;gap:7px;text-decoration:none;padding:6px 10px;border-radius:8px;color:var(--ink);background:var(--surface-muted);border:1px solid var(--line);min-height:33px;}
+  #chooseCoverImage .icon {width:15px;height:15px;}
+  #dockDialog {width:min(615px,calc(100vw - 24px));}
+  #dockArranger {display:grid;gap:12px;}
+  #dockArranger .arrange-group {padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
+  #dockArranger .arrange-group h3 {font:620 .77rem var(--note-ui);color:var(--quiet);margin:0 0 8px;}
+  .tool-tray {display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px;}
+  .tool-chip,.move-chip,.chip-step {border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:4px 9px;font:500 .79rem var(--note-ui);}
+  .tool-chip {cursor:grab;}
+  .tool-chip .icon,.chip-step .icon {width:15px;height:15px;}
+  .tool-chip[aria-pressed=true] {color:var(--primary-ink);background:var(--primary);border-color:var(--primary);}
+  #dockArranger .drop-target {background:var(--iris-soft);border-color:var(--iris);}
+  .empty-tray {font-size:.77rem;color:var(--quiet);}
+  .arrange-actions {position:sticky;bottom:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surface-muted);border-radius:9px;padding:8px;}
+  .arrange-actions>strong {font-size:.82rem;margin-right:auto;}
+  .chip-step {padding:5px;width:31px;}.chip-step span {display:none;}.chip-step:disabled {opacity:.4;}
+  .release-lead {margin:3px 0 11px;color:var(--muted);max-width:65ch;font:450 .88rem/1.5 var(--note-ui);}
+  .release-topics {display:grid;gap:1px;padding-bottom:12px;}
+  .version-entry .release-topic>summary {display:flex;align-items:center;gap:7px;color:var(--ink);font-size:.83rem;min-height:32px;padding:5px 8px;border-radius:6px;}
+  .version-entry .release-topic>summary:before {content:"+";position:static;width:13px;height:auto;border:0;transform:none;font:500 .95rem var(--note-ui);color:var(--quiet);}
+  .version-entry .release-topic[open]>summary:before {content:"−";}
+  .release-topic[open] {background:var(--surface-muted);border-radius:8px;}
+  .release-topic p {margin:0;padding:0 12px 11px 28px;max-width:70ch;font-size:.83rem;line-height:1.5;color:var(--muted);}
+  .turn-stage {position:absolute;z-index:6;pointer-events:none;isolation:isolate;}
+  .turn-stage :is(.turn-under,.turn-front,.turn-shadow,.turn-back,.turn-under-shadow) {position:absolute;inset:0;}
+  .turn-back {transform-origin:0 0;}
+  .turn-back>.turn-art {transform:scaleX(-1);}
+  .turn-under,.turn-front {overflow:hidden;border-radius:2px;}
+  .turn-shadow {filter:drop-shadow(0 2px 3px rgb(14 12 9 / calc(.26 * var(--curl-depth,0))));}
+  .turn-back:after,.turn-front:after {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(var(--crease-angle),transparent calc(var(--crease) - 6px),
+      rgb(20 16 13 / calc(.14 * var(--curl-depth,0))) var(--crease),
+      rgb(255 248 236 / calc(.20 * var(--curl-depth,0))) calc(var(--crease) + 2px),
+      transparent calc(var(--crease) + var(--curl-radius)));
+  }
+  .turn-under-shadow {
+    background:linear-gradient(var(--crease-angle),transparent var(--crease),
+      rgb(15 14 12 / calc(.33 * var(--curl-depth,0))) var(--crease),
+      transparent calc(var(--crease) + var(--curl-radius)));
+  }
+  .turn-art {position:absolute;inset:0;container-type:inline-size;overflow:hidden;isolation:isolate;}
+  .turn-art .page-card,.turn-raster,.turn-ink {position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;}
+  .turn-folio {position:absolute;bottom:1.5%;--corner-area:clamp(38px,9cqw,52px);}
+  .turning-spread .page-intro {visibility:hidden;}
+  .reading-only .floating-tools {display:none!important;}
+}
+@media screen and (max-width:860px) {
+  .app-shell .notebook-mast {grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:8px 11px;min-height:62px;}
+  .notebook-identity {gap:8px;}
+  .notebook-utilities :is(.view-trigger,.reading-switch) {padding:6px;}
+  .reading-switch span,.notebook-utilities .action-trigger {display:none;}
+}
+@media screen and (max-width:610px) {
+  .app-shell .notebook-mast {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:6px;padding:8px 10px 7px;}
+  .notebook-utilities {grid-column:2;grid-row:1;}
+  .notebook-identity {grid-row:1;grid-column:1;}
+  .notebook-identity #returnGallery {width:27px;min-width:27px;}
+  .notebook-identity #returnGallery span {display:none;}
+  .notebook-breadcrumb {font-size:.66rem;}
+  #mastCover {width:23px;flex-basis:23px;}
+  #displayTitle,.notebook-mast .note-title {font-size:1.25rem;}
+  .book-navigation {grid-column:1 / -1;grid-row:2;justify-self:stretch;justify-content:center;position:relative;padding:0;background:transparent;border-top:1px solid var(--line);border-radius:0;min-height:33px;}
+  .book-navigation #showPages {position:absolute;left:0;}
+  .book-navigation .nav-divider {display:none;}
+  .book-navigation .icon-button {height:30px;width:36px;}
+  .notebook-utilities .view-trigger span {display:none;}
+  .notebook-utilities .icon-button {width:32px;}
+  .notebook-utilities .reading-switch,.notebook-utilities .view-trigger {min-height:32px;}
+  .floating-tools .toolbar {padding:4px;border-radius:14px;}
+  .floating-tools .toolbar .tool-button {min-width:35px;min-height:39px;padding:4px;}
+  .floating-tools .toolbar .tool-button .icon {width:20px;height:20px;}
+  #floatingTools:is([data-position=left],[data-position=right]) .tool-button {min-width:33px;}
+  .floating-tools:is([data-position=left],[data-position=right]) .active-tool-dock {max-width:calc(100% - 75px);}
+  #activeToolDock #penSample {width:82px;height:31px;}
+  #activeToolDock .tool-options {scroll-snap-type:x proximity;}
+  .workspace .page-intro {gap:2px;left:4cqw;top:4cqw;}
+  .workspace .page-intro>span {display:none;}
+  .workspace .page-intro button {min-height:24px;padding:3px 6px;font-size:.64rem;}
+  #coverForm {grid-template-columns:minmax(0,1fr) 77px;gap:9px;}
+  #coverProof .book-art {width:45px;}
+}
+@media screen and (max-height:500px) and (orientation:landscape) {
+  .app-shell .notebook-mast {min-height:43px!important;padding-block:3px;}
+  .notebook-breadcrumb {font-size:.56rem;}#mastCover {width:21px;flex-basis:21px;}
+  #displayTitle,.notebook-mast .note-title {font-size:1.12rem;}
+  .book-navigation,.notebook-utilities :is(.view-trigger,.reading-switch) {min-height:29px;}
+  #floatingTools:is([data-position=left],[data-position=right]) .toolbar {max-height:calc(100% - 12px);padding:3px;}
+  #floatingTools:is([data-position=left],[data-position=right]) .toolbar .tool-button {min-height:32px;}
+  .floating-tools .toolbar .tool-button>span:not(.ink-dot) {display:none;}
+  #activeToolDock {max-height:53px;}
+}
+@media (prefers-reduced-motion:reduce) {.turn-stage *,.floating-tools *,#toast {animation:none!important;transition:none!important;}}
+:root[data-motion=off] :is(.floating-tools *,#toast,.turn-stage *) {animation:none!important;transition:none!important;}
+@media print {.notebook-mast,.notebook-signals,.turn-stage,.book-corners {display:none!important;}.off-spread {display:revert;}}
+
+@media screen {
+  .travelling-cover {position:fixed!important;z-index:80;pointer-events:none;transform-origin:0 0;will-change:transform,opacity;}
+  .page-card.marked-leaf:after {content:"";position:absolute;top:0;right:5.4%;width:clamp(8px,2cqw,19px);height:clamp(17px,4.5cqw,42px);background:var(--primary);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);}
+  .page-sheet[data-layout=spread] .page-card.marked-leaf:first-child:after {left:5.4%;right:auto;}
+  .exit-writing-focus {position:absolute;z-index:17;top:10px;right:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:6px 12px;background:var(--panel);color:var(--muted);font:500 .76rem var(--note-ui);box-shadow:var(--desk-shadow);}
+  .exit-writing-focus .icon {width:14px;height:14px;}
+  .writing-focus-mode .main-shell {grid-template-rows:minmax(0,1fr);}
+  .writing-focus-mode .main-shell .notebook-mast,.writing-focus-mode #floatingTools,.writing-focus-mode .page-intro {display:none!important;}
+}
+@media print {.exit-writing-focus,.travelling-cover {display:none!important;}}
+
+
+@media screen {
+  body :is(.text-mini-dock .quiet-button,.math-action-choices button,.guide-index .quiet-button,.selection-modes button)[aria-pressed="true"] {color:var(--iris);background:var(--iris-soft);border-color:var(--iris-line);}
+  .ink-tools-switch button[aria-pressed=true] {font-weight:500;}
+}
+@media (forced-colors:active) {
+  [aria-pressed=true],:checked {outline:2px solid Highlight;outline-offset:-2px;}
+}
+
+@media screen {
+  #activeToolDock .tool-options {scrollbar-width:none;}
+  #activeToolDock .tool-options::-webkit-scrollbar {display:none;}
+}
+@media screen {
+  .book-corners {
+    position:absolute;inset:0 auto 0 0;width:var(--spread-width);z-index:8;pointer-events:none;
+  }
+  .book-corner {
+    --ear-size:clamp(16px,4.8cqw,27px);
+    position:absolute;bottom:0;right:0;width:var(--corner-area);height:var(--corner-area);
+    padding:0;border:0;background:none;pointer-events:auto;touch-action:none;cursor:grab;border-radius:4px;
+  }
+  .book-corner[data-book-turn="-1"] {left:0;right:auto;}
+  .book-corner[data-corner=top] {top:0;bottom:auto;}
+  .book-corner:focus-visible {outline-offset:-3px;}
+  .paper-ear {
+    position:absolute;inset:auto 0 0 auto;width:var(--ear-size);aspect-ratio:1;
+    pointer-events:none;transform-origin:bottom right;transition:transform .16s ease-out;
+  }
+  .book-corner[data-book-turn="-1"] .paper-ear {inset:auto auto 0 0;transform-origin:bottom left;}
+  .book-corner[data-corner=top] .paper-ear {top:0;bottom:auto;scale:1 -1;transform-origin:top center;}
+  .paper-ear:before,.paper-ear:after {content:"";position:absolute;inset:0;}
+  .paper-ear:before {clip-path:polygon(0 100%,100% 0,100% 100%);background:var(--desk-ground);}
+  .paper-ear:after {
+    clip-path:polygon(0 100%,12% 21%,100% 0);
+    background:linear-gradient(135deg,color-mix(in srgb,var(--paper) 87%,var(--ink)),color-mix(in srgb,var(--paper) 62%,var(--ink)));
+  }
+  .book-corner[data-book-turn="-1"] .paper-ear:before,.book-corner[data-book-turn="-1"] .paper-ear:after {transform:scaleX(-1);}
+  .book-corner:is(:hover,:focus-visible) .paper-ear {transform:scale(1.25);}
+  .book-corner>.icon {display:none;}
+  .book-corner[data-add-page] {cursor:pointer;}
+  .book-corner[data-add-page]>.paper-ear {display:none;}
+  .book-corner[data-add-page]>.icon {
+    display:block;width:23px;height:23px;margin:auto;padding:3px;border-radius:50%;
+    background:color-mix(in srgb,var(--paper) 88%,var(--paper-ink,var(--ink)));color:var(--paper-ink,var(--ink));
+  }
+  .book-corner[data-add-page]:hover>.icon {background:var(--iris-soft);color:var(--iris);}
+  .turning-spread .book-corners {opacity:0;}
+  .turning-spread .book-corner {pointer-events:none;}
+  .grabbing-leaf :is(.canvas-scroller,#inkCanvas,.book-corner) {cursor:grabbing!important;}
+}
+/* Library type and controls carry through the reading and writing surfaces. */
+@media screen {
+  :root {
+    --ui-label: .875rem;
+    --ui-small: .78rem;
+    --control-round: var(--folio-radius);
+    --editor-edge: color-mix(in srgb,var(--line) 82%,var(--panel));
+    --editor-shadow: 0 3px 10px #10131112;
+  }
+  .notebook-mast .notebook-breadcrumb, .notebook-identity #returnGallery,
+  .book-navigation #pagePosition, .notebook-utilities :is(.reading-switch,.view-trigger) {font-weight:400;}
+  .notebook-utilities #topSettings {border:0;background:transparent;color:var(--muted);font-size:var(--ui-label);}
+  .notebook-utilities :is(#topSettings,.reading-switch):hover {color:var(--ink);background:var(--hover);}
+  .notebook-identity #returnGallery {font-size:var(--ui-label);}
+  .notebook-mast .notebook-breadcrumb {letter-spacing:0;}
+  .panel,.page-rail,.text-mini-dock,.folio-dialog,
+  #floatingTools :is(.toolbar,.active-tool-dock) {border-color:var(--editor-edge);box-shadow:var(--editor-shadow);}
+  .panel {padding:6px;border-radius:12px;}
+  .panel .menu-action, .note-options .menu-action, .panel summary,
+  .settings-index .quiet-button, .guide-index .quiet-button {font:400 var(--ui-label)/1.35 var(--note-ui);}
+  .panel .menu-action {border-radius:var(--control-round);padding:7px 10px;min-height:35px;}
+  .panel .menu-fields label,.panel .panel-label,.panel .palette-line {font:400 var(--ui-small)/1.4 var(--note-ui);}
+  #noteMenu {width:min(308px,calc(100vw - 20px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  #noteMenu .option-heading {margin:2px 4px 4px;padding:8px 6px 10px;border-bottom:1px solid var(--line);font:500 1rem/1.25 var(--note-ui);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #noteMenu .menu-action {display:flex;justify-content:flex-start;align-items:center;gap:10px;width:100%;text-align:start;margin:0;background:transparent;color:var(--ink);}
+  #noteMenu .menu-action:hover {background:var(--hover);}
+  #noteMenu .menu-action .icon {width:16px;height:16px;color:var(--muted);flex:none;stroke-width:1.65;}
+  #noteMenu .menu-fields {padding:3px 9px 7px;gap:5px;}
+  #noteMenu .menu-fields label,#noteMenu .zoom-row {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;font:400 var(--ui-small) var(--note-ui);color:var(--muted);}
+  #noteMenu .menu-fields :is(select,input) {width:60%;min-width:0;min-height:31px;border-radius:6px;font:400 var(--ui-small) var(--note-ui);}
+  #noteMenu .menu-view-fields {margin-bottom:3px;border-bottom:1px solid var(--line);}
+  #noteMenu .canvas-zoom {margin:0;border:1px solid var(--line);background:var(--field);border-radius:6px;display:flex;align-items:center;padding:0 2px;}
+  #noteMenu .canvas-zoom button {min-width:27px;height:29px;font:400 var(--ui-small) var(--note-ui);}
+  #noteMenu .canvas-zoom #resetCanvas {min-width:46px;}
+  .notebook-details,.menu-end {border-top:1px solid var(--line);margin-top:4px;padding-top:4px;}
+  .notebook-details summary {display:flex;justify-content:space-between;align-items:center;padding:7px 10px;min-height:35px;border-radius:var(--control-round);list-style:none;cursor:pointer;}
+  .notebook-details summary:hover {background:var(--hover);}
+  .notebook-details summary::-webkit-details-marker {display:none;}
+  .notebook-details summary .icon {width:15px;height:15px;transition:transform .16s;}
+  .notebook-details[open] summary .icon {transform:rotate(180deg);}
+  #noteMenu #deleteNote,#noteMenu #deleteNote .icon,.trash-delete {color:var(--danger);}
+  .gallery-open #noteMenu :is(.workspace-options,#openGuide,.notebook-details summary),.reading-only:not(.gallery-open) #noteMenu :is(.notebook-details,#deleteNote,#viewArrange) {display:none;}
+  .gallery-open #noteMenu .notebook-details {border:0;margin:0;padding:0;}
+  #noteMenu [hidden] {display:none!important;}
+  .workspace .canvas-scroller[data-layout=book] {padding-inline:var(--book-margin,16px) var(--book-right,16px);}
+  .workspace .canvas-scroller[data-layout=book] .page-sheet {margin:0;}
+  #floatingTools #activeToolDock, #textDock {
+    display:flex;align-items:center;gap:3px;max-width:calc(100% - 18px);width:max-content;
+    padding:3px 5px;background:var(--panel);border:1px solid var(--editor-edge);border-radius:var(--folio-radius);box-shadow:var(--editor-shadow);
+    animation:context-appear .13s ease-out;
+  }
+  #floatingTools #activeToolDock {left:50%;right:auto;translate:-50% 0;}
+  #floatingTools:is([data-position=left],[data-position=right]) #activeToolDock {max-width:calc(100% - 106px);}
+  #floatingTools .active-tool-dock[hidden],#textDock[hidden] {display:none!important;}
+  #activeToolDock .tool-options {display:flex;align-items:center;flex-flow:row nowrap;min-width:0;gap:7px;padding:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;}
+  #activeToolDock .tool-options[hidden] {display:none;}
+  #activeToolDock .tool-options :is(label,.dock-command,button,select),#activeToolDock output {font-family:var(--note-ui);font-weight:400;font-size:var(--ui-small);}
+  #activeToolDock .tool-options :is(.dock-command,.quiet-button,select) {min-height:29px;}
+  #activeToolDock #inkMenu .ink-menu-heading {padding:0;}
+  #activeToolDock .ink-tools-switch {padding:1px;gap:2px;background:none;}
+  #activeToolDock .ink-tools-switch button {min-height:26px;padding:3px 7px;border:0;box-shadow:none;}
+  #activeToolDock #penSample {width:61px;height:25px;border-radius:4px;background:var(--paper);box-shadow:none;}
+  #activeToolDock #colourWheel {
+    width:27px;height:27px;min-width:27px;padding:3px;border:1px solid var(--line);background:var(--surface-muted);
+  }
+  #activeToolDock #colourWheel:hover,#activeToolDock #colourWheel[aria-expanded=true] {border-color:var(--iris);}
+  #activeToolDock #colourWheel i {border:0;}
+  #activeToolDock .ink-signature,#laserOptions label {display:flex;align-items:center;gap:5px;}
+  #activeToolDock .ink-size input {width:52px;}
+  #activeToolDock .ink-size output {font-size:.73rem;font-variant-numeric:tabular-nums;}
+  #activeToolDock #closeSubdock {width:23px;height:27px;margin:0;}
+  #textDock {max-width:min(calc(100vw - 18px),var(--text-dock-limit));padding-block:2px;}
+  #textDock .text-dock-fields {padding-block:1px;scrollbar-width:none;}
+  #textDock .text-done {align-self:center;margin:0;}
+  body :is(dialog,.panel,.page-rail) {font-family:var(--note-ui);}
+  body dialog .dialog-heading h2,#settingsDialog .dialog-heading h2,.page-rail h2,.folio-dialog .dialog-heading h2 {
+    font:500 1.25rem/1.25 var(--note-ui);letter-spacing:-.035em;color:var(--ink);
+  }
+  .palette-tile .mini-workspace {background:var(--board);border:1px solid var(--line);}
+  .palette-tile .mini-workspace>i {background:var(--paper);border-color:var(--line);}
+  #paletteBlock .palette-extras {width:100%;}
+  #paletteBlock .palette-extras>summary {color:var(--muted);font-size:var(--ui-small);padding-block:4px;cursor:pointer;}
+  #moreThemePresets {margin-top:6px;}
+  .sticky-note :is(.note-text,.inline-text-field) {color:var(--note-text-colour);}
+  .math-object:not(.on-pdf-page) {color:var(--paper-ink,var(--ink));}
+  #emptyTrash {color:var(--danger);font-size:var(--ui-small);}
+  .trash-row {gap:10px;}
+  .trash-row .trash-name {flex:1;min-width:0;overflow-wrap:anywhere;}
+  .trash-row .trash-delete {flex:none;width:34px;height:34px;border:0;border-radius:var(--control-round);background:transparent;}
+  .trash-row .trash-delete span {display:none;}
+  .trash-row .trash-delete:hover {background:var(--danger-soft);}
+  .trash-row .folio-button {min-height:32px;}
+}
+@media screen {
+  #inkMenu [data-ink-tool]>.icon {display:none;}
+  .custom-sample {
+    grid-column:1/-1;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
+    height:46px;background:var(--sample-board);border:1px solid var(--line);border-radius:7px;
+    box-shadow:inset 0 6px var(--sample-panel);
+  }
+  .custom-sample i {
+    display:flex;align-items:center;gap:9px;width:54%;height:31px;padding:0 10px;background:var(--sample-paper);
+    color:var(--sample-ink);border-radius:3px 3px 0 0;box-shadow:0 1px 3px #0002;
+  }
+  .custom-sample b {font:400 17px/1 var(--note-display);}
+  .custom-sample i:after {content:"";height:3px;width:50%;border-radius:3px;background:var(--sample-accent);}
+  #settingsDialog #customPalette {align-items:center;}
+  #noteMenu #pageLayout selectedcontent {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  #noteMenu #pageLayout selectedcontent .visual-option-sample {display:inline-flex;width:18px;height:18px;}
+  #noteMenu #pageLayout selectedcontent .visual-option-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media screen and (max-width:610px) {
+  #activeToolDock #inkMenu {gap:5px;}
+  #inkMenu [data-ink-tool]>span {display:none;}
+  #activeToolDock #inkMenu [data-ink-tool] {display:grid;place-items:center;min-width:28px;padding:3px;}
+  #inkMenu [data-ink-tool]>.icon {display:block;width:16px;height:16px;}
+  #inkMenu :is(.ink-size,#penStyleRow)>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  #activeToolDock #inkMenu .menu-fields select {max-width:89px;}
+  #activeToolDock #inkMenu #penSample {width:37px;}
+}
+@keyframes context-appear {from {opacity:0;} to {opacity:1;}}
+@media screen and (max-width:650px) {
+  #floatingTools #activeToolDock .ink-size input {width:42px;}
+  #activeToolDock #penSample {width:46px;}
+  #textDock .text-format-group {gap:2px;}
+  .shelf-actions #emptyTrash {padding:6px 8px;max-width:50%;}
+}
+@media (pointer:coarse) {
+  #floatingTools .toolbar .tool-button {min-height:42px;}
+  #activeToolDock .tool-options :is(.dock-command,.quiet-button,select),#activeToolDock .ink-tools-switch button {min-height:32px;}
+}
+@media print {
+  :root {--paper:#fff!important;--paper-ink:#171918!important;--ink:#171918!important;--paper-grid:#e0e0e0!important;--paper-dots:#bdbdbd!important;}
+}
+
+/* 5.3 — A quieter, more legible writing surface that shares the library's visual language. */
+@media screen {
+  :root {
+    --dock-fill:var(--panel);
+    --dock-shadow:0 8px 24px rgb(32 26 20 / .11),0 1px 3px rgb(32 26 20 / .07);
+    --folio-edge:color-mix(in srgb,var(--ink) 11%,var(--paper));
+  }
+  :root[data-theme="dark"],:root[data-palette="midnight"] {--dock-shadow:0 9px 26px rgb(0 0 0 / .34),0 1px 3px rgb(0 0 0 / .2);}
+
+  .workspace .canvas-scroller:not([data-layout="canvas"]) {background:var(--desk-ground);}
+  .canvas-scroller .page-cards>.page-card {
+    border-radius:4px 6px 6px 4px;
+    box-shadow:0 0 0 1px var(--folio-edge),0 2px 5px rgb(34 27 18 / .07),0 18px 38px -31px rgb(34 27 18 / .2);
+  }
+  .page-card.grid {
+    background-image:
+      linear-gradient(color-mix(in srgb,var(--paper-grid) 78%,var(--paper)) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb,var(--paper-grid) 78%,var(--paper)) 1px,transparent 1px);
+  }
+  .page-card.lined {background-image:linear-gradient(color-mix(in srgb,var(--paper-grid) 81%,var(--paper)) 1px,transparent 1px);}
+  .page-card.dots {background-image:radial-gradient(color-mix(in srgb,var(--paper-dots) 78%,var(--paper)) 1px,transparent 1.2px);}
+
+  .page-sheet[data-layout="spread"] .page-cards:after {
+    background:linear-gradient(90deg,transparent 0%,rgb(35 28 20 / .045) 46%,rgb(35 28 20 / .13) 50%,rgb(255 250 239 / .07) 53%,transparent 100%);
+  }
+  .workspace .page-intro {
+    top:3.7cqw;left:4.1cqw;gap:4px;color:var(--muted);
+    font:450 .875rem/1.35 var(--note-ui);
+  }
+  .workspace .page-intro>span {padding:0;background:transparent;color:var(--muted);}
+  .workspace .page-intro button {
+    min-height:29px;padding:4px 8px;border:0;border-radius:7px;background:transparent;
+    color:var(--ink);font:450 .84rem/1.2 var(--note-ui);transition:background .16s,color .16s;
+  }
+  .workspace .page-intro button:hover {background:var(--hover);color:var(--iris);}
+  .workspace .page-intro #dismissPageIntro {width:26px;height:26px;min-height:26px;padding:0;color:var(--quiet);}
+  .workspace .page-intro #dismissPageIntro:hover {background:var(--surface-muted);color:var(--ink);}
+
+  :root {
+    --control-hover: color-mix(in srgb, var(--panel), var(--ink) 7%);
+    --control-selected: color-mix(in srgb, var(--panel), var(--ink) 12%);
+    --control-on: color-mix(in srgb, var(--panel), var(--ink) 66%);
+  }
+
+  .workspace > #floatingTools {
+    --dock-edge: 18px;
+    --dock-offset: calc(var(--dock-edge) + var(--main-dock-height, 56px) + 8px);
+  }
+  #floatingTools .toolbar {
+    gap: 4px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: var(--dock-shadow);
+    touch-action: pan-x;
+  }
+  #floatingTools .toolbar .tool-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    min-width: 42px;
+    min-height: 43px;
+    padding: 5px 11px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font: 500 .875rem/1.15 var(--note-ui);
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  #floatingTools .toolbar .tool-button .icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    stroke-width: 1.7;
+  }
+  #floatingTools .toolbar .tool-button:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+    background: var(--control-hover);
+    color: var(--ink);
+  }
+  #floatingTools .toolbar .tool-button[aria-pressed="true"] {
+    background: var(--iris-soft);
+    color: var(--iris);
+  }
+  #floatingTools .toolbar .tool-button:focus-visible {outline-offset: -2px;}
+  #floatingTools .toolbar .tool-button:active:not(:disabled) {transform: scale(.96);}
+  #floatingTools .toolbar [data-slot="more"]:not(:first-child) {margin-inline-start: 5px;}
+  #floatingTools .toolbar :is([data-slot="undo"], [data-slot="redo"]) {min-width: 38px;padding-inline: 8px;}
+  #floatingTools .toolbar .ink-dot {display: none;}
+  #floatingTools .toolbar .tool-button.has-dock {padding-inline-end: 17px;}
+  #floatingTools .toolbar .tool-button.has-dock::after {content: none;}
+  #floatingTools .toolbar .tool-button.has-dock[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 6px 8px auto;
+    width: 4px;
+    height: 4px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    border-radius: 0;
+    background: transparent;
+    transform: rotate(45deg);
+    opacity: .8;
+  }
+  #floatingTools .toolbar .tool-button.has-dock[aria-expanded="true"]::after {transform: rotate(225deg);}
+  #floatingTools[data-labels="false"] .toolbar .tool-button {width: 43px;padding-inline: 5px;}
+
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar {
+    align-items: center;
+    gap: 3px;
+    max-width: 85px;
+    padding: 5px;
+    touch-action: pan-y;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar .tool-button {
+    min-height: 39px;
+    width: 74px;
+    max-width: none;
+    padding-inline: 4px;
+    gap: 2px;
+    flex-direction: column;
+    font-size: .72rem;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar [data-slot="more"] {margin-inline-start: 0;}
+  #floatingTools[data-labels="false"]:is([data-position="left"], [data-position="right"]) .toolbar .tool-button {width: 40px;}
+
+  /* The writing tool gets the accent. Its controls use the same neutral states as Settings. */
+  :is(#activeToolDock, #textDock, #settingsDialog, #customMore, #shapeMenu, #mathMenu, #noteMenu, #pageMenu) {
+    --iris: var(--ink);
+    --iris-soft: var(--control-selected);
+    --iris-line: var(--line);
+    --iris-hover: var(--control-hover);
+    --select-ring: var(--control-on);
+    --focus-ring: var(--control-on);
+  }
+  .app-shell .notebook-mast :is(#showPages, #pagePosition, #readingMode, #currentNoteOptions):is([aria-expanded="true"], [aria-pressed="true"]) {
+    background: var(--control-selected);
+    color: var(--ink);
+  }
+  .notebook-mast .notebook-identity #returnGallery:hover,
+  .notebook-mast #displayTitle:hover,
+  .workspace .page-intro button:hover {
+    color: var(--ink);
+  }
+  #toast {border-left: 1px solid var(--line);}
+
+  #floatingTools #activeToolDock {
+    min-height: 39px;
+    max-height: 45px;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 0;
+    border-radius: 11px;
+    box-shadow: var(--dock-shadow);
+  }
+  #activeToolDock .tool-options {gap: 9px;padding-inline: 2px;}
+  #activeToolDock .tool-options :is(label, .dock-command, button, select), #activeToolDock output {font-size: .8125rem;}
+  #activeToolDock .tool-options :is(.dock-command, .quiet-button, select) {border-radius: 6px;}
+  #activeToolDock .tool-options select {
+    --select-fill: transparent;
+    border-color: transparent;
+    background-color: transparent;
+  }
+  #activeToolDock .tool-options select:is(:hover, :focus-visible, :open) {background-color: var(--control-hover);}
+  #activeToolDock .ink-tools-switch {background: none;gap: 2px;}
+  #activeToolDock .ink-tools-switch button[aria-pressed="true"] {
+    color: var(--ink);
+    background: var(--control-selected);
+    box-shadow: none;
+  }
+  #activeToolDock :is(input[type="range"], input[type="checkbox"]) {accent-color: var(--control-on);}
+  #activeToolDock .light-paper-preview #penSample {background: color-mix(in srgb, white 90%, var(--paper));}
+  #activeToolDock #closeSubdock {width: 26px;height: 29px;}
+  #activeToolDock .dock-actions {border-color: var(--line);}
+
+  #customMore:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: min(318px, calc(100vw - 20px));
+    padding: 10px;
+    border: 0;
+    box-shadow: var(--dock-shadow);
+  }
+  #customMore .menu-action {min-height: 38px;text-align: start;}
+  #customMore .menu-action .icon {width: 17px;height: 17px;flex: none;color: var(--muted);}
+  #customMore .menu-action:disabled {opacity: .46;}
+  :is(#shapeMenu, #mathMenu) :is(.shape-menu-grid button, .dock-launcher, .dock-switch-label) {
+    border-color: transparent;
+    background: transparent;
+  }
+  :is(#shapeMenu, #mathMenu) :is(.shape-menu-grid button, .dock-launcher):hover {background: var(--control-hover);}
+
+  #settingsDialog {
+    --settings-inset: clamp(16px, 3.2vw, 34px);
+    width: min(820px, calc(100vw - 28px));
+    overflow: hidden;
+  }
+  #settingsDialog .dialog-heading {padding: 16px var(--settings-inset);}
+  #settingsDialog .dialog-heading h2 {
+    font: 500 1.9rem/1.15 var(--note-display);
+    letter-spacing: -.048em;
+  }
+  #settingsDialog .settings-body {
+    height: min(490px, calc(100dvh - 108px));
+    max-height: none;
+    gap: 20px;
+    padding: 20px var(--settings-inset) 24px;
+  }
+  #settingsDialog .settings-search {
+    min-height: 43px;
+    padding: 6px 11px;
+    background: var(--control-hover);
+    border-color: transparent;
+    border-radius: 8px;
+  }
+  #settingsDialog .settings-search input:focus-visible {outline: 0;}
+  #settingsDialog .settings-index {
+    padding: 1px 8px 3px 2px;
+    gap: 5px;
+    background: transparent;
+  }
+  #settingsDialog .settings-index .quiet-button {
+    min-height: 37px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 450;
+    justify-content: flex-start;
+  }
+  #settingsDialog .settings-index .quiet-button:hover {background: var(--control-hover);}
+  #settingsDialog .settings-index .quiet-button[aria-pressed="true"] {
+    background: var(--control-selected);
+    color: var(--ink);
+    font-weight: 550;
+    box-shadow: none;
+  }
+  #settingsDialog .settings-pane {
+    min-width: 0;
+    gap: 19px;
+    padding: 2px 6px 10px 2px;
+  }
+  #settingsDialog fieldset {min-width: 0;margin: 0;padding: 0;border: 0;border-radius: 0;}
+  #settingsDialog fieldset legend {
+    width: 100%;
+    padding: 0 0 9px;
+    margin: 0 0 7px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font: 500 1rem/1.3 var(--note-ui);
+  }
+  #settingsDialog legend .icon {display: none;}
+  #settingsDialog .setting-row {
+    min-height: 45px;
+    padding-block: 6px;
+    font: 400 .875rem/1.4 var(--note-ui);
+  }
+  #settingsDialog fieldset > :is(.setting-row, .menu-action) {border: 0;}
+  #settingsDialog .setting-group {border: 0;margin-block: 2px;border-radius: 0;}
+  #settingsDialog .setting-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 43px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    list-style: none;
+    color: var(--ink);
+    font: 500 .875rem/1.4 var(--note-ui);
+  }
+  #settingsDialog .setting-group > summary::-webkit-details-marker {display: none;}
+  #settingsDialog .setting-group > summary:hover {background: var(--control-hover);}
+  #settingsDialog .setting-group > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    margin-inline-start: auto;
+    border: solid var(--quiet);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform .15s ease;
+  }
+  #settingsDialog .setting-group[open] > summary::after {transform: rotate(225deg);}
+  #settingsDialog .setting-current {margin-inline-start: auto;color: var(--muted);font-weight: 400;}
+  #settingsDialog #paletteSettings > summary::after {margin-inline-start: 1px;}
+  #settingsDialog .setting-group > :is(.setting-row, .menu-action) {padding-inline: 10px;}
+  #settingsDialog .setting-group > .menu-action {width: max-content;max-width: 100%;}
+  #settingsDialog .setting-note {color: var(--muted);line-height: 1.5;}
+  #settingsDialog :is(label select, .setting-row input[type="number"]) {
+    --select-fill: transparent;
+    border-color: transparent;
+    background-color: transparent;
+  }
+  #settingsDialog :is(label select, .setting-row input[type="number"]):is(:hover, :focus-visible) {background-color: var(--control-hover);}
+  #settingsDialog input.setting-switch:checked {
+    background: var(--control-on);
+    border-color: var(--control-on);
+  }
+  #settingsDialog input.setting-switch:checked::before {background: var(--panel);}
+  #settingsDialog input.setting-switch:disabled {opacity: .56;}
+  #settingsDialog :is(.reset-action, .reset-all) {color: var(--muted);font-weight: 450;}
+  #settingsDialog #paletteBlock {padding-block: 6px 11px;align-items: stretch;gap: 11px;}
+  #settingsDialog :is(#themePresets, #moreThemePresets) .palette-tile {
+    position: relative;
+    min-height: 39px;
+    padding-inline: 8px 24px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 450 .8125rem/1.25 var(--note-ui);
+    box-shadow: none;
+  }
+  #settingsDialog :is(#themePresets, #moreThemePresets) .palette-tile:hover {background: var(--control-hover);}
+  #settingsDialog :is(#themePresets, #moreThemePresets) .palette-tile[aria-pressed="true"] {background: var(--control-selected);}
+  #settingsDialog .palette-tile[aria-pressed="true"]::after {
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+    background: transparent;
+    color: var(--ink);
+  }
+  .dock-arranger-controls {display: flex;align-items: center;flex-wrap: wrap;gap: 8px 16px;margin-block: 9px 12px;}
+  .dock-arranger-controls .quiet-button {min-height: 32px;margin-inline-start: auto;}
+  .dock-arranger-controls .quiet-button:disabled {opacity: .5;}
+}
+
+@media screen and (min-width: 700px) {
+  #settingsDialog .settings-body {
+    grid-template-columns: 146px minmax(0, 1fr);
+    column-gap: clamp(22px, 4.2vw, 45px);
+  }
+}
+
+@container (max-width: 460px) {
+  #floatingTools:is([data-position="top"], [data-position="bottom"]) .toolbar .tool-button {
+    flex-direction: column;
+    width: auto;
+    min-width: 43px;
+    min-height: 42px;
+    padding: 4px 6px;
+    gap: 3px;
+    font-size: .72rem;
+  }
+  #floatingTools[data-labels="true"]:is([data-position="top"], [data-position="bottom"]) .toolbar .tool-button > span:not(.ink-dot) {
+    display: inline;
+  }
+  #floatingTools:is([data-position="top"], [data-position="bottom"]) .toolbar .tool-button.has-dock::after {inset: 6px 5px auto auto;}
+}
+
+@media screen and (max-width: 699px) {
+  .workspace > #floatingTools {--dock-edge: 13px;}
+  #settingsDialog .dialog-heading {padding-block: 12px;}
+  #settingsDialog .settings-body {padding-block: 14px 16px;gap: 12px;}
+  #settingsDialog .settings-pane {padding-right: 2px;}
+  #settingsDialog .settings-index {padding-bottom: 5px;}
+  #settingsDialog .settings-index .quiet-button {min-height: 35px;}
+}
+@media screen and (max-width: 610px) {
+  #activeToolDock .tool-options {gap: 6px;}
+  #floatingTools #activeToolDock {padding-inline: 5px;}
+}
+@media screen and (max-height: 520px) and (orientation: landscape) {
+  .workspace > #floatingTools {--dock-edge: 11px;}
+  #floatingTools .toolbar {padding-block: 4px;}
+  #floatingTools .toolbar .tool-button {min-height: 34px;}
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar .tool-button {min-height: 31px;}
+}
