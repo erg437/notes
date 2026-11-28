@@ -37,8 +37,8 @@
   <script defer src="./toolbar.js?v=34"></script>
   <script defer src="./studio.js?v=39"></script>
   <script defer src="./ink-studio.js?v=36"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=43">
-  <link rel="stylesheet" href="./ui.css?v=43">
+  <link rel="stylesheet" href="./toolbar.css?v=44">
+  <link rel="stylesheet" href="./ui.css?v=45">
   <script defer src="./book-turn.js?v=25"></script>
   <script defer src="./app.js?v=41"></script>
 </head>
@@ -641,6 +641,12 @@
       </section>
       <section class="guide-section" id="guideVersions" hidden>
         <h3>Version log</h3>
+        <details class="version-entry release-featured" open>
+          <summary><strong>5.5.1</strong><span>No glow around the page</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
+          <ul>
+            <li>Removed the soft glow around the page. On dark palettes the page and toolbar shadows were tinted with the light ink colour, so they glowed. Shadows are now always dark, and the desk is a flat colour.</li>
+          </ul>
+        </details>
         <details class="version-entry release-featured" open>
           <summary><strong>5.5</strong><span>One consistent notebook</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <p class="release-lead">The notebook screen now follows the same care as the library: one set of sizes, corners, shadows and motion for everything you touch.</p>

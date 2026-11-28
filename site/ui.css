@@ -26,6 +26,15 @@
   --dur-1: .12s; --dur-2: .18s;
 }
 
+/* On dark palettes the ink is light, so tinting shadows with it would make them glow.
+   Shadows there are black, stronger, and the page rim is a faint light line. */
+:root[data-theme="dark"] {
+  --elev-1: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 1px 2px #0006;
+  --elev-2: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 1px 2px #0007, 0 14px 30px -8px #000a;
+  --elev-3: 0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent), 0 2px 4px #0006, 0 28px 70px -12px #000c;
+  --paper-lift: 0 1px 1px #0006, 0 4px 8px #0005, 0 22px 44px -10px #000a, 0 50px 90px -28px #000b;
+}
+
 /* Touch screens get 44px controls from the same tokens, so nothing needs a second stylesheet. */
 @media (pointer: coarse) {
   :root { --ctl-sm: 40px; --ctl-md: 44px; }
@@ -160,9 +169,7 @@
   .notebook-mast .reading-switch[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); box-shadow: inset 0 0 0 1px var(--iris-line); }
 
   /* ---- desk and paper ---- */
-  .canvas-scroller { background:
-      radial-gradient(130% 70% at 50% -10%, color-mix(in srgb, var(--panel) 50%, transparent), transparent 62%),
-      color-mix(in srgb, var(--board) 62%, var(--background)); }
+  .canvas-scroller { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
   .page-sheet { box-shadow: var(--paper-lift); }
 
   /* ---- search fields: the container is the field, the input inside is bare ---- */
