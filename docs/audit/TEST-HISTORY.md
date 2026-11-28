@@ -16,3 +16,4 @@ Each full run of `tests/browser/all.sh` (four configurations). Counts are per ch
 - 2026-11-28 16:58 `v512`: pass 490
 - 2026-11-28 21:15 `v512` (5.12, six configurations): pass 490. P20 failed twice under six-way load because the check measured the prompt before it appeared; the check now waits, and passes in all six configurations run together.
 - 2026-11-28 22:30 `v513` (5.13, six configurations): pass 487, fail 3 under six-way load (P20 ×2, the known load-sensitive check; P23 once). Re-run of those three configurations alone (`v513r`): 79 of 79 each, no failures.
+- 2026-11-28 23:20 `v514` (5.14, six configurations): pass 488, fail 2 (P20 at 820, the known load-sensitive check). Re-run of the two 820 configurations alone (`v514r`): 79 of 79 each.

@@ -252,6 +252,9 @@
   .canvas-scroller:not([data-layout="canvas"]) { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
   .canvas-scroller:not([data-layout="canvas"]) .page-sheet { box-shadow: var(--paper-lift); }
   .canvas-scroller[data-layout="canvas"] .page-sheet { box-shadow: none; border-radius: 0; }
+  /* Vertical notebooks: each page carries its own edge and lift, so nothing runs through the gap between pages (5.14). */
+  .canvas-scroller[data-layout="vertical"] .page-sheet { box-shadow: none; background: transparent; }
+  .canvas-scroller[data-layout="vertical"] .page-cards > .page-card { box-shadow: 0 0 0 1px var(--line), 0 1px 2px var(--sh-a), 0 8px 18px -12px var(--sh-b); }
 
   /* ---- pages panel ---- */
   .page-rail {

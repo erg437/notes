@@ -2,6 +2,12 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.14 (28 Nov 2026): clean page gaps, an even toolbar
+### Fixed
+- Vertical notebooks: the page stack's hairline and shadow wrapped all pages together, so a line ran down through the gap between pages and the large shadow pooled in it as a dark band (most visible in Midnight). The stack is now transparent and each page has its own hairline and a lighter lift.
+### Changed
+- The toolbar's group spacers are gone: every icon, Undo, Redo and Customise included, is 4px from the next in every placement. Groups are still named for screen readers, and the spacers return while customising.
+
 ## 5.13 (28 Nov 2026): a tidier interface
 A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), checked for controls whose text wraps or is cut off.
 ### Fixed

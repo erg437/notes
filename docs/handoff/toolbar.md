@@ -3,7 +3,7 @@
 Code: `site/toolbar.js`, `site/toolbar.css`, placement in `site/editor.js` (`applyToolbarPlacement`, `placeSideDock`). Decisions: 0001 (edited in place), 0011 (placement and icons).
 
 ## Overview
-The one floating bar of tools in a notebook. Its job is to stay out of the way of the page: icons only, grouped by space, at the edge that leaves the most of the page visible. The main device is a 14" touch-screen laptop with a pen, used as a laptop (landscape) and as a tablet (both orientations), so every control works with a pen, a finger, a mouse and a keyboard.
+The one floating bar of tools in a notebook. Its job is to stay out of the way of the page: icons only, evenly spaced, at the edge that leaves the most of the page visible. The main device is a 14" touch-screen laptop with a pen, used as a laptop (landscape) and as a tablet (both orientations), so every control works with a pen, a finger, a mouse and a keyboard.
 
 ## Layout
 | Setting (Settings → Toolbar → Toolbar position) | Landscape (width > height, at least 900px wide) | Portrait or narrower |
@@ -36,7 +36,7 @@ The one floating bar of tools in a notebook. Its job is to stay out of the way o
 |---|---|---|
 | Tool cell | idle, hover, selected, disabled, focused, pressed | Icon centred. No caret: picking a tool (or holding it) opens its options. |
 | Tool name | off (default), on | Settings → Toolbar → Show tool names under icons. On: every tool shows its name in 10px text under the icon, the cell grows to 52px. |
-| Group gap | horizontal, vertical | 10 × 1px spacer, `role="separator"` kept for structure, no line. |
+| Spacing | horizontal, vertical | Every control 4px from the next (since 5.14). The group spacers (`role="separator"`) stay in the markup but are hidden outside customising; groups are named for screen readers. |
 | Tool options | beside the bar (left/right), above it (bottom), below it (top) | Beside a side bar: 8px from the bar, level with the active tool, kept 8px inside the workspace. |
 | Customise button | — | Sliders icon at the end; opens edit mode. |
 

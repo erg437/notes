@@ -106,13 +106,18 @@ export default [
   const pen = await page.evaluate(() => document.querySelector('.nt-tool[data-slot=pen]').getAttribute('aria-pressed') === 'true');
   return hidden && back && pen ? pass('controls hide, Escape restores, Pen still active') : fail(JSON.stringify({ hidden, back, pen }));
 }},
-{ id: 'T12', kind: 'B', area: A, name: 'Visible Writing / Insert / View groups', run: async (page, { base }) => {
+{ id: 'T12', kind: 'B', area: A, name: 'Writing / Insert / View groups: named, evenly spaced, no lines', run: async (page, { base }) => {
   await start(page, base);
-  // Since 5.10 the groups are separated by space rather than lines (the owner found the | dividers out of place).
-  const gaps = await page.evaluate(() => [...document.querySelectorAll('#floatingTools .nt-tools > .nt-sep')].filter(s => { const r = s.getBoundingClientRect(), c = getComputedStyle(s); return (r.width >= 6 || r.height >= 6) && c.backgroundImage === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor); }).length);
-  const labelled = await page.evaluate(() => [...document.querySelectorAll('#floatingTools .nt-tools [role=group][aria-label]')].map(g => g.getAttribute('aria-label')));
-  if (!gaps) return missing('no space between the tool groups');
-  return labelled.length >= 2 ? pass(`${gaps} gaps between groups (no divider lines); groups named for screen readers: ${labelled.join(', ')}`) : fail(`${gaps} gaps but groups are not exposed as named groups`);
+  // 5.10 replaced the | dividers with space; 5.14 made every icon the same distance apart (the owner asked for even spacing).
+  const r = await page.evaluate(() => {
+    const bar = document.querySelector('#floatingTools .toolbar'); const vert = ['left', 'right'].includes(document.getElementById('floatingTools').dataset.position);
+    const items = [...bar.querySelectorAll('.nt-tool, .nt-customise')].filter((e, i, a) => a.indexOf(e) === i && e.getBoundingClientRect().width > 0).map(e => e.getBoundingClientRect()).sort((a, b) => vert ? a.top - b.top : a.left - b.left);
+    const gaps = []; for (let i = 1; i < items.length; i++) gaps.push(Math.round(vert ? items[i].top - items[i - 1].bottom : items[i].left - items[i - 1].right));
+    const lines = [...bar.querySelectorAll('.nt-sep')].filter(s => { const c = getComputedStyle(s); return s.getBoundingClientRect().width > 0 && (c.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor)); }).length;
+    return { gaps, lines, labelled: [...bar.querySelectorAll('[role=group][aria-label]')].map(g => g.getAttribute('aria-label')) };
+  });
+  const even = r.gaps.length > 3 && Math.max(...r.gaps) - Math.min(...r.gaps) <= 1;
+  return even && !r.lines && r.labelled.length >= 2 ? pass(`${r.gaps.length + 1} controls, every gap ${r.gaps[0]}px, no divider lines; groups named for screen readers: ${r.labelled.join(', ')}`) : fail(JSON.stringify(r));
 }},
 { id: 'T13', area: A, name: 'Hide toolbar from the notebook menu and with F8', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
