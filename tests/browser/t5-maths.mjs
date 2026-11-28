@@ -7,7 +7,9 @@ async function actions(page, expr, action, extra) {
   await page.evaluate(() => document.getElementById('openMathActions').click()); await page.waitForSelector('#studyDialog[open]');
   const src = page.locator('#studyBody textarea').first(); await src.fill(expr);
   await page.locator(`[data-math-action="${action}"]`).click(); if (extra) await extra(); await page.waitForTimeout(500);
-  const out = await page.evaluate(() => (document.querySelector('.math-action-result')?.textContent || '') + ' | ' + (document.querySelector('#studyBody .study-feedback')?.textContent || ''));
+  // The result is typeset by MathJax once it loads, so read the LaTeX the app put there (data-latex), not the glyphs.
+  const out = await page.evaluate(() => { const r = document.querySelector('.math-action-result'); const latex = r?.dataset.latex;
+    return (latex ? '\\[' + latex + '\\]' : r?.textContent || '') + ' | ' + (document.querySelector('#studyBody .study-feedback')?.textContent || ''); });
   await page.keyboard.press('Escape'); await page.waitForTimeout(150); return out.replace(/\s+/g, ' ');
 }
 async function graph(page, c, expr, setup) {

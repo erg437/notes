@@ -112,10 +112,15 @@
       strokes=strokes.filter(stroke=>stroke===active||t-stroke.ended<prefs.laserTime);
       for(const stroke of strokes){
         const opacity=stroke===active?1:Math.max(0,1-(t-stroke.ended)/prefs.laserTime);
-        ctx.globalAlpha=opacity;ctx.lineWidth=3.5;ctx.lineJoin=ctx.lineCap='round';ctx.shadowColor=ctx.strokeStyle=ctx.fillStyle=stroke.colour;ctx.shadowBlur=8;
-        const points=stroke.points, last=points.at(-1);
-        if(stroke.mode==='trail'&&points.length>1){ctx.beginPath();points.forEach(([x,y],i)=>{if(i)ctx.lineTo(x-rect.left,y-rect.top);else ctx.moveTo(x-rect.left,y-rect.top);});ctx.stroke();}
-        if(stroke.mode==='pointer'){ctx.beginPath();ctx.arc(last[0]-rect.left,last[1]-rect.top,4,0,Math.PI*2);ctx.fill();}
+        // Drawn like ink: a curve through the midpoints of the smoothed samples, solid, no glow.
+        ctx.globalAlpha=opacity;ctx.lineWidth=stroke.width;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle=ctx.fillStyle=stroke.colour;
+        const points=stroke.points.map(([x,y])=>[x-rect.left,y-rect.top]), last=points.at(-1);
+        if(stroke.mode==='trail'&&points.length>1){
+          ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+          for(let i=1;i<points.length-1;i++)ctx.quadraticCurveTo(points[i][0],points[i][1],(points[i][0]+points[i+1][0])/2,(points[i][1]+points[i+1][1])/2);
+          ctx.lineTo(last[0],last[1]);ctx.stroke();
+        }
+        if(stroke.mode==='pointer'){ctx.beginPath();ctx.arc(last[0],last[1],Math.max(3,stroke.width*.9),0,Math.PI*2);ctx.fill();}
       }
       ctx.globalAlpha=1;
       if(strokes.some(s=>s!==active))tick=requestAnimationFrame(laserFrame);else if(!active)overlay.hidden=true;
@@ -137,10 +142,19 @@
       if(e.target.closest('button,input,select')&&!active)return;
       if(e.type==='pointerdown'&&e.button===0){
         e.preventDefault();e.stopImmediatePropagation();overlay.hidden=false;laserDot.hidden=true;active={id:e.pointerId,mode:prefs.laserMode,points:[[e.clientX,e.clientY]],colour:prefs.laserColour,ended:0};
-        strokes.push(active);e.target.setPointerCapture?.(e.pointerId);paintLaser();
+        active.width=prefs.laserWidth;strokes.push(active);e.target.setPointerCapture?.(e.pointerId);paintLaser();
       }else if(active&&active.id===e.pointerId){e.preventDefault();e.stopImmediatePropagation();
-        if(e.type==='pointermove'){if(active.mode==='pointer')active.points=[];active.points.push([e.clientX,e.clientY]);}
-        else{active.ended=performance.now();active=null;}paintLaser();}
+        if(e.type==='pointermove'){
+          if(active.mode==='pointer')active.points=[[e.clientX,e.clientY]];
+          else for(const s of (e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){
+            // Every pen sample, eased toward the pen so small tremors do not show (as the pen's smoothing does).
+            const last=active.points.at(-1);active.points.push([last[0]+(s.clientX-last[0])*.45,last[1]+(s.clientY-last[1])*.45]);
+          }
+        }else{
+          if(active.mode!=='pointer')active.points.push([e.clientX,e.clientY]); // end exactly where the pen lifted
+          active.ended=performance.now();active=null;
+        }
+        paintLaser();}
     }
     for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,laser,true);
     preview();return {preview};

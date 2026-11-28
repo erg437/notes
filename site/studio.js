@@ -43,7 +43,7 @@
       palmMode:['off','balanced','strict'].includes(existing.palmMode) ? existing.palmMode : 'balanced',
       palmDelay:[180,420,800].includes(+existing.palmDelay) ? +existing.palmDelay : 420,
       laserMode:existing.laserMode === 'pointer' ? 'pointer' : 'trail',laserTime:[500,1400,3100].includes(+existing.laserTime) ? +existing.laserTime : 1400,
-      laserColour:/^#[0-9a-f]{6}$/i.test(existing.laserColour)?existing.laserColour:'#ee5348',
+      laserColour:/^#[0-9a-f]{6}$/i.test(existing.laserColour)?existing.laserColour:'#ee5348', laserWidth:Math.min(14,Math.max(2,+existing.laserWidth||4)),
       mutePrompts:existing.mutePrompts===true,toolPrompts:existing.toolPrompts!==false,actionPrompts:existing.actionPrompts!==false,
       enableFill:existing.enableFill !== false, shelfSort:['title','oldest'].includes(existing.shelfSort) ? existing.shelfSort : 'recent',
       shelfList:existing.shelfList === true, sticky:/^#[0-9a-f]{6}$/i.test(existing.sticky) ? existing.sticky : '#f8df89'};
@@ -339,17 +339,9 @@
       if(height&&['top','bottom'].includes(app.toolbarPosition))$('floatingTools').style.setProperty('--main-dock-height',height+'px');
     }).observe($('floatingTools').querySelector('.toolbar'));
     const noticeObserver=new ResizeObserver(placeNotice);['activeToolDock','floatingTools','pageRail','writingStrip'].forEach(id=>noticeObserver.observe($(id)));
+    $('laserWidth').value=prefs.laserWidth;$('laserWidth').oninput=e=>{prefs.laserWidth=+e.target.value;};$('laserWidth').onchange=persist;
     $('laserColour').value=prefs.laserColour;$('laserColour').oninput=e=>{prefs.laserColour=e.target.value;};$('laserColour').onchange=persist;
-    // Labs: one switch for every experimental feature. Its state is derived from the features
-    // themselves, so nothing new is stored; the individual switches show only while Labs is on.
-    const labFeatures=['showBetaTools','autoRecognition','pdfTextSelect'];
-    function syncLabs(){const on=labFeatures.some(id=>$(id)?.checked);$('labsEnabled').checked=on;$('labsFeatures').hidden=!on;}
-    $('labsEnabled').addEventListener('change',e=>{
-      for(const id of labFeatures){const box=$(id);if(box&&box.checked!==e.target.checked){box.checked=e.target.checked;box.dispatchEvent(new Event('change',{bubbles:true}));}}
-      syncLabs();
-    });
-    for(const id of labFeatures)$(id)?.addEventListener('change',()=>{$('labsEnabled').checked=labFeatures.some(f=>$(f)?.checked);});
-    function settings(){syncLabs();syncPrompts();for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize']){
+    function settings(){syncPrompts();for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize']){
       const el=$(id),val=prefs[id==='defaultPaperSize'?'paperSize':id];if(el.type==='checkbox')el.checked=val;else el.value=val;
     }theme();}
     for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize'])$(id).onchange=e=>{
@@ -366,6 +358,8 @@
       if(isHome()&&e.key==='/'&&!e.target.closest('input,textarea')){e.preventDefault();e.stopImmediatePropagation();$('librarySearch').focus();}
       else if(!isHome()&&e.key==='Escape'&&!e.target.closest('input,textarea')&&!$('pageRail').hidden){toggleRail(false);}
     },true);
+    // On phones Read, Find an action and Settings live in the notebook menu, so the title has room.
+    $('menuRead').onclick=()=>{api.close();readOnly(true);};$('menuFind').onclick=()=>{api.close();$('findAction').click();};$('menuSettings').onclick=()=>{api.close();api.settings();};
     $('quickInk').onclick=e=>api.panel(e.currentTarget,$('quickInkPanel'));$('fastWords').onclick=()=>{api.close();api.quick('text');};$('fastMath').onclick=()=>{api.close();api.quick('math');};
     bar.render();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();
     return {home,enter,refresh,rail,markPage,theme,settings,placeNotice,noteChanged,toolChanged,penPreview:brush.preview,

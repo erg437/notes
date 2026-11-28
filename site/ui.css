@@ -247,8 +247,11 @@
   @media (hover: hover) { .reading-pill button:hover { background: var(--primary-hover); } }
 
   /* ---- desk and paper ---- */
-  .canvas-scroller { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
-  .page-sheet { box-shadow: var(--paper-lift); }
+  /* Paged layouts sit on the desk with the page lifted. The infinite canvas is all paper: its colour and grid
+     come from app.css on the scroller, so these rules must not reach it (5.5 to 5.8 painted it as desk). */
+  .canvas-scroller:not([data-layout="canvas"]) { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
+  .canvas-scroller:not([data-layout="canvas"]) .page-sheet { box-shadow: var(--paper-lift); }
+  .canvas-scroller[data-layout="canvas"] .page-sheet { box-shadow: none; border-radius: 0; }
 
   /* ---- pages panel ---- */
   .page-rail {
@@ -364,6 +367,34 @@
     .continue-items { grid-template-columns: minmax(0, 1fr); }
     .continue-items .shelf-tile:nth-child(2) { display: none; }
   }
+
+  /* ---- phones: the notebook header keeps the title readable ----
+     The wordmark shrinks and loses its divider, the cover and the previous/next arrows step aside
+     (swipe, the Pages panel and the page menu still move between pages), so the title has room. */
+  @media (max-width: 560px) {
+    .notebook-mast { gap: var(--sp-2); padding-inline: var(--sp-3); }
+    .notebook-mast .notebook-identity { gap: var(--sp-2); }
+    .notebook-mast .library-return { margin-right: 0; font-size: 1.3rem; }
+    .notebook-mast .library-return::after { display: none; }
+    .notebook-mast #mastCover, .notebook-mast .book-navigation :is(#previousLeaf, #nextLeaf, .nav-divider) { display: none; }
+    .notebook-mast #displayTitle { font-size: 1.1rem; padding-inline: var(--sp-1); }
+    .notebook-mast .notebook-utilities { flex: none; gap: var(--sp-1); }
+    .notebook-mast #returnGallery { flex: none; width: auto; min-width: 0; padding: 0 .12em .1em 0; }
+    .notebook-mast #returnGallery span { display: inline; }
+    .notebook-mast .book-navigation #showPages { position: static; }
+    .notebook-mast :is(#readingMode, #findAction, #topSettings), .notebook-mast #noteLocation, .notebook-mast .save-dot { display: none; }
+    .notebook-mast .notebook-breadcrumb { padding-left: var(--sp-1); }
+
+    /* Pen options: the stroke preview already shows the width, so the number steps aside for the style name. */
+    #inkMenu #sizeValue { display: none; }
+    #activeToolDock #inkMenu .menu-fields select#penStyle { width: auto; max-width: none; }
+
+    /* The blank-page prompt: three labelled buttons and the close button on one line. */
+    .workspace .page-intro { flex-wrap: nowrap; gap: 6px; }
+    .workspace .page-intro button { padding: 0 var(--sp-3); font-size: var(--fs-xs); }
+    .workspace .page-intro button:not(#dismissPageIntro) .icon { display: none; }
+    .workspace .page-intro #dismissPageIntro { width: var(--ctl-sm); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -389,3 +420,23 @@ body.gallery-open #noteMenu #openGuide { display: none; }
 /* Library search shows focus like the Settings and Find an action searches: border and a 1px ring. */
 .gallery-search:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
 .gallery-search input:focus-visible { outline: 0; }
+
+/* Menu items that only appear on phones, where the header has no room for them. */
+.phone-only { display: none !important; }
+@media screen and (max-width: 560px) { .phone-only:not([hidden]) { display: flex !important; } }
+
+/* The guide's sections are tabs: text with an accent underline, on a hairline. */
+#guideDialog .guide-index { display: flex; gap: var(--sp-5); margin: 0 0 var(--sp-3); padding: 0 var(--sp-1); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
+#guideDialog .guide-index [role="tab"] {
+  flex: none; min-height: var(--ctl-md); padding: 0 var(--sp-1); border: 0; border-radius: 0; background: transparent; color: var(--muted);
+  font: 400 var(--fs-sm)/1 var(--note-ui); box-shadow: inset 0 -2px transparent; transition: color var(--dur-1) ease, box-shadow var(--dur-1) ease;
+}
+#guideDialog .guide-index [role="tab"][aria-selected="true"] { color: var(--ink); background: transparent; box-shadow: inset 0 -2px var(--iris); }
+@media (hover: hover) { #guideDialog .guide-index [role="tab"]:hover { color: var(--ink); background: transparent; } }
+#guideDialog .guide-index [role="tab"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--r-sm); }
+
+/* Labs: while Labs is off its features keep their choices but are inactive and greyed. */
+#labsFeatures.is-off { opacity: .55; }
+
+/* Sliders take pen and finger drags themselves (pen-touch.js); the browser must not start a scroll. */
+input[type="range"] { touch-action: none; }

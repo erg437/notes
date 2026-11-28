@@ -4,3 +4,5 @@
 !baseline-*.json
 !batch*.json
 batch*-c*.json
+!v*.json
+v*-c*.json

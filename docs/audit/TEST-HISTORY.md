@@ -7,3 +7,5 @@ Each full run of `tests/browser/all.sh` (four configurations). Counts are per ch
 - 2026-11-28 13:05 `batch2` (5.7.1): pass 271, not-found 6, fail 6, skipped 4. A first run caught three maths and handwriting failures from the module split; fixed and re-run.
 - 2026-11-28 12:12 `batch3`: pass 275, fail 6, skipped 4, not-found 2
 - 2026-11-28 14:10 `batch3` (5.8): pass 275, fail 6, skipped 4, not-found 2
+- 2026-11-28 16:12 `v59`: pass 455, fail 7, not-found 2
+- 2026-11-28 16:30 `v59` (5.9, six configurations including the Yoga 7 with touch): pass 455, fail 7, not-found 2. M5 and M6 re-run after their check was changed to read the LaTeX behind MathJax's rendering (MathJax now loads).

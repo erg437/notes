@@ -2,6 +2,25 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.9 (28 Nov 2026): pen and touch, from testing on a Lenovo Yoga 7 2-in-1
+### Fixed
+- Fingers drew instead of scrolling. A new Fingers setting (Settings → Pen) defaults to *Scroll once a pen is used*: after the first pen contact, fingers scroll and zoom and only the pen writes, so a resting palm cannot draw either (decision 0010).
+- Sliders stopped after the first touch of a pen or finger (for example the graph's a, b and c). Every slider now follows a pen and a finger (`site/pen-touch.js`).
+- Opening Maths actions, an equation or a graph with a pen or finger brought up the on-screen keyboard. Focus now goes to the dialog until you tap a field.
+- Hold to snap a shape failed when the pen drifted on glass. Small drift (8px for a pen) now counts as holding still.
+- Print or save PDF left out PDF pages that had not been scrolled into view. All PDF pages are loaded before printing, from the menu and from Ctrl+P, and print at up to 2× resolution.
+- The infinite canvas showed the desk colour, a page edge and no grid (a shared rule from 5.5 overrode its paper). It is paper with a grid everywhere again.
+- The Labs switch took three clicks to turn off and cleared your choices. It now pauses the chosen features in one click and remembers them.
+- Handwritten "sinx", "sin²x", "x sin x", "sec x", "arcsin x" and similar now convert to functions (`\sin x`), not letters.
+### Improved
+- New PDF imports are stored at the screen's sharpness (1.5× to 2×), so they stay crisp when zoomed. Pages imported before stay as they were; import the PDF again to sharpen them.
+- The laser draws a smooth curve from every pen sample, has a Width slider like the pen, and no longer glows.
+- MathJax and pdf.js are bundled in `site/vendor/`, so equations and PDFs work offline and without a CDN. (Text recognition for scanned PDFs, a Labs feature, still downloads on first use.)
+- Phones: the notebook header keeps the title readable (Read, Find an action and Settings move into the notebook menu), the blank-page prompt fits on one line, and the pen style is no longer cut off.
+- Customise toolbar uses the full width, so tools wrap into rows instead of a tall column on narrow screens.
+- The guide's sections are tabs (underline, arrow keys).
+- Tests: the suite runs six configurations, adding the Yoga 7 in landscape and portrait with touch, and nine checks driven by real pen and touch input.
+
 ## 5.8 (28 Nov 2026): overhaul batch 3, UX and copy
 ### Added
 - Reorder pages in the Pages panel: drag a thumbnail (or its grip on touch screens), or press Alt+↑ or Alt+↓. Everything on the page moves with it; Undo puts it back (decision 0009).

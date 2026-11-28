@@ -104,7 +104,7 @@
     drawerOpen: false,
     pageIndex: 0,
     pageNumbers: true,
-    penOnly: false,
+    penOnly: false, fingerMode: 'auto', penSeen: false,
     smoothing: true,
     stabilization: 'light',
     holdShape: true,
@@ -115,7 +115,7 @@
     showSnapMarker: true,
     font: 'sans',
     textSize: 21,
-    betaTools: false,
+    betaTools: false, labs: false, labChoice: { betaTools: false, autoRecognition: false, pdfTextSelect: false },
     defaultLayout: 'vertical',
     rememberPage: true,
     camera: { x: 0, y: 0, zoom: 1 }
@@ -145,7 +145,7 @@
   var sidebarVeil = document.getElementById('sidebarVeil');
   var drawerLayout = window.matchMedia('(max-width: 860px), (orientation: portrait) and (max-width: 1160px)');
   if (window.pdfjsLib) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.js', document.baseURI).href;
   }
 
   function makeId() {
@@ -195,13 +195,15 @@
       app.lineAxisLock = prefs.lineAxisLock !== false;
       app.exactValues = prefs.exactValues !== false;
       if (['math', 'text'].includes(prefs.recognitionPreference)) app.recognitionPreference = prefs.recognitionPreference;
-      app.autoRecognition = prefs.autoRecognition === true;
-      app.pdfTextSelect = prefs.pdfTextSelect === true;
+      app.labChoice.autoRecognition = prefs.autoRecognition === true;
+      app.labChoice.pdfTextSelect = prefs.pdfTextSelect === true;
       app.insertPlacement = prefs.insertPlacement === 'auto' ? 'auto' : 'manual';
       if (['ballpoint', 'fine', 'pencil', 'dotted', 'dashed', 'marker', 'calligraphy'].indexOf(prefs.penStyle) !== -1) app.penStyle = prefs.penStyle;
       app.sidebarCollapsed = prefs.sidebarCollapsed === true;
       app.pageNumbers = prefs.pageNumbers !== false;
-      app.penOnly = prefs.penOnly === true;
+      // Fingers: 'auto' scrolls once a pen has been used on this device, 'scroll' always, 'draw' never.
+      app.fingerMode = ['auto', 'scroll', 'draw'].includes(prefs.fingerMode) ? prefs.fingerMode : prefs.penOnly === true ? 'scroll' : 'auto';
+      app.penSeen = prefs.penSeen === true;
       app.smoothing = prefs.smoothing !== false;
       if (['light', 'medium', 'strong'].includes(prefs.stabilization) || prefs.inkVersion >= 2 && prefs.stabilization === 'off') {
         app.stabilization = prefs.stabilization;
@@ -215,7 +217,9 @@
       app.gridSnap = typeof prefs.gridSnap === 'boolean' ? prefs.gridSnap : app.geometry;
       app.gridDivisions = window.MathpadPaperGrid.divisions(prefs.gridDivisions);
       app.showSnapMarker = prefs.showSnapMarker !== false;
-      app.betaTools = typeof prefs.betaTools === 'boolean' ? prefs.betaTools : prefs.extraStudy === true || prefs.algebraTool === true;
+      app.labChoice.betaTools = typeof prefs.betaTools === 'boolean' ? prefs.betaTools : prefs.extraStudy === true || prefs.algebraTool === true;
+      // Labs switch: off keeps the choices but makes them inactive. Before 5.9 there was no switch, so it starts on if any feature was on.
+      app.labs = typeof prefs.labs === 'boolean' ? prefs.labs : Object.values(app.labChoice).some(Boolean);
       app.defaultLayout = normalizePageLayout(prefs.defaultLayout);
       app.rememberPage = prefs.rememberPage !== false;
       app.straightHighlight = prefs.straightHighlight !== false;
@@ -253,8 +257,8 @@
         lineAxisLock: app.lineAxisLock,
         exactValues: app.exactValues,
         recognitionPreference: app.recognitionPreference,
-        autoRecognition: app.autoRecognition,
-        pdfTextSelect: app.pdfTextSelect,
+        autoRecognition: app.labChoice.autoRecognition,
+        pdfTextSelect: app.labChoice.pdfTextSelect,
         insertPlacement: app.insertPlacement,
         strokeEraserWidth: app.strokeEraserWidth,
         precisionEraserWidth: app.precisionEraserWidth,
@@ -263,7 +267,7 @@
         sidebarCollapsed: app.sidebarCollapsed,
         currentId: app.currentId,
         pageNumbers: app.pageNumbers,
-        penOnly: app.penOnly,
+        penOnly: app.fingerMode === 'scroll', fingerMode: app.fingerMode, penSeen: app.penSeen,
         smoothing: app.smoothing,
         stabilization: app.stabilization,
         holdShape: app.holdShape,
@@ -278,7 +282,7 @@
         highlightWidth: app.highlightWidth,
         highlightOpacity: app.highlightOpacity,
         straightHighlight: app.straightHighlight,
-        betaTools: app.betaTools,
+        betaTools: app.labChoice.betaTools, labs: app.labs,
         defaultLayout: app.defaultLayout,
         rememberPage: app.rememberPage,
         font: app.font,
@@ -861,7 +865,9 @@
       if (!wanted.has(item.dataset.tile)) item.remove();
     });
     var scale = 1 / pageScale(), infinite = displayMode() === 'canvas';
-    var density = app.printing ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    // Printing draws every page at once, so the resolution steps down for long notebooks to stay within memory.
+    var pages = currentNote().pageHeight / PAGE_HEIGHT;
+    var density = app.printing ? (pages <= 12 ? 2 : pages <= 30 ? 1.5 : 1) : Math.min(2, window.devicePixelRatio || 1);
     return indices.map(function (index) {
       var tile = layer.querySelector('[data-tile="' + index + '"]');
       if (!tile) {
@@ -2479,7 +2485,9 @@
     if (changed && app.activeStroke.mode === 'erase') previewPrecisionErase(app.activeStroke, previousCount);
     if (app.holdAnchor) {
       var raw = pointOnBookPage(getPoint(event, null, true), app.activeStroke.points[0]);
-      var tolerance = (app.heldHighlight ? 4.5 : 3.4) * paperInputScale(event);
+      // A pen resting on glass drifts a few pixels; a mouse does not. Movement inside this radius counts as holding still.
+      var still = event.pointerType === 'pen' ? 8 : event.pointerType === 'touch' ? 10 : app.heldHighlight ? 4.5 : 3.4;
+      var tolerance = still * paperInputScale(event);
       if (raw && Math.hypot(raw.x - app.holdAnchor.x, raw.y - app.holdAnchor.y) > tolerance) {
         app.heldHighlight = null;
         armShapeHold(raw, paperInputScale(event));
@@ -5892,13 +5900,17 @@
         var pdfPage = await pdf.getPage(pageIndex + 1);
         var original = pdfPage.getViewport({ scale: 1 });
         var pdfWidth = NotesPaperGeometry.logicalWidth(note);
-        var viewport = pdfPage.getViewport({ scale: Math.min(pdfWidth / original.width, PAGE_HEIGHT / original.height) });
+        var fit = Math.min(pdfWidth / original.width, PAGE_HEIGHT / original.height);
+        var viewport = pdfPage.getViewport({ scale: fit });
+        // Rendered at the screen's sharpness (at least 1.5×, up to 2×) so the page stays crisp when zoomed.
+        // Word positions stay in page units; only the stored image has more pixels.
+        var density = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
         var raster = document.createElement('canvas');
-        raster.width = pdfWidth;
-        raster.height = PAGE_HEIGHT;
+        raster.width = Math.round(pdfWidth * density);
+        raster.height = Math.round(PAGE_HEIGHT * density);
         var rasterContext = raster.getContext('2d', { alpha: false });
         rasterContext.fillStyle = '#fff';
-        rasterContext.fillRect(0, 0, pdfWidth, PAGE_HEIGHT);
+        rasterContext.fillRect(0, 0, raster.width, raster.height);
         var left = (pdfWidth - viewport.width) / 2;
         var top = (PAGE_HEIGHT - viewport.height) / 2;
         var words, extracted = '';
@@ -5910,8 +5922,8 @@
         var searchable = extracted.slice(0, Math.max(0, Math.min(4000, 300000 - storedText)));
         pageText.push(searchable);
         storedText += searchable.length;
-        await pdfPage.render({ canvasContext: rasterContext, viewport: viewport,
-          transform: [1, 0, 0, 1, left, top] }).promise;
+        await pdfPage.render({ canvasContext: rasterContext, viewport: pdfPage.getViewport({ scale: fit * density }),
+          transform: [1, 0, 0, 1, left * density, top * density] }).promise;
         var key = note.id + ':' + makeId();
         await savePdfPage(key, { dataUrl: raster.toDataURL('image/jpeg', .88), words: words });
         keys.push(key);
@@ -8590,10 +8602,22 @@
     pageSheet.dataset.pageNumbers = String(app.pageNumbers);
     document.querySelectorAll('[data-geometry]').forEach(function (button) { button.hidden = !app.geometry; });
     canvas.style.touchAction = 'none';
+    applyFingerMode();
+    applyLabs();
+    document.getElementById('fingerMode').value = app.fingerMode;
+    document.getElementById('labsEnabled').checked = app.labs;
+    document.getElementById('labsFeatures').classList.toggle('is-off', !app.labs);
+    labFields.forEach(function ([id, key]) { var box = document.getElementById(id); box.checked = app.labChoice[key]; box.disabled = !app.labs; });
     document.getElementById('extraStudyTools').hidden = !app.betaTools;
     document.getElementById('algebraTool').hidden = !app.betaTools;
     if (!app.betaTools && reviewCount !== null) { reviewCount = null; renderReviewMasks(); }
   }
+
+  // Fingers scroll and zoom instead of writing when the setting says so, or (automatically) once a pen has been used.
+  function applyFingerMode() { app.penOnly = app.fingerMode === 'scroll' || app.fingerMode === 'auto' && app.penSeen; }
+  // A Labs feature is active only while Labs is on; switching Labs off keeps the choices for next time.
+  var labFields = [['showBetaTools', 'betaTools'], ['autoRecognition', 'autoRecognition'], ['pdfTextSelect', 'pdfTextSelect']];
+  function applyLabs() { labFields.forEach(function ([, key]) { app[key] = app.labs && app.labChoice[key]; }); }
 
   var settingsSearch = document.getElementById('searchSettings');
   var settingsTab = 'all';
@@ -8659,14 +8683,31 @@
     document.querySelector('[data-settings][aria-pressed="true"]').focus({ preventScroll: true });
   }
 
-  var settingsFields = [['visiblePageNumbers', 'pageNumbers'], ['penOnlyWriting', 'penOnly'],
+  var settingsFields = [['visiblePageNumbers', 'pageNumbers'],
     ['smoothInk', 'smoothing'], ['holdShape', 'holdShape'], ['geometryTools', 'geometry'], ['rememberPage', 'rememberPage'],
     ['dockAutoOpen', 'dockAutoOpen'], ['dockLabels', 'dockLabels'], ['interfaceMotion', 'interfaceMotion'],
     ['pageIntroEnabled', 'pageIntro'], ['finderKeyEnabled', 'finderKey'],
     ['gridSnap', 'gridSnap'], ['showSnapMarker', 'showSnapMarker'],
-    ['straightHighlight', 'straightHighlight'], ['showBetaTools', 'betaTools'], ['rightAngleSnap', 'rightAngleSnap'], ['lineAxisLock', 'lineAxisLock'],
-    ['dockOpposite', 'dockOpposite'], ['autoRecognition', 'autoRecognition'], ['pdfTextSelect', 'pdfTextSelect'],
+    ['straightHighlight', 'straightHighlight'], ['rightAngleSnap', 'rightAngleSnap'], ['lineAxisLock', 'lineAxisLock'],
+    ['dockOpposite', 'dockOpposite'],
     ['highlightOverlap', 'highlightOverlap'], ['defaultAutoLock', 'defaultAutoLock'], ['exactValues', 'exactValues']];
+  document.getElementById('fingerMode').addEventListener('change', function (event) {
+    app.fingerMode = event.target.value; refreshSettings(); savePreferences();
+  });
+  // The first time a pen touches the app, fingers switch to scrolling (in Automatic mode).
+  window.addEventListener('pointerdown', function (event) {
+    if (event.pointerType !== 'pen' || app.penSeen) return;
+    app.penSeen = true; applyFingerMode(); savePreferences();
+    if (app.fingerMode === 'auto') showToast('Pen found. Fingers now scroll and zoom; only the pen writes.', 'tool');
+  }, true);
+  document.getElementById('labsEnabled').addEventListener('change', function (event) {
+    app.labs = event.target.checked; refreshSettings(); refreshToolDocks(); savePreferences();
+  });
+  labFields.forEach(function ([id, key]) {
+    document.getElementById(id).addEventListener('change', function (event) {
+      app.labChoice[key] = event.target.checked; refreshSettings(); refreshToolDocks(); savePreferences();
+    });
+  });
   settingsFields.forEach(function (field) {
     document.getElementById(field[0]).addEventListener('change', function (event) {
       app[field[1]] = event.target.checked;
@@ -8744,13 +8785,23 @@
     document.getElementById('guideDialog').showModal();
   });
   var guideTabs = Array.from(document.querySelectorAll('[data-guide]'));
-  guideTabs.forEach(function (button) {
-    button.addEventListener('click', function () {
-      guideTabs.forEach(function (tab) {
-        var active = tab === button;
-        tab.setAttribute('aria-pressed', String(active));
-        document.getElementById(tab.dataset.guide).hidden = !active;
-      });
+  // The guide's sections are tabs: one Tab stop, arrow keys, Home and End move between them.
+  function showGuideTab(button, focus) {
+    guideTabs.forEach(function (tab) {
+      var active = tab === button;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.dataset.guide).hidden = !active;
+    });
+    if (focus) button.focus();
+  }
+  guideTabs.forEach(function (button, index) {
+    button.addEventListener('click', function () { showGuideTab(button); });
+    button.addEventListener('keydown', function (event) {
+      var next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: guideTabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      showGuideTab(guideTabs[(next + guideTabs.length) % guideTabs.length], true);
     });
   });
   document.getElementById('toolbarDelete').addEventListener('click', deleteSelection);
@@ -9020,14 +9071,36 @@
     event.target.value = '';
   });
   document.getElementById('backupNotes').addEventListener('click', function () { closePanel(true); backupNotes(); });
-  document.getElementById('printNote').addEventListener('click', function () {
+  document.getElementById('printNote').addEventListener('click', async function () {
     var note = menuNote();
     closePanel(); finishTextEdit();
     if (note !== currentNote()) activateNote(note);
     if (document.body.classList.contains('gallery-open')) studio.enter();
     if (app.drawerOpen) setDrawerOpen(false);
+    // PDF pages load on demand as you scroll; printing needs all of them ready first, or they print blank.
+    if (lastPdfPage(note)) { showToast('Preparing the PDF pages…'); await loadAllPdfPages(note); }
     window.print();
   });
+  // Ctrl+P and ⌘P go through the same preparation as the menu item, so PDF pages are never left out.
+  document.addEventListener('keydown', function (event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'p') return;
+    if (document.body.classList.contains('gallery-open') || !lastPdfPage(currentNote())) return;
+    event.preventDefault();
+    app.noteMenuId = currentNote().id;
+    document.getElementById('printNote').click();
+  });
+  function loadAllPdfPages(note) {
+    var keys = Object.values(note.pdfPages || {});
+    return Promise.all(keys.map(function (key) {
+      var cached = app.pdfCache[key];
+      if (cached && cached.complete && cached.naturalWidth) return null;
+      return loadPdfRaster(key).then(function (dataUrl) {
+        if (!dataUrl) return null;
+        var image = new Image(); image.src = dataUrl;
+        return image.decode().then(function () { app.pdfCache[key] = image; }, function () {});
+      }).catch(function () {});
+    }));
+  }
 
   var titleAtStart='';
   function beginTitleEdit() {

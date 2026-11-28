@@ -7,7 +7,10 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (
 const base = args.base || 'http://localhost:8110/notes/';
 const label = args.label || 'run';
 const only = args.only ? String(args.only).split(',') : null;
-const ALL = [{ w: 1440, pal: 'paper' }, { w: 1440, pal: 'midnight' }, { w: 820, pal: 'paper' }, { w: 820, pal: 'midnight' }];
+// 1440 and 820 in a light and a dark palette, plus the Lenovo Yoga 7 2-in-1 (14", 1920×1200 at 150%) as a touch
+// screen in landscape (1280×800) and portrait (800×1280).
+const ALL = [{ w: 1440, pal: 'paper' }, { w: 1440, pal: 'midnight' }, { w: 820, pal: 'paper' }, { w: 820, pal: 'midnight' },
+  { w: 1280, h: 800, pal: 'paper', touch: true }, { w: 800, h: 1280, pal: 'midnight', touch: true }];
 // --config 2 runs one configuration (so four processes can run in parallel); 'once' checks run in config 0 only.
 const matrix = args.quick ? [ALL[0]] : args.config !== undefined ? [ALL[+args.config]] : ALL;
 const onceHere = args.config === undefined || +args.config === 0;
@@ -19,12 +22,12 @@ const results = [];
 for (const c of checks) {
   if (only && !only.includes(c.id)) continue;
   for (const m of (c.matrix === 'once' ? (onceHere ? matrix.slice(0, 1) : []) : matrix)) {
-    const ctx = await browser.newContext({ viewport: { width: m.w, height: m.w >= 1000 ? 900 : 1180 }, ...(c.context || {}) });
+    const ctx = await browser.newContext({ viewport: { width: m.w, height: m.h || (m.w >= 1000 ? 900 : 1180) }, hasTouch: !!m.touch, deviceScaleFactor: m.touch ? 1.5 : 1, ...(c.context || {}) });
     await ctx.addInitScript(p => { try { if (!localStorage.getItem('_notes-studio-v5')) localStorage.setItem('_notes-studio-v5', JSON.stringify({ palette: p, paletteEdition: 2 })); } catch {} }, m.pal);
     const page = await ctx.newPage(); page.setDefaultTimeout(6000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     let r;
-    try { r = await Promise.race([c.run(page, { base, w: m.w, pal: m.pal, ctx }), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 45s')), 45000))]); }
+    try { r = await Promise.race([c.run(page, { base, w: m.w, h: m.h, touch: !!m.touch, pal: m.pal, ctx }), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 45s')), 45000))]); }
     catch (e) { r = { status: 'fail', note: 'error: ' + String(e.message).split('\n')[0].slice(0, 160) }; }
     if (errors.length && r.status === 'pass') r = { status: 'fail', note: (r.note ? r.note + '; ' : '') + 'page error: ' + errors[0].slice(0, 120) };
     results.push({ id: c.id, area: c.area, name: c.name, kind: c.kind || 'T', w: m.w, pal: m.pal, ...r });

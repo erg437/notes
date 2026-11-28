@@ -73,6 +73,30 @@ Checklist items from the test log that fail are listed here too, under their are
 | B16 | visual | At 375px the notebook title is cut to one letter beside the page controls | open (batch 4) |
 | B17 | visual | The pen's ink-colour dot on the toolbar is hidden by an old rule; the colour only shows in the pen options | open (batch 4: decide whether the dot returns) |
 
+## Findings from testing on the Lenovo Yoga 7 2-in-1 (owner, 28 Nov)
+| # | Tag | Finding | Status |
+|---|---|---|---|
+| Y1 | bug | Finger scrolling does not work (fingers drew) | fixed (5.9): Fingers setting, automatic after the first pen use |
+| Y2 | bug | Some sliders do not drag with pen or touch | fixed (5.9): pen-touch.js drives every slider |
+| Y3 | bug | Maths actions opens the on-screen keyboard | fixed (5.9): dialogs opened by pen or touch focus the dialog |
+| Y4 | bug | Hold to snap shape fails because the pen slips on glass | fixed (5.9): 8px pen tolerance |
+| Y5 | ux | Palm rejection could do better | improved (5.9): with Fingers on automatic, touches never write after a pen is used; existing palm delay and size rules unchanged |
+| Y6 | bug | Laser does not look smooth; give it the pen's properties | fixed (5.9): smoothed curve, width slider, no glow |
+| Y7 | bug | Labs switch needs three clicks; off should keep the choices | fixed (5.9) |
+| Y8 | bug | Exporting leaves out the PDF that was on the page | fixed (5.9): all PDF pages load before printing |
+| Y9 | bug | Zooming into a PDF loses quality | improved (5.9): new imports stored at 1.5–2×. Older imports stay 1× (the original PDF is not stored; changing that is storage work) |
+| Y10 | bug | Infinite canvas is bugged | fixed (5.9): paper and grid were overridden by a 5.5 rule |
+| Y11 | bug | sinx is not recognised as sin of x | fixed (5.9) |
+| Y12 | ux | Graph scaling is weird | open (5.10) |
+| Y13 | ux | Version log entries should make sense; one change is x.x.n | open (log review) |
+| Y14 | ux | Snap to grid should also snap resizing (sides and corners), and needs a better place than Settings and the Shapes options | open (5.10) |
+| Y15 | visual | Tool carets (small dropdown arrows) are not needed | open (5.10) |
+| Y16 | visual | Toolbar: icons only, with an option for text under each | open (5.10) |
+| Y17 | visual | The | dividers in the toolbar do not belong | open (5.10) |
+| Y18 | ux | Vertical layout on a landscape laptop is cluttered and shows little of the page | open (5.10) |
+| Y19 | ux | Maths features could use a UI update | open (5.10) |
+| Y20 | visual | Toolbar icons do not match the Library's finer type; find better icons | open (5.10) |
+
 ## Copy pass (batch 3, design:ux-copy)
 Confirmations now name the action on the button and say what happens and how to undo it; messages use notebook, not note; errors say what to do next. Left as they are: the backup and storage messages ("Notes, pages and images backed up.", "This browser is running low on storage…"), because storage and backup are out of scope.
 
@@ -81,9 +105,9 @@ Confirmations now name the action on the button and say what happens and how to 
 |---|---|---|---|
 | E4 | improve | [B] Drag thumbnails to reorder pages: not built | fixed (batch 3), decision 0009 |
 | M10 | improve | [B] Equations insert at preview size, with corner resize and a real-size ghost: the ghost is a word and there is no corner handle | open (batch 5, with B11) |
-| M11 | – | PDF text selection: pdf.js comes from a CDN the test machine cannot reach, so it is skipped, not failed | open (batch 6 bundles pdf.js) |
+| M11 | – | PDF text selection: pdf.js could not load from the CDN in the test machine | fixed (5.9): pdf.js is bundled; M14 imports and prints a real PDF |
 | R4 | bold | [B] Web app manifest and service worker: none | open (batch 6) |
-| R5 | bold | [B] MathJax and PDF.js bundled for offline use: both load from cdn.jsdelivr.net | open (batch 6) |
+| R5 | bold | [B] MathJax and PDF.js bundled for offline use | fixed (5.9): both in site/vendor. Tesseract (Labs OCR for scanned PDFs) still downloads on first use |
 | R6 | improve | [B] Maths engine loaded on first use: math.js loads at startup (the handwriting model already loads on first use) | open (batch 5) |
 | R8 | code | [B] Module split for Library, editor and toolbar | fixed (batch 2), decision 0008 |
 | R9 | bold | [B] "What's new" launch page: only the version log in the guide | open (batch 6) |

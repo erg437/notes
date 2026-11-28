@@ -16,10 +16,18 @@ export default [
     const wrap = await page.evaluate(() => [...document.querySelectorAll('.gallery-create button, .gallery-header button')].filter(b => b.getBoundingClientRect().height > 48).map(b => b.textContent.trim().slice(0, 16)));
     const bars = await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => { const c = getComputedStyle(e); return (c.overflowX === 'auto' || c.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 1 && e.offsetHeight - e.clientHeight > 2; }).map(e => e.className.toString().slice(0, 20)));
     await openFirst(page); const tb = await page.evaluate(() => { const r = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
-    const actions = await page.evaluate(() => ['#findAction', '#topSettings', '#currentNoteOptions', '#returnGallery'].filter(s => { const e = document.querySelector(s); const r = e?.getBoundingClientRect(); return !r || !r.width || r.right > innerWidth; }));
+    // An action counts as reachable when its header button is on screen, or (on phones) its item is in the notebook menu.
+    const offHeader = await page.evaluate(() => ['#readingMode', '#findAction', '#topSettings', '#currentNoteOptions', '#returnGallery'].filter(s => { const e = document.querySelector(s); const r = e?.getBoundingClientRect(); return !r || !r.width || r.right > innerWidth; }));
+    let actions = offHeader;
+    if (offHeader.length && !offHeader.includes('#currentNoteOptions')) {
+      await page.locator('#currentNoteOptions').click(); await page.waitForTimeout(200);
+      const inMenu = await page.evaluate(() => ({ '#readingMode': '#menuRead', '#findAction': '#menuFind', '#topSettings': '#menuSettings' }));
+      const shown = await page.evaluate(ids => ids.filter(id => { const e = document.querySelector(id); return e && e.getBoundingClientRect().width > 0; }), Object.values(inMenu));
+      actions = offHeader.filter(s => !shown.includes(inMenu[s])); await page.keyboard.press('Escape');
+    }
     out[w] = { wrap, bars, toolbarInView: tb, hiddenActions: actions }; }
   const ok = Object.values(out).every(v => !v.wrap.length && !v.bars.length && v.toolbarInView && !v.hiddenActions.length);
-  return ok ? pass('820, 500 and 375: toolbar in view, header actions visible, no wrapping buttons or desktop scrollbars') : fail(JSON.stringify(out).slice(0, 400));
+  return ok ? pass('820, 500 and 375: toolbar in view, every header action on screen or in the notebook menu, no wrapping buttons or desktop scrollbars') : fail(JSON.stringify(out).slice(0, 400));
 }},
 { id: 'R3', area: A, name: '44px touch targets', matrix: 'once', context: { hasTouch: true, isMobile: true }, run: async (page, { base }) => {
   await page.setViewportSize({ width: 820, height: 1180 }); await openApp(page, base); await openFirst(page);

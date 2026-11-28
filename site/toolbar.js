@@ -267,7 +267,12 @@
       const foot = elem('div', 'nt-tray-foot');
       const beta = elem('label', 'nt-beta');
       const box = elem('input'); box.type = 'checkbox'; box.checked = app.betaTools;
-      box.addEventListener('change', () => { if (box.checked !== app.betaTools) $('showBetaTools').click(); });
+      // Showing experimental tools turns Labs on if needed, then the experimental tools choice.
+      box.addEventListener('change', () => {
+        const fire = (el, on) => { if (el.checked !== on) { el.checked = on; el.dispatchEvent(new Event('change')); } };
+        if (box.checked) fire($('labsEnabled'), true);
+        fire($('showBetaTools'), box.checked);
+      });
       beta.append(box, elem('span', '', 'Show experimental tools'));
       const reset = elem('button', 'nt-reset', 'Reset toolbar');
       reset.type = 'button';
@@ -471,7 +476,8 @@
       e.preventDefault(); e.stopPropagation();
       exit();
     }, true);
-    $('showBetaTools').addEventListener('change', () => render());
+    // After the editor has applied the change (its listener may run after this one).
+    for (const id of ['showBetaTools', 'labsEnabled']) $(id).addEventListener('change', () => requestAnimationFrame(render));
     $('arrangeDock').onclick = enter;
 
     return {render, toolChanged, enter, exit};

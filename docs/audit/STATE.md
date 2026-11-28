@@ -16,6 +16,9 @@ Full run `batch2` (on a frozen copy of the commit): 271 pass, 6 fail, 6 not foun
 ## Batch 3 (UX and copy) – done, 5.8
 Full run `batch3`: 275 pass, 6 fail, 2 not found, 4 skipped; all remaining are scheduled (M10, R4, R5, R6, R9, M11 skipped).
 
+## 5.9 (pen and touch, from the owner's Yoga 7 testing) – done
+Full run `v59` in six configurations: 455 pass, 7 fail (M10, R6), 2 not found (R4, R9).
+
 ## Next
-1. Batch 4 (visual polish) in progress: DESIGN.md updated; phone header and prompt (B16), Library button invisible on phones, Pages button overlap, customise at 375 (B15), pen options at 375, page menu bookmarks filter, guide tabs (E-f), ink dot (B17), toolbar handoff spec.
-2. Batches 5–6 per the plan.
+1. 5.10 in progress (toolbar, layout and maths UI for the Yoga 7): done in the working copy: automatic toolbar placement (side in landscape), options beside a side toolbar, compact header on short landscape screens, no carets or dividers, icons only with an optional name under each, Phosphor Light icons, snap to grid while resizing. To do: snap toggle in Select options, graph scaling (Y12), maths UI (Y19), page menu bookmarks filter, ink dot (B17), checks T5 and T12 for the removed carets and dividers.
+2. Version log review (Y13). Then batches 5 and 6 (M10, R6 lazy maths engine, R4 offline, R9 What's new).

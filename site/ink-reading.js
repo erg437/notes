@@ -94,8 +94,11 @@
     return cleanHandwrittenLog(integralSideLimits(text)
       .replace(/[θϑ]|\\vartheta\b/g, '\\theta ')
       .replace(/(?<![\w\\])theta(?![a-z])/gi, '\\theta ')
-      .replace(/(?<![\\A-Za-z])(?:s\s*[i1l]\s*n|c\s*o\s*s|t\s*a\s*n)(?=\s*(?:[({xyabθ0-9]|\\theta))/gi, function (name) {
-        return '\\' + name.toLowerCase().replace(/\s/g, '').replace(/[1l]/, 'i') + ' ';
+      // Function names written as letters ("sinx", "sin^2 x", "x sin x", "secθ") become operators, so they
+      // read as sin of x rather than s·i·n·x. Longest names first; an optional power stays attached.
+      .replace(/(?<!\\)(arcsin|arccos|arctan|sinh|cosh|tanh|cosec|s\s*[i1l]\s*n|c\s*o\s*s|t\s*a\s*n|sec|csc|cot|exp)(\s*\^\s*(?:\{[^}]*\}|-?\d))?(?=\s*(?:[({A-Za-zθ0-9]|\\[a-z]))/gi, function (match, name, power) {
+        name = name.toLowerCase().replace(/\s/g, '').replace(/[1l]/, 'i').replace('cosec', 'csc');
+        return '\\' + name + (power ? power.replace(/\s/g, '') : '') + ' ';
       })
       .trim());
   }

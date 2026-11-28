@@ -19,8 +19,11 @@
     position: absolute; pointer-events: auto; justify-content: flex-start;
     overscroll-behavior: contain; scroll-padding: 8px; scrollbar-width: none; touch-action: pan-x;
   }
-  #floatingTools[data-position="bottom"] .toolbar.nt-bar { left: 50%; bottom: var(--dock-edge); transform: translateX(-50%); }
-  #floatingTools[data-position="top"] .toolbar.nt-bar { left: 50%; top: var(--dock-edge); transform: translateX(-50%); }
+  /* Centred with auto margins rather than left: 50% and a translate, so the bar can use the full width
+     (left: 50% would cap it at half the screen and stack the tools in a column while customising). */
+  #floatingTools:is([data-position="bottom"], [data-position="top"]) .toolbar.nt-bar { left: 0; right: 0; width: fit-content; margin-inline: auto; transform: none; }
+  #floatingTools[data-position="bottom"] .toolbar.nt-bar { bottom: var(--dock-edge); }
+  #floatingTools[data-position="top"] .toolbar.nt-bar { top: var(--dock-edge); }
   #floatingTools[data-labels="false"] .toolbar.nt-bar .tool-button.nt-tool > span:not(.ink-dot) { display: none; }
   #floatingTools .toolbar.nt-bar.is-editing {
     box-shadow: 0 0 0 1.5px var(--iris-line), var(--elev-2);

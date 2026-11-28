@@ -41,6 +41,7 @@ site/
   graph-maths.js      graph ranges, fitting, zoom, roots, areas and implicit relations
   math-calculate.js   the maths actions (solve, d/dx, integrate, simplify) and their LaTeX
   ink-reading.js      tidies handwriting recognition results and orders the choices
+  pen-touch.js        sliders that follow a pen or finger; no on-screen keyboard when a dialog opens by touch
   ui.css              design tokens and shared components (see DESIGN.md)
   legacy.css          older stylesheets in a low-priority cascade layer (docs/decisions/0002)
   app.css, studio.css, notebook-editor.css, workspace.css, themes.css   the older stylesheets
@@ -49,7 +50,7 @@ site/
   math-actions.js, graph-inspect.js      maths engine helpers and graph inspection
   handwriting.js, recognition/           on-device handwriting recognition (ONNX model)
   pdf-text.js, study.js, workspace-tools.js   PDF text, study tools, Find an action
-  fonts/, covers/, vendor/               fonts, cover art, bundled libraries
+  fonts/, covers/, vendor/               fonts, cover art, bundled libraries (math.js, MathJax, pdf.js)
 tests/browser/        Playwright suite for the feature checklist
 docs/                 audit, decision records and plans
 DESIGN.md             the design system
@@ -57,11 +58,11 @@ CHANGELOG.md          what changed and why
 ```
 
 ## Tests
-The suite in `tests/browser/` opens the real app in Chromium and checks each feature on the checklist at 1440px and 820px, in a light and a dark palette.
+The suite in `tests/browser/` opens the real app in Chromium and checks each feature on the checklist at 1440px and 820px in a light and a dark palette, and on the main device, a Lenovo Yoga 7 2-in-1, as a touch screen in landscape (1280×800) and portrait (800×1280). Pen and touch checks use real pen and touch input through the DevTools protocol.
 
 ```bash
 python3 -m http.server 8110 -d . &          # serve the repository root; the app is at /site/
-tests/browser/all.sh http://localhost:8110/site/ my-run
+tests/browser/all.sh http://localhost:8110/site/ my-run   # six configurations in parallel
 ```
 
 Results go to `tests/browser/results/`; `docs/audit/TEST-LOG.md` records each run (`node tests/browser/log.mjs <baseline> <latest>`).
