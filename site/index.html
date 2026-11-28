@@ -37,8 +37,8 @@
   <script defer src="./toolbar.js?v=34"></script>
   <script defer src="./studio.js?v=39"></script>
   <script defer src="./ink-studio.js?v=36"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=44">
-  <link rel="stylesheet" href="./ui.css?v=45">
+  <link rel="stylesheet" href="./toolbar.css?v=46">
+  <link rel="stylesheet" href="./ui.css?v=47">
   <script defer src="./book-turn.js?v=25"></script>
   <script defer src="./app.js?v=41"></script>
 </head>
@@ -145,7 +145,7 @@
 
     <main class="main-shell">
       <header class="topbar notebook-mast"><button class="icon-button sidebar-toggle" id="mobileMenu" type="button" aria-label="Toggle notebook" aria-controls="sidebar" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
-  <div class="notebook-identity"><button type="button" class="library-return" id="returnGallery" aria-label="Back to Library" title="Back to Library"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg><span>Library</span></button>
+  <div class="notebook-identity"><button type="button" class="library-return" id="returnGallery" aria-label="Back to Library" title="Back to Library"><span>_notes</span></button>
   <span id="mastCover" aria-hidden="true"></span><div class="notebook-name">
   <div class="title-line"><button id="displayTitle" type="button" title="Rename notebook">Untitled notebook</button><input id="noteTitle" class="note-title" maxlength="80" aria-label="Notebook title" hidden><span id="noteAccent" hidden></span></div>
   <div class="notebook-breadcrumb"><span id="noteLocation"></span><span class="save-dot" aria-hidden="true"></span><span id="saveStatus" aria-live="polite">Saved locally</span></div>
@@ -642,12 +642,22 @@
       <section class="guide-section" id="guideVersions" hidden>
         <h3>Version log</h3>
         <details class="version-entry release-featured" open>
+          <summary><strong>5.6</strong><span>The notebook looks like the library</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
+          <p class="release-lead">The notebook now uses the library's own look, so moving between them feels like one app.</p>
+          <ul>
+            <li>The notebook header matches the library header: the italic _notes wordmark takes you back to the library, a thin rule runs underneath, and Read, Find an action, Settings and More use the same bordered buttons.</li>
+            <li>Corners, borders and weights follow the library: 8px corners, thin lines instead of heavy shadows, and regular text weights instead of bold labels.</li>
+            <li>Dialogs sit on a soft blurred backdrop instead of a pale overlay, and no longer glow on dark palettes.</li>
+            <li>In the guide, only the newest version opens; older ones stay collapsed until you open them.</li>
+          </ul>
+        </details>
+        <details class="version-entry release-featured" open>
           <summary><strong>5.5.1</strong><span>No glow around the page</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Removed the soft glow around the page. On dark palettes the page and toolbar shadows were tinted with the light ink colour, so they glowed. Shadows are now always dark, and the desk is a flat colour.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.5</strong><span>One consistent notebook</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <p class="release-lead">The notebook screen now follows the same care as the library: one set of sizes, corners, shadows and motion for everything you touch.</p>
           <ul>
@@ -660,25 +670,25 @@
             <li>Toolbar labels use the app font, and prompts and labels use the same three text sizes throughout.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.4.3</strong><span>Fills reach the outline</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Colour drop no longer leaves a pale gap between the fill and the ink outline. The fill now grows into the soft edge of the stroke and stops at the solid line.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.4.2</strong><span>Colour drop uses the colour you see</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Dragging the colour wheel button onto a closed shape now drops the colour it shows. On dark paper such as Midnight it showed white but dropped the dark automatic ink.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.4.1</strong><span>Tool options open when you pick a tool</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Choosing Pen, Highlighter, Eraser, Select and the other tools with options now opens their options straight away. Turn it off in Settings → Toolbar → Open tool options when switching tools.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.4</strong><span>A calmer toolbar and a library that leads with your notebooks</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <p class="release-lead">A new toolbar, a library that leads with your notebooks, and dialogs that share one look.</p>
           <ul>
@@ -693,14 +703,14 @@
             <li>One name for things: notebook (not note), toolbar and tool options (not Main dock or Subdock), and second notebook (not Double Note).</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.3.6</strong><span>Source files in the repo</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Moved the app from a zipped bundle into plain source files, so each future change can be reviewed line by line.</li>
             <li>No change to how _notes looks or works, and your notebooks are untouched.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.3.5</strong><span>A cleaner default dock</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Set the Main dock to the screenshot order: Select, Pen, Eraser, Scroll, Text, Shapes, Maths, Laser, Undo and Redo.</li>
@@ -708,19 +718,19 @@
             <li>Move existing built-in default layouts to the new arrangement while preserving custom dock choices.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.3.4</strong><span>Return to your notebook</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Notebook links now restore the open notebook after a refresh. Returning to the Library keeps its view on refresh.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.3.2</strong><span>Page layout picker</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Keep the selected layout name on the same line as its icon, with the label truncating cleanly in narrow menus.</li>
           </ul>
         </details>
-        <details class="version-entry release-featured" open>
+        <details class="version-entry release-featured">
           <summary><strong>5.3.1</strong><span>A simpler writing dock</span><time datetime="2026-11-28">28 Nov 2026</time></summary>
           <ul>
             <li>Pen, Eraser, Select and Scroll lead the default Main dock. Shapes, Maths and the other tools are under More.</li>
