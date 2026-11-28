@@ -43,7 +43,7 @@
     transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
   }
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool .icon {
-    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px;
+    position: absolute; left: 50%; top: 50%; width: var(--icon-lg); height: var(--icon-lg);
     translate: -50% -50%; transition: translate .18s ease-out;
   }
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool > span:not(.ink-dot) {
@@ -87,7 +87,7 @@
     font: 650 13px/1 var(--note-ui);
     transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
   }
-  #floatingTools .toolbar.nt-bar .nt-customise .icon { width: 19px; height: 19px; }
+  #floatingTools .toolbar.nt-bar .nt-customise .icon { width: var(--icon-lg); height: var(--icon-lg); }
   #floatingTools .toolbar.nt-bar .nt-customise:active { scale: .94; }
   #floatingTools .toolbar.nt-bar .nt-customise:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   @media (hover: hover) {
@@ -143,7 +143,7 @@
   }
   body > .nt-ghost .nt-remove { display: none; }
   body > .nt-ghost .tool-button { position: relative; display: block; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; }
-  body > .nt-ghost .tool-button .icon { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; }
+  body > .nt-ghost .tool-button .icon { position: absolute; left: 50%; top: 50%; width: var(--icon-lg); height: var(--icon-lg); translate: -50% -50%; }
   body > .nt-ghost .tool-button > span { display: none; }
   body > .nt-ghost.nt-chip { width: auto; height: 40px; }
 
@@ -169,7 +169,7 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
     transition: background-color .15s ease, scale .12s ease-out;
   }
-  .nt-chip .icon { width: 19px; height: 19px; color: var(--iris); }
+  .nt-chip .icon { width: var(--icon-md); height: var(--icon-md); color: var(--iris); }
   .nt-chip:active { scale: .96; }
   .nt-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   @media (hover: hover) { .nt-chip:hover { background: var(--hover); } }

@@ -12,6 +12,8 @@
   --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 14px;
   /* control heights */
   --ctl-sm: 32px; --ctl-md: 40px; --ctl-lg: 44px;
+  /* icons: two sizes, one stroke. 17px beside text, 20px on icon-only buttons. */
+  --icon-md: 17px; --icon-lg: 20px;
   /* type */
   --fs-xs: .75rem; --fs-sm: .875rem; --fs-md: 1rem;
   --font-title: var(--note-display, Georgia, serif);
@@ -41,6 +43,9 @@
 }
 
 @media screen {
+  /* ---- one stroke weight for every icon ---- */
+  svg.icon { stroke-width: 1.65px; }
+
   /* ---- focus: one visible ring everywhere ---- */
   :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
@@ -50,7 +55,7 @@
     border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted);
     transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease-out);
   }
-  :is(.page-rail, .double-note-pane, dialog, .panel) .icon-button .icon { width: 20px; height: 20px; }
+  :is(.page-rail, .double-note-pane, dialog, .panel) .icon-button .icon { width: var(--icon-lg); height: var(--icon-lg); }
   :is(.page-rail, .double-note-pane, dialog, .panel) .icon-button:active:not(:disabled) { scale: .94; }
   @media (hover: hover) { :is(.page-rail, .double-note-pane, dialog, .panel) .icon-button:hover:not(:disabled) { background: var(--hover); color: var(--ink); } }
   :is(.page-rail, .double-note-pane, dialog, .panel) .icon-button[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
@@ -89,7 +94,7 @@
     background: var(--panel); transition: border-color var(--dur-1) ease;
   }
   :is(.settings-search, .finder-search):focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
-  :is(.settings-search, .finder-search) .icon { flex: none; width: 17px; height: 17px; color: var(--quiet); }
+  :is(.settings-search, .finder-search) .icon { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--quiet); }
   dialog :is(.settings-search, .finder-search) input[type="search"] {
     flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
   }
@@ -106,20 +111,20 @@
     border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink); text-align: left;
     font: 500 var(--fs-sm)/1.2 var(--note-ui); transition: background-color var(--dur-1) ease;
   }
-  .panel .menu-action .icon { width: 17px; height: 17px; flex: none; color: var(--muted); }
+  .panel .menu-action .icon { width: var(--icon-md); height: var(--icon-md); flex: none; color: var(--muted); }
   @media (hover: hover) { .panel .menu-action:hover:not(:disabled) { background: var(--hover); } }
   .panel .menu-action:active:not(:disabled) { background: var(--iris-hover); }
 
   /* ---- dialogs: one overlay surface, a soft blurred veil behind ---- */
   dialog:not(#graphFocus) { border: 0; border-radius: var(--r-xl); background: var(--panel); color: var(--ink); box-shadow: var(--elev-3); font: 400 var(--fs-sm)/1.45 var(--note-ui); }
   dialog::backdrop { background: var(--veil); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-  dialog .dialog-heading { padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line); background: transparent; }
+  dialog .dialog-heading { padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line); background: var(--panel); }
 
   /* ---- settings navigation: the library's list, with its accent bar ---- */
   dialog .settings-index .quiet-button {
     justify-content: flex-start; gap: 11px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); font-weight: 500;
   }
-  dialog .settings-index .quiet-button .icon { width: 17px; height: 17px; }
+  dialog .settings-index .quiet-button .icon { width: var(--icon-md); height: var(--icon-md); }
   @media (hover: hover) { dialog .settings-index .quiet-button:hover:not([aria-pressed="true"]) { background: var(--hover); color: var(--ink); } }
   dialog .settings-index .quiet-button[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); box-shadow: inset 3px 0 var(--iris); }
 
@@ -154,7 +159,7 @@
     display: inline-grid; place-items: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted);
     transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
   }
-  .notebook-mast .book-navigation .icon-button .icon { width: 19px; height: 19px; }
+  .notebook-mast .book-navigation .icon-button .icon { width: var(--icon-lg); height: var(--icon-lg); }
   .notebook-mast .book-navigation .page-position {
     display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink);
     font: 500 var(--fs-sm)/1 var(--note-ui); font-variant-numeric: tabular-nums; transition: background-color var(--dur-1) ease;
@@ -178,7 +183,8 @@
     border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--ink);
     transition: background-color var(--dur-1) ease, scale var(--dur-1) var(--ease-out);
   }
-  .notebook-mast :is(.reading-switch, .action-trigger, .view-trigger, #currentNoteOptions) .icon { width: 18px; height: 18px; flex: none; }
+  .notebook-mast :is(.action-trigger, .view-trigger, #currentNoteOptions) .icon { width: var(--icon-lg); height: var(--icon-lg); flex: none; }
+  .notebook-mast .reading-switch .icon { width: var(--icon-md); height: var(--icon-md); flex: none; }
   .notebook-mast :is(.action-trigger, .view-trigger) > span, .notebook-mast .action-trigger kbd { display: none; }
   @media (hover: hover) { .notebook-mast :is(.reading-switch, .action-trigger, .view-trigger, #currentNoteOptions):hover { background: var(--hover); } }
   .notebook-mast :is(.reading-switch, .action-trigger, .view-trigger, #currentNoteOptions):active { scale: .96; }
@@ -191,6 +197,28 @@
     .notebook-mast .reading-switch > span { display: none; }
     .notebook-mast .reading-switch { width: var(--ctl-md); padding: 0; }
   }
+
+  /* ---- version log: one layout, one arrow ---- */
+  :is(.version-entry, .release-topic) > summary { list-style: none; cursor: pointer; }
+  :is(.version-entry, .release-topic) > summary::-webkit-details-marker { display: none; }
+  :is(.version-entry, .release-topic) > summary::before {
+    content: ""; position: static; flex: none; justify-self: center; width: 6px; height: 6px; margin-inline: 2px; border: solid var(--quiet); border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-1px) rotate(-45deg); transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-1) ease;
+  }
+  :is(.version-entry, .release-topic)[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+  .version-entry .release-topic > summary {
+    display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 4px var(--sp-2); border-radius: var(--r-sm);
+    color: var(--ink); font: 450 var(--fs-sm)/1.3 var(--note-ui);
+  }
+  @media (hover: hover) { .version-entry .release-topic > summary:hover { background: var(--hover); } }
+  .version-entry .release-topic[open] { background: var(--surface-muted); border-radius: var(--r-md); }
+  .version-entry .release-topic[open] > summary:hover { background: transparent; }
+  .version-entry .release-topic p { margin: 0; padding: 0 var(--sp-3) var(--sp-3) 30px; max-width: 70ch; color: var(--muted); font: 400 var(--fs-sm)/1.55 var(--note-ui); }
+  .version-entry .release-content { padding: 0 0 var(--sp-2); }
+  .version-entry .release-lead { margin: 2px 0 var(--sp-3); max-width: 65ch; color: var(--muted); font: 400 var(--fs-sm)/1.55 var(--note-ui); text-wrap: pretty; }
+  .version-entry .release-topics { display: grid; gap: 2px; padding-bottom: var(--sp-2); }
+  .version-entry ul { padding-inline-start: 28px; }
+  .version-entry li { color: var(--muted); font: 400 var(--fs-sm)/1.55 var(--note-ui); }
 
   /* ---- desk and paper ---- */
   .canvas-scroller { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
@@ -224,7 +252,7 @@
     position: absolute; top: var(--sp-4); right: var(--sp-4); width: var(--ctl-sm); height: var(--ctl-sm); min-width: var(--ctl-sm);
     border-radius: var(--r-md); background: var(--panel); box-shadow: var(--elev-1);
   }
-  .page-rail .thumb-flag .icon { width: 16px; height: 16px; }
+  .page-rail .thumb-flag .icon { width: var(--icon-md); height: var(--icon-md); }
   .page-rail .thumb-flag[aria-pressed="true"] { color: var(--iris); }
 
   /* ---- the subdock (tool options) matches the toolbar ---- */
@@ -248,7 +276,7 @@
     font: 550 var(--fs-sm)/1 var(--note-ui); box-shadow: none;
     transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
   }
-  .workspace .page-intro button .icon { width: 17px; height: 17px; color: var(--iris); }
+  .workspace .page-intro button .icon { width: var(--icon-md); height: var(--icon-md); color: var(--iris); }
   .workspace .page-intro button:active { scale: .96; }
   .workspace .page-intro button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   @media (hover: hover) {
@@ -257,7 +285,7 @@
   .workspace .page-intro #dismissPageIntro {
     width: var(--ctl-md); min-height: var(--ctl-md); padding: 0; justify-content: center; background: transparent; box-shadow: none; color: var(--quiet);
   }
-  .workspace .page-intro #dismissPageIntro .icon { width: 15px; height: 15px; color: currentColor; }
+  .workspace .page-intro #dismissPageIntro .icon { width: var(--icon-md); height: var(--icon-md); color: currentColor; }
   @media (hover: hover) {
     .workspace .page-intro #dismissPageIntro:hover { background: var(--surface-muted); color: var(--ink); }
   }
@@ -276,4 +304,8 @@
     .continue-items { grid-template-columns: minmax(0, 1fr); }
     .continue-items .shelf-tile:nth-child(2) { display: none; }
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.version-entry, .release-topic) > summary::before { transition: none; }
 }
