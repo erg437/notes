@@ -1,50 +1,50 @@
 :root {
   color-scheme: light;
-  --ink: #211d35;
-  --muted: #676278;
-  --quiet: #817a90;
-  --line: #e2e5ed;
-  --background: #f3f1f8;
-  --panel: #fff;
-  --chrome: #f8f9fc;
-  --surface-muted: #faf8fd;
-  --field: #fdfcff;
-  --hover: #f3eff9;
-  --iris: #5c48cc;
-  --iris-soft: #efecff;
-  --iris-line: #ddd5fc;
-  --iris-hover: #e5dfff;
-  --focus-ring: #8370e6;
-  --select-ring: #765de0;
-  --select-wash: #886bee16;
-  --primary: #5f48ca;
-  --primary-hover: #5039ba;
-  --primary-ink: #fff;
+  --ink: #2c251f;
+  --muted: #574a40;
+  --quiet: #6c6156;
+  --line: #d9cec1;
+  --background: #f7f3ec;
+  --panel: #fffcf6;
+  --chrome: #fbf8f2;
+  --surface-muted: #f2ece2;
+  --field: #fffdf8;
+  --hover: #eee4d8;
+  --iris: #93402c;
+  --iris-soft: #fae6da;
+  --iris-line: #dba88e;
+  --iris-hover: #f2d7c6;
+  --focus-ring: #9a432f;
+  --select-ring: #9a432f;
+  --select-wash: #9a432f16;
+  --primary: #a34832;
+  --primary-hover: #8b3826;
+  --primary-ink: #ffffff;
   --danger: #b22f55;
   --danger-soft: #fff0f3;
   --danger-hover: #ffe8ef;
   --danger-solid: #ad2e51;
   --danger-solid-hover: #972445;
   --highlight-icon: #94611b;
-  --board: #edf0f6;
-  --board-dots: #c0cada49;
-  --scroll-thumb: #c9bfdc;
-  --paper: #fff;
-  --paper-grid: #e0e4ef;
-  --paper-dots: #cdd4e8;
-  --plot-grid: #edf0f5;
-  --plot-axis: #8d98aa;
-  --plot-primary: #624bd3;
-  --plot-derivative: #9b79c5;
-  --plot-second-derivative: #d1844e;
-  --plot-tangent: #12816f;
-  --plot-intercept: #bf671e;
-  --plot-turning: #8659ba;
+  --board: #e5ddcf;
+  --board-dots: #86766136;
+  --scroll-thumb: #9a8c79;
+  --paper: #fffcf4;
+  --paper-grid: #e7ded0;
+  --paper-dots: #cdbfae;
+  --plot-grid: #e8dfd3;
+  --plot-axis: #786b5f;
+  --plot-primary: #983e2b;
+  --plot-derivative: #70408c;
+  --plot-second-derivative: #76540e;
+  --plot-tangent: #1c6b61;
+  --plot-intercept: #8b4c21;
+  --plot-turning: #3d5a80;
   --accent-tint: 0%;
-  --veil: #251a3c4d;
-  --shadow: 0 14px 42px #30234f1c, 0 2px 8px #30234f0b;
-  --dialog-shadow: 0 26px 90px #291a4d38;
-  --paper-shadow: 0 8px 32px #30234f13, 0 0 0 1px #2920390c;
+  --veil: #2c251f4d;
+  --shadow: 0 14px 42px #2c251f1c, 0 2px 8px #2c251f0b;
+  --dialog-shadow: 0 26px 90px #2c251f38;
+  --paper-shadow: 0 8px 32px #2c251f13, 0 0 0 1px #2c251f0c;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   font-size: 16px;
   color: var(--ink);
@@ -52,51 +52,51 @@
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --ink: #f1edf9;
-    --muted: #c0b7d1;
-    --quiet: #a8a0bb;
-    --line: #39344b;
-    --background: #151420;
-    --panel: #242132;
-    --chrome: #1d1b2a;
-    --surface-muted: #2b273b;
-    --field: #201d2e;
-    --hover: #302a42;
-    --iris: #c1afff;
-    --iris-soft: #382f55;
-    --iris-line: #584777;
-    --iris-hover: #463a68;
-    --focus-ring: #ad96ff;
-    --select-ring: #b8a3ff;
-    --select-wash: #b6a0ff24;
-    --primary: #bdabff;
-    --primary-hover: #d0c1ff;
-    --primary-ink: #23193f;
+    --ink: #f4eae0;
+    --muted: #d0bfb0;
+    --quiet: #b9aa99;
+    --line: #59483a;
+    --background: #201c19;
+    --panel: #2d2621;
+    --chrome: #28221e;
+    --surface-muted: #352c25;
+    --field: #28221d;
+    --hover: #41342a;
+    --iris: #f2b297;
+    --iris-soft: #493025;
+    --iris-line: #835641;
+    --iris-hover: #5b3d2e;
+    --focus-ring: #f5bba1;
+    --select-ring: #f5bba1;
+    --select-wash: #f5bba124;
+    --primary: #f1b399;
+    --primary-hover: #f6c5b0;
+    --primary-ink: #332219;
     --danger: #ff9db4;
     --danger-soft: #442435;
     --danger-hover: #582c40;
     --danger-solid: #b84364;
     --danger-solid-hover: #a43555;
     --highlight-icon: #f3c97e;
-    --board: #14131e;
-    --board-dots: #50476570;
-    --scroll-thumb: #554960;
-    --paper: #201e2d;
-    --paper-grid: #353246;
-    --paper-dots: #514a63;
-    --plot-grid: #393449;
-    --plot-axis: #847998;
-    --plot-primary: #b6a2ff;
-    --plot-derivative: #d3a9fa;
-    --plot-second-derivative: #f3aa73;
-    --plot-tangent: #60d1b0;
-    --plot-intercept: #efb16f;
-    --plot-turning: #d3a9fa;
+    --board: #211c18;
+    --board-dots: #9e89783d;
+    --scroll-thumb: #83705d;
+    --paper: #302a25;
+    --paper-grid: #453d35;
+    --paper-dots: #5f5145;
+    --plot-grid: #483f36;
+    --plot-axis: #b8a496;
+    --plot-primary: #ffb197;
+    --plot-derivative: #d6b4f1;
+    --plot-second-derivative: #e7c17c;
+    --plot-tangent: #89d7c5;
+    --plot-intercept: #efbf8d;
+    --plot-turning: #9db8dc;
     --accent-tint: 38%;
-    --veil: #0b0917a6;
-    --shadow: 0 16px 42px #08060f80, 0 2px 8px #08060f4d;
-    --dialog-shadow: 0 26px 90px #08060fab;
-    --paper-shadow: 0 8px 32px #09071152, 0 0 0 1px #4c405862;
+    --veil: #0a07058c;
+    --shadow: 0 16px 42px #0a070580, 0 2px 8px #0a07054d;
+    --dialog-shadow: 0 26px 90px #0a0705ab;
+    --paper-shadow: 0 8px 32px #0a070552, 0 0 0 1px #59483a62;
   }
 }
 * { box-sizing: border-box; }
@@ -1096,7 +1096,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 /* Controls stay below the paper while the pen or eraser is active. */
 .work-dock { gap: 4px; }
 .toolbar {
-  box-shadow: 0 1px 3px #30234f0b;
+  box-shadow: 0 1px 3px #2c251f0b;
   gap: 4px;
   --tool-width: clamp(41px, 5.2cqw, 54px);
 }
@@ -1167,10 +1167,10 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 
 /* Floating workspace controls */
 :root {
-  --dock-shadow: 0 6px 24px #33235b18, 0 1px 3px #33235b0e;
+  --dock-shadow: 0 6px 24px #2c251f18, 0 1px 3px #2c251f0e;
   --dock-fill: color-mix(in srgb, var(--panel) 94%, var(--iris-soft));
 }
-:root[data-theme="dark"] { --dock-shadow: 0 7px 22px #08060f66, 0 1px 3px #08060f55; }
+:root[data-theme="dark"] { --dock-shadow: 0 7px 22px #0a070566, 0 1px 3px #0a070555; }
 .topbar { min-height: 51px; gap: 6px; }
 .topbar .icon-button { width: 36px; height: 36px; }
 .topbar .icon-button[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }

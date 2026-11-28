@@ -27,11 +27,11 @@
   var GRAPH_HEIGHT = 310;
   var GRAPH_PLOT = { x: 49, y: 14, w: 533, h: 267 };
   var NOTE_COLOURS = {
-    iris: ['#6451d3', 'Iris'],
-    blue: ['#2866b7', 'Blue'],
-    mint: ['#16816b', 'Mint'],
-    rose: ['#bd426e', 'Rose'],
-    amber: ['#ad6319', 'Amber']
+    iris: ['#a65c45', 'Clay'],
+    blue: ['#3d5a80', 'Slate'],
+    mint: ['#4a7c59', 'Sage'],
+    rose: ['#b0506a', 'Rose'],
+    amber: ['#b07a1f', 'Ochre']
   };
   var app = {
     notes: [],
@@ -151,7 +151,7 @@
   function makeNote(title) {
     return {
       id: makeId(),
-      title: title || 'Untitled note',
+      title: title || 'Untitled notebook',
       folder: DEFAULT_FOLDER,
       tags: [],
       colour: 'iris',
@@ -337,7 +337,7 @@
     } catch (error) {
       showToast('Could not read saved notes. You can still write in this tab.');
     }
-    return [makeNote('Untitled note')];
+    return [makeNote('Untitled notebook')];
   }
 
   function currentNote() {
@@ -345,7 +345,7 @@
   }
 
   function noteName(note) {
-    return (note.title || '').trim() || 'Untitled note';
+    return (note.title || '').trim() || 'Untitled notebook';
   }
 
   function readFolders() {
@@ -489,7 +489,7 @@
     menu.className = 'icon-button note-row-menu';
     menu.setAttribute('aria-controls', 'noteMenu');
     menu.setAttribute('aria-expanded', 'false');
-    menu.title = 'Note options';
+    menu.title = 'Notebook options';
     menu.appendChild(makeIcon('more'));
     menu.addEventListener('click', function () {
       if (app.activePanel?.anchor === menu) { closePanel(true); return; }
@@ -6557,7 +6557,7 @@
     saveCamera();
     if (app.saveTimer) saveNow();
     var isCanvas = layout === 'canvas';
-    var note = makeNote(isCanvas ? 'Untitled canvas' : 'Untitled note');
+    var note = makeNote(isCanvas ? 'Untitled canvas' : 'Untitled notebook');
     if (isCanvas) note.layout = 'canvas';
     if (app.folderFilter) note.folder = app.folderFilter;
     searchInput.value = '';
@@ -6602,7 +6602,7 @@
 
   async function deleteNote(note) {
     if (!note || !app.notes.includes(note)) return;
-    if (!await confirmAction('Delete note?', '“' + noteName(note) + '” and its pages will move to Recently deleted.', 'Move to trash')) return;
+    if (!await confirmAction('Delete notebook?', '“' + noteName(note) + '” and its pages will move to Recently deleted.', 'Move to trash')) return;
     var deletedId = note.id;
     archivedNotes.push(Object.assign({}, note, { deletedAt: new Date().toISOString() }));
     noteSessions.delete(deletedId);
@@ -7995,7 +7995,7 @@
 
   function updateDoublePicker(note) {
     var previous = doublePicker.value;
-    doublePicker.replaceChildren(new Option('Select a note…', ''));
+    doublePicker.replaceChildren(new Option('Choose a notebook…', ''));
     app.notes.forEach(function (item) {
       if (item.id !== app.currentId) doublePicker.add(new Option(noteName(item) + (lastPdfPage(item) ? ' · PDF' : ''), item.id));
     });
@@ -8135,7 +8135,7 @@
     canvasScroller.focus({ preventScroll: true });
   });
   document.getElementById('createSecondNote').addEventListener('click', function () {
-    var note = makeNote('Untitled note');
+    var note = makeNote('Untitled notebook');
     note.folder = currentNote().folder;
     app.notes.unshift(note);
     selectSecondNote(note, 0);

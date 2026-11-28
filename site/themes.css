@@ -8,7 +8,7 @@
     --primary: #a34832; --primary-hover: #8b3826; --primary-ink: #ffffff;
     --board: #e5ddcf; --board-dots: #86766136; --scroll-thumb: #9a8c79;
     --paper: #fffcf4; --paper-grid: #e7ded0; --paper-dots: #cdbfae;
-    --plot-primary: #983e2b; --plot-tangent: #1c6b61; --plot-derivative: #70408c; --plot-second-derivative: #76540e; --plot-turning: #70408c; --plot-intercept: #8b4c21;
+    --plot-primary: #983e2b; --plot-tangent: #1c6b61; --plot-derivative: #70408c; --plot-second-derivative: #76540e; --plot-turning: #3d5a80; --plot-intercept: #8b4c21;
     --plot-grid: #e8dfd3; --plot-axis: #786b5f;
     --rail: #392e27; --rail-active: #503a2f; --rail-muted: #d4c1ad; --rail-line: #665042; --rail-ink: #f9f0e5; --rail-accent: #f5c5aa;
   }
@@ -21,7 +21,7 @@
     --primary: #f1b399; --primary-hover: #f6c5b0; --primary-ink: #332219;
     --board: #211c18; --board-dots: #9e89783d; --scroll-thumb: #83705d;
     --paper: #302a25; --paper-grid: #453d35; --paper-dots: #5f5145;
-    --plot-primary: #ffb197; --plot-tangent: #89d7c5; --plot-derivative: #d6b4f1; --plot-second-derivative: #e7c17c; --plot-turning: #d6b4f1; --plot-intercept: #efbf8d;
+    --plot-primary: #ffb197; --plot-tangent: #89d7c5; --plot-derivative: #d6b4f1; --plot-second-derivative: #e7c17c; --plot-turning: #9db8dc; --plot-intercept: #efbf8d;
     --plot-grid: #483f36; --plot-axis: #b8a496;
     --rail: #211b18; --rail-active: #46352a; --rail-muted: #c3af9b; --rail-line: #5c4838; --rail-ink: #f6ece1; --rail-accent: #f4b89b;
   }

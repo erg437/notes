@@ -80,11 +80,7 @@
   .favourite-group[hidden] { display: none; }
   .active-tool-dock { border-radius: 11px; }
   .tool-dock, .panel { border-radius: 11px; }
-  .page-intro { position: absolute; top: 4.5cqw; left: 5cqw; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; pointer-events: none; color: var(--muted); font: 500 .76rem/1.4 system-ui,sans-serif; }
-  .page-intro span { padding-right: 3px; background: var(--paper); }
-  .page-intro button { pointer-events: auto; min-height: 28px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--iris); }
-  .page-intro button:hover { background: var(--iris-soft); }
-  .page-intro #dismissPageIntro { border-color: transparent; color: var(--muted); }
+  .page-intro { position: absolute; z-index: 5; pointer-events: none; }
   .page-sheet:has(.text-editing) .page-intro, .page-intro[hidden] { display: none; }
   #graphFocus { width: min(900px, calc(100vw - 18px)); padding: 0; }
   #graphFocus .dialog-heading { display: flex; justify-content: space-between; padding: 10px 14px; }
@@ -149,8 +145,6 @@
   .dock-visibility span { display: none; }
   .dock-visibility[aria-expanded="false"] span { display: inline; }
   .dock-status .note-meta { margin-inline-start: 2px; }
-  .page-intro { font-size: .69rem; gap: 2px; }
-  .page-intro button { padding-inline: 4px; }
   .expanded-graph .graph-plot { --axis-font: 19px; }
   .finder-footer { flex-wrap: wrap; }
 }

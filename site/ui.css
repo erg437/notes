@@ -1,0 +1,45 @@
+/* Shared interface pieces for _notes 6. Loaded after the older sheets so each
+   component has one definition here rather than a stack of overrides. */
+@media screen {
+  /* ---- blank-page prompt ---- */
+  .workspace .page-intro {
+    top: 3.7cqw; left: 4.1cqw; max-width: 92cqw; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    color: var(--muted); font: 450 .875rem/1.35 var(--note-ui);
+  }
+  .workspace .page-intro > span { padding: 0 4px 0 0; background: transparent; }
+  .workspace .page-intro button {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px 0 10px;
+    border: 0; border-radius: 11px; background: var(--panel); color: var(--ink);
+    font: 600 .84rem/1 var(--note-ui);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent), 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+    transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
+  }
+  .workspace .page-intro button .icon { width: 17px; height: 17px; color: var(--iris); }
+  .workspace .page-intro button:active { scale: .96; }
+  .workspace .page-intro button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  @media (hover: hover) {
+    .workspace .page-intro button:hover { background: var(--iris-soft); color: var(--iris); }
+  }
+  .workspace .page-intro #dismissPageIntro {
+    width: 36px; min-height: 36px; padding: 0; justify-content: center; background: transparent; box-shadow: none; color: var(--quiet);
+  }
+  .workspace .page-intro #dismissPageIntro .icon { width: 15px; height: 15px; color: currentColor; }
+  @media (hover: hover) {
+    .workspace .page-intro #dismissPageIntro:hover { background: var(--surface-muted); color: var(--ink); }
+  }
+  @media (max-width: 610px) {
+    .workspace .page-intro > span { display: none; }
+  }
+
+  /* ---- library: Continue writing on narrower screens ---- */
+  @media (max-width: 960px) {
+    .continue-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .continue-items .shelf-tile { grid-template-columns: clamp(64px, 30%, 92px) minmax(0, 1fr); padding: 12px; }
+    .continue-items .shelf-tile:nth-child(3) { display: none; }
+    .continue-items .note-open-title { font-size: 1.18rem; }
+  }
+  @media (max-width: 560px) {
+    .continue-items { grid-template-columns: minmax(0, 1fr); }
+    .continue-items .shelf-tile:nth-child(2) { display: none; }
+  }
+}

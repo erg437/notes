@@ -19,7 +19,7 @@
     text:['Text','text','text'],sticky:['Sticky note','sticky'],laser:['Laser','laser'],math:['Maths','equation','mathMenuToggle'],
     graph:['Graph','graph','openGraph'],equation:['Equation','equation','insertEquation'],table:['Table','table','insertTable'],
     actions:['Maths actions','spark','openMathActions'],image:['Image','image','insertImage'],zoom:['Zoom writing','zoom','studyWriting'],
-    double:['Double note','split','openDoubleNote'],undo:['Undo','undo','undo'],redo:['Redo','redo','redo'],
+    double:['Second notebook','split','openDoubleNote'],undo:['Undo','undo','undo'],redo:['Redo','redo','redo'],
     convert:['Convert','convert','toolbarConvert'],review:['Reveal working','read','studyReview',true],data:['Data plot','graph','[data-study="data"]',true],
     physics:['Physics','flask','[data-study="physics"]',true],chem:['Chemistry','flask','[data-study="chemistry"]',true],
     algebra:['Algebra','equation','algebraTool',true],more:['More','more']
@@ -158,11 +158,11 @@
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
       $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
       $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
-      $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value;
+      $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;
       document.querySelector('.gallery-create').hidden=trash;
       $('galleryFolderOptions').hidden=state.view!=='folder';
       const folders=$('galleryFolders');folders.replaceChildren();
-      app.folders.filter(f=>f.name!=='Unsorted'||app.notes.some(n=>n.folder===f.name)).forEach(f=>{
+      app.folders.forEach(f=>{
         const b=button(f.name,()=>switchView('folder',f.name),'folder');b.setAttribute('aria-pressed',String(state.view==='folder'&&state.folder===f.name));folders.append(b);
       });
       document.querySelectorAll('[data-collection]').forEach(b=>b.setAttribute('aria-pressed',String(state.view===b.dataset.collection)));
@@ -188,6 +188,8 @@
       $('libraryCount').textContent=notes.length+' '+(notes.length===1?'notebook':'notebooks')+(state.view==='all'?' in your library':'');
       $('shelfView').setAttribute('aria-label',prefs.shelfList?'Switch to cover view':'Switch to list view');
       $('shelfView').replaceChildren(icon(prefs.shelfList?'gridview':'list'));
+      const recent=state.view==='all'&&!query&&app.notes.length>=4?app.notes.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3):[];
+      $('continueRow').hidden=!recent.length;$('continueItems').replaceChildren(...recent.map(noteTile));
       renderShelf(area,notes);
       if(!notes.length&&!area.querySelector('.shelf-empty'))area.append(elem('p','shelf-empty',query?'No notebooks match this search.':state.view==='pinned'?'Pin a notebook using its options menu.':state.view==='folder'?'This folder is empty.':'Create a notebook or import a PDF to begin.'));
     }
