@@ -440,3 +440,77 @@ body.gallery-open #noteMenu #openGuide { display: none; }
 
 /* Sliders take pen and finger drags themselves (pen-touch.js); the browser must not start a scroll. */
 input[type="range"] { touch-action: none; }
+
+/* Short landscape screens (a 14" laptop at 150%): a slimmer header leaves more of the page in view. */
+@media screen and (orientation: landscape) and (max-height: 860px) {
+  .notebook-mast { min-height: 52px; }
+}
+
+/* ---- maths dialogs (Maths actions, Equation, Graph) in the Library's calm style (5.10) ----
+   Regular-weight labels, flat panels with hairlines, quiet keypad keys (operators marked by colour, not fill),
+   no gradients. */
+:is(#studyDialog, #graphDialog, #equationDialog) :is(.study-field, .form-field) { font-weight: 500; color: var(--muted); font-size: var(--fs-sm); }
+:is(#studyDialog, #graphDialog, #equationDialog) .study-field :is(input, textarea, select) { color: var(--ink); font-weight: 400; }
+#studyDialog .math-action-input { padding: 0; border: 0; background: transparent; box-shadow: none; }
+#studyDialog .math-action-input textarea { font: 400 var(--fs-md)/1.45 var(--note-ui); border-radius: var(--r-md); }
+#studyDialog .math-input-preview { min-height: 1.6em; padding: var(--sp-1) var(--sp-1) 0; color: var(--ink); font-size: 1.05rem; overflow-x: auto; }
+#studyDialog .math-input-preview:empty { display: none; }
+#studyDialog .math-keypad-toggle { color: var(--muted); font-weight: 400; }
+
+/* The five actions are one segmented control. */
+#studyDialog .math-action-choices { gap: 0; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+#studyDialog .math-action-choices button {
+  min-height: 52px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted); box-shadow: none;
+  font: 400 var(--fs-xs)/1.2 var(--note-ui);
+}
+#studyDialog .math-action-choices button .math-action-symbol { font: 400 1.05rem/1 var(--font-title); color: var(--ink); }
+#studyDialog .math-action-choices button[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); }
+#studyDialog .math-action-choices button[aria-pressed="true"] .math-action-symbol { color: var(--iris); }
+@media (hover: hover) { #studyDialog .math-action-choices button:hover:not([aria-pressed="true"]) { background: var(--hover); color: var(--ink); } }
+
+/* Result: a flat panel; the answer is the largest thing in the dialog. */
+#studyDialog .math-action-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); }
+#studyDialog .math-action-card h3 { font: 500 var(--fs-sm)/1.3 var(--note-ui); color: var(--muted); }
+#studyDialog .math-action-result { font-size: 1.25rem; min-height: 70px; }
+
+/* "Open in Equation" and "Open in Graph" follow the result, just above the footer, instead of sitting above the input. */
+#studyDialog.math-actions-dialog[open] { display: flex; flex-direction: column; }
+#studyDialog.math-actions-dialog > .dialog-heading { order: 0; }
+#studyDialog.math-actions-dialog > .study-body { order: 1; }
+#studyDialog.math-actions-dialog > .math-launchers { order: 2; display: flex; gap: var(--sp-2); padding: 0 var(--sp-5) var(--sp-3); border: 0; background: transparent; }
+#studyDialog.math-actions-dialog > :not(.dialog-heading, .study-body, .math-launchers) { order: 3; }
+#studyDialog .math-launchers .dock-launcher { font-weight: 400; background: transparent; border-color: var(--line); }
+
+/* Keypad: quiet keys, operators in the accent colour. */
+.math-keypad :is(.keypad-edit, .keypad-numbers, .keypad-keys) button {
+  min-height: 40px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--ink);
+  font: 400 var(--fs-sm)/1 var(--note-ui); box-shadow: none;
+}
+.math-keypad .keypad-numbers button.operator { background: var(--panel); color: var(--iris); }
+.math-keypad .keypad-edit button { color: var(--muted); }
+@media (hover: hover) { .math-keypad :is(.keypad-edit, .keypad-numbers, .keypad-keys) button:hover { background: var(--hover); color: var(--ink); border-color: var(--line); } }
+@media (pointer: coarse) { .math-keypad :is(.keypad-edit, .keypad-numbers, .keypad-keys) button { min-height: 44px; } }
+.math-keypad .keypad-categories button { font-weight: 400; color: var(--muted); border-radius: 999px; }
+.math-keypad .keypad-categories button[aria-pressed="true"] { color: var(--iris); background: var(--iris-soft); border-color: transparent; }
+
+/* Graph dialog: flat preview panel and a disclosure arrow like the rest of the app. */
+#graphDialog .graph-editor-preview { background: var(--panel); border: 1px solid var(--line); box-shadow: none; }
+#graphDialog .graph-preview { border: 1px solid var(--line); }
+#graphDialog .graph-result { font-size: var(--fs-sm); }
+#graphDialog .graph-settings > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); color: var(--ink); font-weight: 400; }
+#graphDialog .graph-settings > summary::-webkit-details-marker { display: none; }
+#graphDialog .graph-settings > summary::before { content: ''; width: 6px; height: 6px; margin: 0 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--dur-1) var(--ease-out); }
+#graphDialog .graph-settings[open] > summary::before { transform: rotate(45deg); }
+#equationDialog .equation-field-heading label { font: 500 var(--fs-sm)/1.3 var(--note-ui); color: var(--muted); }
+#equationDialog .equation-editor-preview { background: var(--panel); border: 1px solid var(--line); box-shadow: none; }
+#equationDialog .equation-editor-preview :is(h3, strong, .preview-label) { font-weight: 500; color: var(--muted); }
+
+/* Page menu: the Bookmarks filter and the page shortcuts are small pills, like the Pages panel's filters. */
+#pageMenu .bookmarks-filter, #pageMenu .page-jumps button {
+  min-height: var(--ctl-sm); min-width: var(--ctl-sm); padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel); color: var(--muted); font: 400 var(--fs-xs)/1 var(--note-ui); box-shadow: none;
+}
+#pageMenu .bookmarks-filter { justify-self: start; }
+#pageMenu .bookmarks-filter[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+#pageMenu .page-jumps button:is([aria-current="page"], [aria-pressed="true"]) { background: var(--iris-soft); border-color: transparent; color: var(--iris); }
+#pageMenu .jump-form button { font-weight: 400; }

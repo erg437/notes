@@ -26,6 +26,12 @@
   var DEFAULT_FOLDER = 'Unsorted';
   var PAGE_LAYOUTS = ['vertical', 'book', 'spread'];
   var TOOLBAR_POSITIONS = ['top', 'bottom', 'left', 'right'];
+  // In landscape the page leaves room at the sides, so the toolbar goes there and the page keeps its height;
+  // in portrait it sits at the bottom. A fixed choice in Settings overrides this.
+  function applyToolbarPlacement() {
+    app.toolbarPosition = app.toolbarChoice !== 'auto' ? app.toolbarChoice :
+      window.innerWidth > window.innerHeight && window.innerWidth >= 900 ? 'left' : 'bottom';
+  }
   var MIN_PAGE_HEIGHT = PAGE_HEIGHT;
   var GRAPH_WIDTH = 600;
   var GRAPH_HEIGHT = 310;
@@ -63,9 +69,9 @@
     pointerBaseTool: null,
     penButtonMode: 'erase',
     defaultEraser: 'stroke-eraser',
-    toolbarPosition: 'bottom',
+    toolbarPosition: 'bottom', toolbarChoice: 'auto',
     dockOpposite: false,
-    dockOpen: false, dockAutoOpen: true, dockLabels: true, dockFolded: false,
+    dockOpen: false, dockAutoOpen: true, dockLabels: false, dockFolded: false,
     dockFavourite: 'openGraph', interfaceMotion: true, finderKey: true, pageIntro: true,
     selectMode: 'object',
     defaultAutoLock: true,
@@ -179,10 +185,15 @@
       var prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
       if (['erase', 'select', 'scroll', 'off'].includes(prefs.penButtonMode)) app.penButtonMode = prefs.penButtonMode;
       app.defaultEraser = (prefs.defaultEraser || prefs.penButtonMode) === 'eraser' ? 'eraser' : 'stroke-eraser';
-      if (TOOLBAR_POSITIONS.includes(prefs.toolbarPosition)) app.toolbarPosition = prefs.toolbarPosition;
+      // Toolbar placement: 'auto' puts it at the side in landscape and at the bottom in portrait. Before 5.10 only
+      // a fixed position was stored, and 'bottom' was the default, so only top, left or right count as a choice.
+      app.toolbarChoice = prefs.toolbarPlacement === 'auto' || TOOLBAR_POSITIONS.includes(prefs.toolbarPlacement) ? prefs.toolbarPlacement :
+        ['top', 'left', 'right'].includes(prefs.toolbarPosition) ? prefs.toolbarPosition : 'auto';
+      applyToolbarPlacement();
       app.dockOpposite = prefs.dockOpposite === true;
       app.dockAutoOpen = prefs.autoOpenVersion === 2 ? prefs.dockAutoOpen === true : true;
-      app.dockLabels = prefs.dockLabels !== false;
+      // Tool names under icons (5.10): off by default. The older switch only labelled the active tool, so it is not carried over.
+      app.dockLabels = prefs.toolNames === true;
       app.dockFolded = prefs.dockFolded === true;
       app.interfaceMotion = prefs.interfaceMotion !== false;
       app.finderKey = prefs.finderKey !== false;
@@ -246,9 +257,9 @@
         inkVersion: 2,
         penButtonMode: app.penButtonMode,
         defaultEraser: app.defaultEraser,
-        toolbarPosition: app.toolbarPosition,
+        toolbarPosition: app.toolbarChoice === 'auto' ? 'bottom' : app.toolbarChoice, toolbarPlacement: app.toolbarChoice,
         dockOpposite: app.dockOpposite,
-        dockAutoOpen: app.dockAutoOpen, autoOpenVersion: 2, dockLabels: app.dockLabels, dockFolded: app.dockFolded,
+        dockAutoOpen: app.dockAutoOpen, autoOpenVersion: 2, dockLabels: app.dockLabels, toolNames: app.dockLabels, dockFolded: app.dockFolded,
         dockFavourite: app.dockFavourite, interfaceMotion: app.interfaceMotion, finderKey: app.finderKey,
         pageIntro: app.pageIntro, settingsTab: settingsTab,
         defaultAutoLock: app.defaultAutoLock,
@@ -2059,6 +2070,17 @@
       nextRect.x += dx; nextRect.y += dy;
     } else {
       var dir = gesture.handle;
+      if (app.gridSnap) {
+        // Snap to grid also applies to resizing: the edge being dragged lands on a grid line.
+        var start = gesture.startRect;
+        var edgeX = dir.includes('e') ? start.x + start.w + dx : dir.includes('w') ? start.x + dx : null;
+        var edgeY = dir.includes('s') ? start.y + start.h + dy : dir.includes('n') ? start.y + dy : null;
+        var probe = { x: edgeX ?? start.x, y: edgeY ?? start.y };
+        var snapped = snapPaperPoint(probe, note);
+        if (edgeX !== null) dx += snapped.x - probe.x;
+        if (edgeY !== null) dy += snapped.y - probe.y;
+        showGridMarker({ x: edgeX !== null ? snapped.x : start.x, y: edgeY !== null ? snapped.y : start.y });
+      }
       if (dir.indexOf('w') !== -1) { nextRect.x += dx; nextRect.w -= dx; }
       if (dir.indexOf('e') !== -1) nextRect.w += dx;
       if (dir.indexOf('n') !== -1) { nextRect.y += dy; nextRect.h -= dy; }
@@ -2070,7 +2092,9 @@
       var height = Math.max(minHeight, mirror ? Math.abs(nextRect.h) : nextRect.h);
       sx = width / gesture.startRect.w;
       sy = height / gesture.startRect.h;
-      if (dir.length === 2) {
+      // Corners keep proportions. A graph keeps them from the sides too: its plot has a fixed shape, so stretching one
+      // way only left empty bands beside the plot.
+      if (dir.length === 2 || item?.type === 'graph') {
         var scale = Math.abs(sx - 1) >= Math.abs(sy - 1) ? sx : sy;
         var minScale = Math.max(minWidth / gesture.startRect.w, minHeight / gesture.startRect.h);
         if (item?.type === 'graph') minScale = Math.max(minScale, Math.min(1, 260 / item.w), Math.min(1, 195 / item.h));
@@ -2735,6 +2759,21 @@
       button.setAttribute('aria-pressed', String(button.dataset.selectMode === app.selectMode));
     });
     document.getElementById('selectAutoLock').checked = app.autoLock;
+    requestAnimationFrame(placeSideDock);
+  }
+
+  // With the toolbar at the side, tool options open beside it, level with the active tool, instead of along the
+  // bottom of the page.
+  function placeSideDock() {
+    var layer = document.getElementById('floatingTools'), dock = document.getElementById('activeToolDock');
+    if (dock.hidden || !['left', 'right'].includes(app.toolbarPosition)) return;
+    var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
+    var tool = layer.querySelector('.nt-tool[aria-pressed="true"], .nt-tool[aria-expanded="true"]')?.getBoundingClientRect() || bar;
+    var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
+    var y = tool.top + tool.height / 2 - box.top - dock.offsetHeight / 2;
+    y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
+    layer.style.setProperty('--side-dock-x', x + 'px');
+    layer.style.setProperty('--side-dock-y', y + 'px');
   }
 
   function bindToolDock(id, pickTool) {
@@ -4137,7 +4176,7 @@
     if (value === -Infinity) return latex ? '-\\infty' : '−∞';
     var exact = app.exactValues && window.MathpadMath.exactNumber(value);
     if (exact) return latex ? exact.latex : exact.text;
-    var decimal = String(Number(value.toPrecision(6)));
+    var decimal = String(Number(value.toPrecision(4))); // four significant figures keep readouts readable; exact values cover the rest
     return latex ? decimal : decimal.replaceAll('-', '−');
   }
 
@@ -4966,6 +5005,11 @@
     var source = studyField(inputCard, 'Expression or equation', { rows: 2, max: 1200,
       value: equation?.expression || equation?.latex || '', placeholder: 'e.g. 2x + 3x or x² = 82' });
     source.autocapitalize = 'off';
+    // What you typed, set as maths, so a typo shows before you choose an action.
+    var inputPreview = document.createElement('div');
+    inputPreview.className = 'math-input-preview';
+    inputPreview.setAttribute('aria-live', 'polite');
+    inputCard.appendChild(inputPreview);
     var keypadToggle = document.createElement('button');
     keypadToggle.type = 'button';
     keypadToggle.className = 'quiet-button math-keypad-toggle';
@@ -5097,6 +5141,9 @@
       if (!studyDialog.open || !studyBody.contains(source)) return;
       var action = chosen || 'calculate';
       result = null;
+      var typed = source.value.trim(), typedLatex = '';
+      try { typedLatex = typed && (/\\/.test(typed) ? typed : plainEquationToLatex(typed)); } catch (error) { /* Not readable yet while typing; the preview stays empty. */ }
+      renderMathPreview(inputPreview, typedLatex || '', false, '');
       try {
         if (source.value.trim()) {
           var parsed = parseMathAction(source.value);
@@ -8593,7 +8640,8 @@
     document.documentElement.dataset.motion = app.interfaceMotion ? 'auto' : 'off';
     document.getElementById('finderKeys').hidden = !app.finderKey;
     refreshPageIntro();
-    document.getElementById('quickGridSnap').checked = app.gridSnap;
+    // One setting, shown where it matters: Select's options, Shapes' options and Settings.
+    document.getElementById('quickGridSnap').checked = document.getElementById('selectGridSnap').checked = app.gridSnap;
     document.getElementById('gridDivisions').value = String(app.gridDivisions);
     document.getElementById('gridDivisions').disabled = !app.gridSnap;
     document.getElementById('showSnapMarker').disabled = !app.gridSnap;
@@ -8730,11 +8778,12 @@
   });
   document.getElementById('pageLayout').addEventListener('change', function (event) { changePageLayout(event.target.value); });
   bindPanel('currentNoteOptions', 'noteMenu', { beforeOpen: updateNoteMenu });
-  var settingsChoices = [['toolbarPosition', 'toolbarPosition'], ['penButtonMode', 'penButtonMode'],
+  var settingsChoices = [['toolbarPosition', 'toolbarChoice'], ['penButtonMode', 'penButtonMode'],
     ['defaultEraser', 'defaultEraser'], ['recognitionPreference', 'recognitionPreference'], ['insertPlacement', 'insertPlacement']];
   settingsChoices.forEach(function ([id, field]) {
     document.getElementById(id).addEventListener('change', function (event) {
       app[field] = event.target.value;
+      if (field === 'toolbarChoice') applyToolbarPlacement();
       refreshToolDocks();
       placePanel();
       updatePlacement();
@@ -8760,7 +8809,7 @@
     app.gridDivisions = window.MathpadPaperGrid.divisions(Number(event.target.value));
     savePreferences();
   });
-  [['quickGridSnap', 'gridSnap'], ['quickPolygonAxis', 'rightAngleSnap'], ['quickLineAxis', 'lineAxisLock']].forEach(function ([id, field]) {
+  [['quickGridSnap', 'gridSnap'], ['selectGridSnap', 'gridSnap'], ['quickPolygonAxis', 'rightAngleSnap'], ['quickLineAxis', 'lineAxisLock']].forEach(function ([id, field]) {
     document.getElementById(id).addEventListener('change', function (event) {
       app[field] = event.target.checked;
       refreshSettings();
@@ -8889,7 +8938,12 @@
   });
   canvasLayout.observe(pageSheet);
   canvasLayout.observe(canvasScroller);
-  window.addEventListener('resize', function () { placePanel(); updatePlacement(); });
+  window.addEventListener('resize', function () {
+    var before = app.toolbarPosition;
+    applyToolbarPlacement();
+    if (app.toolbarPosition !== before) refreshToolDocks(); // rotating the laptop moves an automatic toolbar
+    placePanel(); updatePlacement(); placeSideDock();
+  });
   window.addEventListener('pagehide', function () { finishTextEdit(); rememberNoteView(currentNote()); if (app.saveTimer) saveNow(); });
   pageSheet.addEventListener('click', function (event) {
     if (app.tool !== 'text' || event.target !== canvas || event.pointerType === 'touch' && app.penOnly) return;
@@ -9394,8 +9448,8 @@
     app.pageIntro = false; refreshSettings(); savePreferences();
   });
   document.getElementById('resetWorkspace').addEventListener('click', function () {
-    Object.assign(app, { dockAutoOpen: true, dockLabels: true, dockFolded: false, dockOpposite: false, dockOpen: false,
-      dockFavourite: 'openGraph', toolbarPosition: 'bottom', interfaceMotion: true, finderKey: true, pageIntro: true });
+    Object.assign(app, { dockAutoOpen: true, dockLabels: false, dockFolded: false, dockOpposite: false, dockOpen: false,
+      dockFavourite: 'openGraph', toolbarChoice: 'auto', interfaceMotion: true, finderKey: true, pageIntro: true });
     refreshSettings(); refreshToolDocks(); updatePlacement();
     settingsChoices.forEach(function ([id, field]) { document.getElementById(id).value = app[field]; });
     savePreferences(); showToast('Toolbar settings reset. Your tools keep their order.','action');

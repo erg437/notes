@@ -53,20 +53,21 @@ Sizes: `--fs-xs` 12px (meta), `--fs-sm` 14px (interface), `--fs-md` 16px (body a
 - **Buttons.** Primary: filled `--primary`, one per view. Secondary: `--panel` with a hairline. Quiet: no border until hover. Icon buttons are round in the header and square (`--r-md`) elsewhere. States: hover uses `--hover`, focus shows a 2px `--focus-ring`, disabled is 40% opacity, pressed scales to 0.96.
 - **Fields.** `--panel`, 1px `--line`, `--r-md`, 40px. Focus: border and a 1px ring in `--focus-ring`. Search fields show focus on the whole field.
 - **Header.** The `_notes` wordmark (italic serif) goes back to the Library. A hairline under the header. Read, Find an action, Settings and More are bordered round buttons.
-- **Toolbar.** One floating bar on `--panel` with `--elev-2`. Tools are 44px icon cells in Writing, Insert and View groups split by thin separators. The active tool shows its name. Undo and Redo are pinned at the end; tools that do not fit go into More. It can sit at any edge. Edited in place: see `docs/handoff/toolbar.md`.
-- **Tool options.** Open beside the toolbar on the same surface, laid out horizontally, closing when the tool is tapped again.
+- **Toolbar.** One floating bar on `--panel` with `--elev-2`. Icons only, 44px cells, in Writing, Insert and View groups separated by space (no lines); the selected tool is a tinted tile; names under icons are an option. Undo and Redo are pinned at the end; tools that do not fit go into More. Automatic placement: left in landscape, bottom in portrait. Full spec: `docs/handoff/toolbar.md`.
+- **Tool options.** The same surface as the toolbar, laid out horizontally: above a bottom bar, beside a side bar (level with the active tool). Tapping the tool again closes them.
 - **Menus.** `--panel`, `--r-lg`, `--elev-2`, 40px rows with an icon and a label. Groups are separated by a hairline. Destructive items come last.
 - **Dialogs.** `--r-xl`, `--elev-3`, serif title, hairline under the heading, actions at the bottom right with the action named on the button. The backdrop is the palette's veil with a 4px blur, never a white wash.
 - **Pages panel.** Thumbnails on `--elev-1` with the current page in `--iris-soft` and a 3px accent edge. A bookmark button and a drag grip sit in the thumbnail's corners. A 2px accent line shows where a dragged page will land.
 - **Reading pill.** A small floating pill at the bottom of the page: "Reading" with an eye icon, and a primary Edit button.
 - **Toasts.** One line, `--panel`, `--elev-2`, bottom centre. Say what happened and what to do next.
+- **Maths dialogs.** Regular-weight labels, flat panels with hairlines (no gradients), keypad keys on `--panel` with operators in the accent colour, a segmented control for the five maths actions, and a live preview of what you type.
 
 ## Motion
 - One curve, `--ease-out`; `--dur-1` 120ms for press and hover, `--dur-2` 180ms for things that appear. Animate transform and opacity only.
 - Reduced motion (the system setting, or Settings → Display → Motion off) is one block at the end of `ui.css`. Durations become 0.01ms so code that waits for transitions still runs. Page turns, the toolbar and toasts lose their animation entirely.
 
 ## Imagery and icons
-- Icons: the inline sprite in `index.html` (`#i-*`), 24px grid, 1.65px stroke, round caps. No emoji as icons.
+- Icons: Phosphor Light (MIT) in the inline sprite in `index.html` (`#i-*`), rebuilt by `tools/icon-sprite.py`; the three-dot and grip icons use the regular weight so they stay visible. No emoji as icons.
 - Notebook covers: the four illustrated covers in `site/covers/`, a solid colour, or an uploaded image (cropped to 3:4).
 
 ## Avoid

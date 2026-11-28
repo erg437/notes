@@ -52,6 +52,7 @@ site/
   pdf-text.js, study.js, workspace-tools.js   PDF text, study tools, Find an action
   fonts/, covers/, vendor/               fonts, cover art, bundled libraries (math.js, MathJax, pdf.js)
 tests/browser/        Playwright suite for the feature checklist
+tools/icon-sprite.py  rebuilds the icon sprite from Phosphor (see the file for how)
 docs/                 audit, decision records and plans
 DESIGN.md             the design system
 CHANGELOG.md          what changed and why

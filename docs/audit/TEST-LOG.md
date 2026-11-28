@@ -3,7 +3,7 @@
 Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and 820px, in Paper (light) and Midnight (dark). Status letters per configuration, in order 1440 light, 1440 dark, 820 light, 820 dark, then the Yoga 7 touch screen at 1280×800 landscape (light) and 800×1280 portrait (dark): **P** passed, **F** failed, **N** not found, **S** skipped, **·** not run in that configuration (checks marked "once" run at 1440 light, or set their own sizes).
 
 - Baseline: `baseline-5.6.1` (5.6.1, commit 4f7e0b1, served locally; the live site cannot be reached from the test machine). The baseline ran with the first version of each check; checks that were wrong were fixed afterwards (listed in ISSUES.md under Test fixes), so some baseline failures were the check's fault, not the app's.
-- Latest: `v59`
+- Latest: `v510`
 
 ## Navigation and organisation
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -22,16 +22,18 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | T1 | Edit in place: Customise, remove badges, drag between toolbar and tray, Done | FFPP·· | PPPPPP | passed | 8 remove badges, tray open, × removed Laser, chip dragged to front, Done exits |
 | T2 | Mouse, touch and pen drag; Shift+Arrow moves, Delete removes | FFFF·· | PPPPPP | passed | pen and touch pointer drags reorder; Shift+→ moves; Delete removes |
 | T3 | Undo and Redo pinned at the right | PPPP·· | PPPPPP | passed | rightmost tools are Undo, Redo |
-| T4 | Overflow into More, no clipping at 820px | PPPP·· | PPPPPP | passed | 20 visible incl. no More (all fit); inside viewport |
-| T5 | Long-press or caret opens tool options | PPPP·· | PPPPPP | passed | hold opens Eraser options; caret drawn on tools with options |
+| T4 | Overflow into More, no clipping at 820px | PPPP·· | PPPPPP | passed | 15 visible incl. More with 6 tools; inside viewport |
+| T5 | Holding a tool opens its options (no caret marks since 5.10) | PPPP·· | PPPPPP | passed | holding Eraser opens its options; no caret marks on the tools |
 | T6 | Placement top, bottom, left, right; horizontal subdocks | PPPP·· | PPPPPP | passed | all four placements in view; options horizontal and not overlapping |
 | T7 | Default order, no More button when nothing overflows | PPPP·· | PPPPPP | passed | select,pen,erase,pan,text,shape,math,laser,undo,redo |
 | T8 | Old defaults migrate; explicit customisations survive | P····· | P····· | passed | old built-in default → new default; custom pen,text kept |
 | T9 | Reset toolbar | PPPP·· | PPPPPP | passed | reset restores the default |
 | T10 | Tapping the active tool again opens its subdock | PPPP·· | PPPPPP | passed | closed → tap active Pen → options open |
 | T11 | Focus on writing: Escape restores controls and keeps the pen | PPPP·· | PPPPPP | passed | controls hide, Escape restores, Pen still active |
-| T12 | [B] Visible Writing / Insert / View groups | FFFF·· | PPPPPP | passed | 2 separators, groups labelled for screen readers |
+| T12 | [B] Visible Writing / Insert / View groups | FFFF·· | PPPPPP | passed | 2 gaps between groups (no divider lines); groups named for screen readers: Writing tools, Insert tools, View tools |
 | T13 | Hide toolbar from the notebook menu and with F8 | · | PPPPPP | passed | menu hides the toolbar (item now reads "Show toolbar"); F8 shows and hides it |
+| T14 | Automatic toolbar: side in landscape, bottom in portrait; options open beside a side toolbar | · | P····· | passed | landscape: toolbar on the left, pen options beside it; portrait: toolbar at the bottom, options above it |
+| T15 | Icons only by default; "Show tool names under icons" names every tool | · | PPPPPP | passed | no names by default; with the setting on, 8 of 8 tools show their name |
 
 ## Notebook editor and pages
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -63,7 +65,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | P5 | [B] Serif heading style by default for text boxes; page ink colour | FFFF·· | PPPPPP | passed | Heading renders in Notebook Display; body in Notebook Sans; text follows the page ink (rgb(23, 25, 24)) |
 | P6 | [B] No stray text cursor or vertical bar outside text editing | PPPP·· | PPPPPP | passed | focus leaves editable fields; no visible caret bars |
 | P7 | [B] Transitions respect reduced motion | PPPP·· | PPPPPP | passed | no movement transitions with reduced motion |
-| P8 | [B] Custom colour picker is responsive | PPPP·· | PPPPPP | passed | 0.29 ms per colour change |
+| P8 | [B] Custom colour picker is responsive | PPPP·· | PPPPPP | passed | 0.54 ms per colour change |
 | P9 | Circular pen colour picker | PPPP·· | PPPPPP | passed | 12 swatches on a circle |
 | P10 | Colour drag fills a closed outline, closes the menu, works where dropped | PPPP·· | PPPPPP | passed | filled; menu closed during drag |
 | P11 | Fill sits under the outline with no halo | PFPF·· | PPPPPP | passed | no light pixels between outline and fill |
@@ -78,6 +80,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | P20 | Opening a dialog by pen or finger keeps the on-screen keyboard down | · | PPPPPP | passed | opened by touch with focus on the equationdialog, not the field; tapping the field focuses it |
 | P21 | Hold to snap a shape still works when the pen drifts on glass | · | PPPPPP | passed | a circle drawn then held with ±5px pen drift snapped to a circle |
 | P22 | Laser: smooth stroke, adjustable width, no glow | · | PPPPPP | passed | width slider in the laser options; the trail is drawn as a curve through smoothed pen samples, without a glow |
+| P23 | Snap to grid also snaps resizing from a side or corner | · | PPPPPP | passed | resizing by 40px and by 44px both land on the grid line at 400.9; Snap to grid is in Select's options |
 
 ## Maths, graphs, handwriting and PDF
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -86,8 +89,8 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | M2 | Tangent toggle and fixed tangent | FFFF·· | PPPPPP | passed | fixed tangent at x=1 drawn; hover-tangent toggle present |
 | M3 | Grid snapping (full, half, quarter) with preview and spacing | PPPP·· | PPPPPP | passed | snap toggle; divisions Whole cell, Half cell, Quarter cell; snap preview option |
 | M4 | Graph measurements, exact values, zoom and fit, linear best fit | PPPP·· | PPPPPP | passed | roots reported: x-intercepts: −√2, √2 · Turning points: min (0, −2) · y-intercept: (0, −2) |
-| M5 | Maths actions: solve, differentiate, integrate, simplify, factorise, radicals | FFFF·· | PPPPPP | passed | solve, d/dx, ∫+C, simplify, radical and fraction results correct (re-run after the check read MathJax glyphs instead of the LaTeX) |
-| M6 | [B] A = x² differentiates and integrates the right-hand side | FFFF·· | PPPPPP | passed | d/dx → \[2~x\] / ; ∫ → \[\frac{{x}^{3}}{3}+C\] / Leave both bou (re-run after the check read MathJax glyphs instead of the LaTeX) |
+| M5 | Maths actions: solve, differentiate, integrate, simplify, factorise, radicals | FFFF·· | PPPPPP | passed | solve, d/dx, ∫+C, simplify, radical and fraction results correct |
+| M6 | [B] A = x² differentiates and integrates the right-hand side | FFFF·· | PPPPPP | passed | d/dx → \[2~x\] / ; ∫ → \[\frac{{x}^{3}}{3}+C\] / Leave both bou |
 | M7 | Equation to graph, implicit relations, shorthand (sinx, xln(x)) | PPPP·· | PPPPPP | passed | implicit circle, sinx and xln(x) all plot |
 | M8 | Handwriting modes (Writing, LaTeX, Auto, Maths) with editable alternatives | FFFF·· | PPPPPP | passed | Convert offers Auto, Writing, LaTeX; alternatives and editable result |
 | M9 | Quick Convert replaces selected handwriting | F····· | P····· | passed | Convert read the stroke as "/" with alternatives to choose from |
@@ -97,6 +100,8 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | M13 | Past-paper split view, Reveal working, algebra checker, Physics, Chemistry | PPPP·· | PPPPPP | passed | all five tools present (Reveal, algebra, physics, chemistry under experimental) |
 | M14 | Print or save PDF includes every PDF page; imported pages are sharp | · | P····· | passed | all 3 PDF pages drawn at the moment of printing (5.8 drew only the visible one); page image 1167px wide (was 778) |
 | M15 | Handwritten function names read as functions (sinx, sin²x, x sin x, sec x) | · | P····· | passed | sinx → \sin x; sin^2x → \sin^2 x; xsinx → x\sin x; 2sinxcosx → 2\sin x\cos x; secx → \sec x; arcsinx → \arcsin x; sint → \sin t |
+| M16 | Graphs resize in proportion from a side, so the plot fills the card | · | PPPPPP | passed | widened from 620 to 688; height followed (ratio 1.81 → 1.81) |
+| M17 | Maths actions shows the typed expression as maths, with a calm result panel | · | PPPPPP | passed | preview of the input: {x}^{2}-5~x+6=0; result panel is flat |
 
 ## Settings, themes and prompts
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -116,10 +121,10 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | R2 | [B] Narrow screens: no clipped toolbar, hidden actions, wrapping library buttons, desktop scrollbars | F····· | P····· | passed | 820, 500 and 375: toolbar in view, every header action on screen or in the notebook menu, no wrapping buttons or desktop scrollbars |
 | R3 | 44px touch targets | F····· | P····· | passed | every header, toolbar and prompt control ≥44px on touch |
 | R4 | [B] Web app manifest and service worker | N····· | N····· | not found | {"manifest":"","sw":false} |
-| R5 | [B] MathJax and PDF.js bundled for offline use | F····· | P····· | passed | served from the site: mathjax/tex-chtml.js, pdfjs/pdf.min.js, notes/pdf-text.js?v=5.9 |
+| R5 | [B] MathJax and PDF.js bundled for offline use | F····· | P····· | passed | served from the site: mathjax/tex-chtml.js, pdfjs/pdf.min.js, notes/pdf-text.js?v=5.10 |
 | R6 | [B] Handwriting model and maths engine load on first use | F····· | F····· | failed | loaded at startup: math.js |
 | R7 | Source files in site/ and a separate toolbar module | P····· | P····· | passed | site/toolbar.js served as its own module |
-| R8 | [B] Module split for Library, editor and toolbar | F····· | P····· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":187,"editor.js":9669,"toolbar.js":487,"studio.js":369,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
+| R8 | [B] Module split for Library, editor and toolbar | F····· | P····· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":187,"editor.js":9723,"toolbar.js":487,"studio.js":369,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
 | R9 | [B] "What's new" launch page | N····· | N····· | not found | no What's new launch page (only the version log inside the guide) |
 
 ## Run history

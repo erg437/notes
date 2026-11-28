@@ -2,6 +2,20 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.10 (28 Nov 2026): toolbar, layout and maths for a laptop used both ways
+### Changed
+- Toolbar position has a new default, *Automatic*: on the left in landscape, at the bottom in portrait, following the laptop as it turns. Tool options open beside a side toolbar, next to the tool. A position you chose before (top, left or right) is kept (decision 0011).
+- The toolbar shows icons only. The small carets and the | dividers are gone; groups are separated by space. *Show tool names under icons* (Settings → Toolbar) names every tool.
+- New icons throughout: Phosphor Light, finer lines that suit the Library's serif type (`tools/icon-sprite.py`, MIT licence in `site/vendor/phosphor/`).
+- Graphs resize in proportion from any handle, so the plot always fills the card.
+### Improved
+- Snap to grid also snaps resizing from a side or a corner, and has a switch in Select's options as well as in Shapes and Settings.
+- The notebook header is slimmer on short landscape screens.
+- Maths actions, Equation and Graph dialogs: regular-weight labels, flat panels without gradients, a calmer keypad, the five actions as one segmented control, a live preview of the expression you type, and Open in Equation or Graph after the result.
+- Graph readouts round to four significant figures (turning points showed six).
+- The page menu's Bookmarks filter and page shortcuts are small pills.
+- CHANGELOG: one entry per version from 5.4 on (they had been grouped).
+
 ## 5.9 (28 Nov 2026): pen and touch, from testing on a Lenovo Yoga 7 2-in-1
 ### Fixed
 - Fingers drew instead of scrolling. A new Fingers setting (Settings → Pen) defaults to *Scroll once a pen is used*: after the first pen contact, fingers scroll and zoom and only the pen writes, so a resting palm cannot draw either (decision 0010).
@@ -70,30 +84,50 @@ Found by the new browser suite (`tests/browser/`), run at 1440px and 820px in Pa
 - One Labs switch turns all experimental features on or off. The section was called Experimental (decision 0007).
 - All asset URLs share one cache-busting release number (`?v=5.7`).
 
-## 5.6.2, 5.6.1 and 5.6 (28 Nov 2026)
+## 5.6.2 (28 Nov 2026)
+### Fixed
+- The equation box pinned its text to the top edge (a shared field rule overrode its padding). The text is centred and the box grows with each line.
+
+## 5.6.1 (28 Nov 2026)
 ### Changed
-- The notebook uses the library's design: 8px corners, hairline borders, regular text weights, the italic `_notes` wordmark and bordered round header buttons. The notebook had used its own rounder, heavier style and felt like a different app.
 - Every 5.x entry in the version log follows one layout: a summary, then topics. Versions and topics share one arrow.
 ### Fixed
-- Dialog backdrops were tinted with the ink colour, which is light on dark palettes, so they came out white. They now use the palette's veil with a 4px blur.
 - The guide's sticky heading had lost its background, so scrolled text showed through.
-- The equation box pinned its text to the top edge (a shared field rule overrode its padding).
 - Icons used five sizes (15 to 22px); they now use two (17px and 20px) and one stroke weight.
 
-## 5.5.1 and 5.5 (28 Nov 2026)
+## 5.6 (28 Nov 2026)
+### Changed
+- The notebook uses the library's design: 8px corners, hairline borders, regular text weights, the italic `_notes` wordmark and bordered round header buttons. The notebook had used its own rounder, heavier style and felt like a different app.
+### Fixed
+- Dialog backdrops were tinted with the ink colour, which is light on dark palettes, so they came out white. They now use the palette's veil with a 4px blur.
+
+## 5.5.1 (28 Nov 2026)
+### Fixed
+- Page and toolbar shadows glowed on dark palettes; shadows are now always dark there.
+
+## 5.5 (28 Nov 2026)
 ### Changed
 - One design system for the notebook: tokens for space, type, radius, control size, elevation and motion (`site/ui.css`, `DESIGN.md`). Older stylesheets moved into a low-priority cascade layer (`site/legacy.css`).
 ### Fixed
 - Colour fills left a pale halo and then broke thin outlines. Fills are now painted behind the ink and grow one pixel into the soft edge of the stroke.
-- Page and toolbar shadows glowed on dark palettes; shadows are now always dark there.
 
-## 5.4 to 5.4.3 (28 Nov 2026)
+## 5.4.3 (28 Nov 2026)
+### Fixed
+- Colour fills stopped short of the outline, leaving a pale gap. The fill now grows into the soft edge of the stroke.
+
+## 5.4.2 (28 Nov 2026)
+### Fixed
+- Dragging the colour wheel button dropped the stored automatic ink instead of the colour it showed (white showed, dark dropped on Midnight).
+
+## 5.4.1 (28 Nov 2026)
+### Changed
+- Tool options open as soon as you pick a tool (Settings → Toolbar can turn this off).
+
+## 5.4 (28 Nov 2026)
 ### Changed
 - The toolbar is customised in place (Customise, drag, ×, tray, Reset toolbar), replacing Arrange Main dock. Undo and Redo are pinned at the end; tools that do not fit move into More automatically.
 - The library leads with your notebooks: a Continue writing row, larger covers, Unsorted always visible.
-- Tool options open as soon as you pick a tool.
-### Fixed
-- Dragging the colour wheel button dropped the stored automatic ink instead of the colour it showed (white showed, dark dropped on Midnight).
+- One name for things: notebook, toolbar, tool options, second notebook.
 
 ## 5.3.6 (28 Nov 2026)
 ### Changed

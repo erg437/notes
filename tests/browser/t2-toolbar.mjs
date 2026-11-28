@@ -28,6 +28,8 @@ export default [
   return ok ? pass(`${badges} remove badges, tray open, × removed Laser, chip dragged to front, Done exits`) : fail(JSON.stringify({ badges, tray, afterRemove, afterDrag, done }));
 }},
 { id: 'T2', area: A, name: 'Mouse, touch and pen drag; Shift+Arrow moves, Delete removes', run: async (page, { base }) => {
+  // The drag maths here is horizontal, so the toolbar is pinned to the bottom (Automatic puts it at the side in landscape).
+  await page.context().addInitScript(() => { const p = JSON.parse(localStorage.getItem('mathpad-preferences-v1') || '{}'); if (!p.toolbarPlacement) localStorage.setItem('mathpad-preferences-v1', JSON.stringify(Object.assign(p, { toolbarPlacement: 'bottom' }))); });
   await start(page, base); await page.locator('.nt-customise').click(); await page.waitForTimeout(300);
   const before = await slots(page);
   await synth(page, 'pen', '.nt-cell[data-id=text] .nt-tool'); await page.waitForTimeout(250); const penDrag = (await slots(page))[0] === 'text';
@@ -51,12 +53,13 @@ export default [
   const ok = !clip && (more ? menu > 0 : true) && s.includes('redo');
   return ok ? pass(`${s.length} visible incl. ${more ? 'More with ' + menu + ' tools' : 'no More (all fit)'}; inside viewport`) : fail(JSON.stringify({ s, more, menu, clip }));
 }},
-{ id: 'T5', area: A, name: 'Long-press or caret opens tool options', run: async (page, { base }) => {
+{ id: 'T5', area: A, name: 'Holding a tool opens its options (no caret marks since 5.10)', run: async (page, { base }) => {
   await start(page, base); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   const b = await page.locator('.nt-tool[data-slot=erase]').boundingBox();
   await page.mouse.move(b.x + 22, b.y + 22); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await page.waitForTimeout(300);
   const held = await optionsOpen(page); const caret = await page.evaluate(() => getComputedStyle(document.querySelector('.nt-tool[data-slot=erase]'), '::after').content !== 'none');
-  return held && caret ? pass('hold opens Eraser options; caret drawn on tools with options') : fail(JSON.stringify({ held, caret }));
+  // The owner asked for the small carets to go (5.10): picking or holding a tool opens its options.
+  return held && !caret ? pass('holding Eraser opens its options; no caret marks on the tools') : fail(JSON.stringify({ held, caret }));
 }},
 { id: 'T6', area: A, name: 'Placement top, bottom, left, right; horizontal subdocks', run: async (page, { base }) => {
   await start(page, base); const out = {};
@@ -105,10 +108,11 @@ export default [
 }},
 { id: 'T12', kind: 'B', area: A, name: 'Visible Writing / Insert / View groups', run: async (page, { base }) => {
   await start(page, base);
-  const seps = await page.evaluate(() => [...document.querySelectorAll('#floatingTools .nt-tools > .nt-sep')].filter(s => s.getBoundingClientRect().width || s.getBoundingClientRect().height).length);
-  const labelled = await page.evaluate(() => !!document.querySelector('#floatingTools .nt-tools [role=group][aria-label]'));
-  if (!seps) return missing('no group separators');
-  return labelled ? pass(`${seps} separators, groups labelled for screen readers`) : fail(`${seps} visual separators but groups are not exposed as named groups to assistive tech`);
+  // Since 5.10 the groups are separated by space rather than lines (the owner found the | dividers out of place).
+  const gaps = await page.evaluate(() => [...document.querySelectorAll('#floatingTools .nt-tools > .nt-sep')].filter(s => { const r = s.getBoundingClientRect(), c = getComputedStyle(s); return (r.width >= 6 || r.height >= 6) && c.backgroundImage === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor); }).length);
+  const labelled = await page.evaluate(() => [...document.querySelectorAll('#floatingTools .nt-tools [role=group][aria-label]')].map(g => g.getAttribute('aria-label')));
+  if (!gaps) return missing('no space between the tool groups');
+  return labelled.length >= 2 ? pass(`${gaps} gaps between groups (no divider lines); groups named for screen readers: ${labelled.join(', ')}`) : fail(`${gaps} gaps but groups are not exposed as named groups`);
 }},
 { id: 'T13', area: A, name: 'Hide toolbar from the notebook menu and with F8', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);

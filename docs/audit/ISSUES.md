@@ -36,7 +36,7 @@ Checklist items from the test log that fail are listed here too, under their are
 | E-c | a11y | The editor screen has no heading; the notebook title is a button | fixed (batch 3): a visually hidden h1 holds the notebook name |
 | E-d | a11y | The toolbar has role="toolbar" but every tool is a Tab stop and arrow keys do nothing | fixed (batch 1): one Tab stop, arrows/Home/End, named groups |
 | E-e | ux | Choosing the laser shows a "Laser · fading ink" toast every time | fixed (batch 3): shown only when the laser options do not open |
-| E-f | visual | The guide's tabs look like five bordered buttons, not tabs | open |
+| E-f | visual | The guide's tabs look like five bordered buttons, not tabs | fixed (5.9): the guide sections are tabs |
 
 ## Pen, text and colour
 | # | Tag | Issue | Status |
@@ -69,9 +69,9 @@ Checklist items from the test log that fail are listed here too, under their are
 |---|---|---|---|
 | B13 | bug | Hide toolbar (··· menu, F8) did nothing since 5.4: toolbar.css set `display:flex`, which beat the older hide rule. The menu label still said "Hide Main dock" | fixed (batch 2) |
 | B14 | ux | The guide still says "Open View or press F8 to hide and restore the Main dock" and "Tap Pen, Eraser or Select to show its dock" | fixed (batch 3): every stale passage rewritten |
-| B15 | visual | At 375px, Customise stacks the tools into a tall column with Undo, Redo and Done stuck in the middle | open (batch 4) |
-| B16 | visual | At 375px the notebook title is cut to one letter beside the page controls | open (batch 4) |
-| B17 | visual | The pen's ink-colour dot on the toolbar is hidden by an old rule; the colour only shows in the pen options | open (batch 4: decide whether the dot returns) |
+| B15 | visual | At 375px, Customise stacks the tools into a tall column with Undo, Redo and Done stuck in the middle | fixed (5.9/5.10): Customise wraps tools into rows using the full width |
+| B16 | visual | At 375px the notebook title is cut to one letter beside the page controls | fixed (5.9): phone header keeps the title readable |
+| B17 | visual | The pen's ink-colour dot on the toolbar is hidden by an old rule; the colour only shows in the pen options | left: the pen options show the colour; a dot on an icons-only toolbar would add noise |
 
 ## Findings from testing on the Lenovo Yoga 7 2-in-1 (owner, 28 Nov)
 | # | Tag | Finding | Status |
@@ -87,15 +87,15 @@ Checklist items from the test log that fail are listed here too, under their are
 | Y9 | bug | Zooming into a PDF loses quality | improved (5.9): new imports stored at 1.5–2×. Older imports stay 1× (the original PDF is not stored; changing that is storage work) |
 | Y10 | bug | Infinite canvas is bugged | fixed (5.9): paper and grid were overridden by a 5.5 rule |
 | Y11 | bug | sinx is not recognised as sin of x | fixed (5.9) |
-| Y12 | ux | Graph scaling is weird | open (5.10) |
-| Y13 | ux | Version log entries should make sense; one change is x.x.n | open (log review) |
-| Y14 | ux | Snap to grid should also snap resizing (sides and corners), and needs a better place than Settings and the Shapes options | open (5.10) |
-| Y15 | visual | Tool carets (small dropdown arrows) are not needed | open (5.10) |
-| Y16 | visual | Toolbar: icons only, with an option for text under each | open (5.10) |
-| Y17 | visual | The | dividers in the toolbar do not belong | open (5.10) |
-| Y18 | ux | Vertical layout on a landscape laptop is cluttered and shows little of the page | open (5.10) |
-| Y19 | ux | Maths features could use a UI update | open (5.10) |
-| Y20 | visual | Toolbar icons do not match the Library's finer type; find better icons | open (5.10) |
+| Y12 | ux | Graph scaling is weird | fixed (5.10): graphs resize in proportion from every handle, so the plot fills the card |
+| Y13 | ux | Version log entries should make sense; one change is x.x.n | fixed (5.10): every single-change release is x.x.n; the CHANGELOG now has one entry per version. 5.3.3 is missing from the log (before this work; not invented) |
+| Y14 | ux | Snap to grid should also snap resizing (sides and corners), and needs a better place than Settings and the Shapes options | fixed (5.10): resizing snaps; switch also in Select options |
+| Y15 | visual | Tool carets (small dropdown arrows) are not needed | fixed (5.10) |
+| Y16 | visual | Toolbar: icons only, with an option for text under each | fixed (5.10): Show tool names under icons |
+| Y17 | visual | The | dividers in the toolbar do not belong | fixed (5.10): space between groups |
+| Y18 | ux | Vertical layout on a landscape laptop is cluttered and shows little of the page | improved (5.10): automatic placement puts the toolbar at the side in landscape, options beside it, slimmer header |
+| Y19 | ux | Maths features could use a UI update | improved (5.10): calmer dialogs, segmented actions, live preview, flat result, 4-figure readouts |
+| Y20 | visual | Toolbar icons do not match the Library's finer type; find better icons | fixed (5.10): Phosphor Light |
 
 ## Copy pass (batch 3, design:ux-copy)
 Confirmations now name the action on the button and say what happens and how to undo it; messages use notebook, not note; errors say what to do next. Left as they are: the backup and storage messages ("Notes, pages and images backed up.", "This browser is running low on storage…"), because storage and backup are out of scope.

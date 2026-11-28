@@ -41,11 +41,8 @@
   .dragging-colour #floatingTools .toolbar.nt-bar { pointer-events: none; }
   #floatingTools .toolbar.nt-bar .nt-cell { position: relative; display: block; flex: none; }
 
-  #floatingTools .toolbar.nt-bar .nt-sep {
-    flex: none; width: 1px; height: 22px; margin-inline: 5px; border-radius: 1px;
-    background: color-mix(in srgb, var(--ink) 14%, transparent);
-  }
-  #floatingTools .toolbar.nt-bar .nt-sep-strong { height: 28px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+  /* Groups (Writing, Insert, View, then Undo and Redo) are told apart by space, not by lines. */
+  #floatingTools .toolbar.nt-bar .nt-sep { flex: none; width: 10px; height: 1px; margin: 0; background: none; }
 
   /* ---- tool buttons ---- */
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool {
@@ -76,24 +73,17 @@
     #floatingTools .toolbar.nt-bar .tool-button.nt-tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
   }
 
-  /* selected: tinted tile, the icon lifts and the tool's name appears under it */
+  /* Icons only; the selected tool is a tinted tile. With "Show tool names under icons" every tool shows its name. */
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool.selected,
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); }
-  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool.selected .icon,
-  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool[aria-pressed="true"] .icon { translate: -50% calc(-50% - 6px); }
-  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool.selected > span:not(.ink-dot),
-  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool[aria-pressed="true"] > span:not(.ink-dot) { opacity: 1; translate: 0 0; }
+  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool .icon { translate: -50% calc(-50% - 7px); }
+  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool > span:not(.ink-dot) { opacity: 1; translate: 0 0; font-size: 10px; font-weight: 400; bottom: 5px; }
+  #floatingTools[data-labels="true"] .toolbar.nt-bar { --nt-size: 52px; }
   #floatingTools .toolbar.nt-bar .is-pinned .tool-button.nt-tool > span { display: none; }
   #floatingTools .toolbar.nt-bar .is-pinned .tool-button.nt-tool .icon { translate: -50% -50%; }
 
-  /* a small caret marks tools that have options (also reachable by holding the tool) */
-  #floatingTools .toolbar.nt-bar .tool-button.nt-opts::after {
-    content: ''; position: absolute; top: 8px; right: 7px; left: auto; bottom: auto;
-    width: 4px; height: 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; border-radius: 0;
-    background: none; opacity: .5; transform: rotate(45deg); transition: opacity .15s ease-out, transform .18s ease-out;
-  }
-  #floatingTools .toolbar.nt-bar .tool-button.nt-opts[aria-expanded="true"]::after,
-  #floatingTools .toolbar.nt-bar .tool-button.nt-opts.selected::after { opacity: .8; }
+  /* Tools with options have no caret: picking the tool (or holding it) opens them. */
+  #floatingTools .toolbar.nt-bar .tool-button.nt-opts::after { content: none; }
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool .ink-dot { display: none; } /* the pen tool's options show the colour instead */
 
   /* ---- customise button ---- */
@@ -149,9 +139,15 @@
   #floatingTools[data-position="right"] .toolbar.nt-bar { right: clamp(8px, 1.55vw, 26px); }
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-tools,
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-pinned { flex-direction: column; }
-  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-sep { width: 22px; height: 1px; margin: 5px 0; }
-  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-sep-strong { width: 28px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-sep { width: 1px; height: 10px; }
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-customise { margin: 2px 0 0; }
+
+  /* Tool options beside a side toolbar, level with the active tool (positions come from editor.js placeSideDock). */
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock {
+    top: var(--side-dock-y, 12px); bottom: auto; translate: none; max-width: calc(100% - var(--side-dock-x, 80px) - 12px);
+  }
+  #floatingTools[data-position="left"] .active-tool-dock { left: var(--side-dock-x, 80px); right: auto; }
+  #floatingTools[data-position="right"] .active-tool-dock { right: var(--side-dock-x, 80px); left: auto; }
 
   /* ---- drag ghost, tray and live region ---- */
   body.nt-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
@@ -207,7 +203,7 @@
   /* Small screens: keep every control at least 44px and let the tray use the full width. */
   @media (max-width: 520px) {
     #floatingTools .toolbar.nt-bar { --nt-size: 42px; }
-    #floatingTools .toolbar.nt-bar .nt-sep { margin-inline: 3px; }
+    #floatingTools .toolbar.nt-bar .nt-sep { width: 6px; }
   }
   @media (pointer: coarse) {
     #floatingTools .toolbar.nt-bar .nt-customise { width: 44px; height: 44px; }
