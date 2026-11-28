@@ -23,6 +23,7 @@
   }
   #floatingTools .toolbar.nt-bar.is-editing .nt-tools { flex-wrap: wrap; overflow: visible; gap: 8px 4px; }
   #floatingTools .toolbar.nt-bar .nt-pinned { display: flex; flex: none; align-items: center; gap: 2px; }
+  #floatingTools .toolbar.nt-bar .nt-group { display: contents; }
   #floatingTools .toolbar.nt-bar .nt-cell { position: relative; display: block; flex: none; }
 
   #floatingTools .toolbar.nt-bar .nt-sep {

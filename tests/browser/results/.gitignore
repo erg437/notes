@@ -1,0 +1,6 @@
+# Keep only the merged result of each full run; per-configuration logs and quick runs are scratch.
+*
+!.gitignore
+!baseline-*.json
+!batch*.json
+batch*-c*.json

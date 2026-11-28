@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=25"><link rel="icon" sizes="32x32" href="./favicon.png?v=25">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.7"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.7">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=25"></script>
+  <script src="./palette.js?v=5.7"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -19,28 +19,28 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=37">
+  <link rel="stylesheet" href="./legacy.css?v=5.7">
   <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
   <script defer src="./vendor/math.js"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  <script defer src="./study.js?v=25"></script>
-  <script defer src="./math-actions.js?v=25"></script>
-  <script defer src="./handwriting.js?v=25"></script>
-  <script defer src="./pdf-text.js?v=25"></script>
-  <script defer src="./paper-grid.js?v=25"></script>
-  <script defer src="./graph-inspect.js?v=25"></script>
-  <script defer src="./notebook.js?v=25"></script>
-  <script defer src="./workspace-tools.js?v=34"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=25">
-  <script defer src="./paper-geometry.js?v=25"></script>
-  <script defer src="./ink-geometry.js?v=36"></script>
-  <script defer src="./toolbar.js?v=34"></script>
-  <script defer src="./studio.js?v=39"></script>
-  <script defer src="./ink-studio.js?v=36"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=49">
-  <link rel="stylesheet" href="./ui.css?v=51">
-  <script defer src="./book-turn.js?v=25"></script>
-  <script defer src="./app.js?v=41"></script>
+  <script defer src="./study.js?v=5.7"></script>
+  <script defer src="./math-actions.js?v=5.7"></script>
+  <script defer src="./handwriting.js?v=5.7"></script>
+  <script defer src="./pdf-text.js?v=5.7"></script>
+  <script defer src="./paper-grid.js?v=5.7"></script>
+  <script defer src="./graph-inspect.js?v=5.7"></script>
+  <script defer src="./notebook.js?v=5.7"></script>
+  <script defer src="./workspace-tools.js?v=5.7"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.7">
+  <script defer src="./paper-geometry.js?v=5.7"></script>
+  <script defer src="./ink-geometry.js?v=5.7"></script>
+  <script defer src="./toolbar.js?v=5.7"></script>
+  <script defer src="./studio.js?v=5.7"></script>
+  <script defer src="./ink-studio.js?v=5.7"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.7">
+  <link rel="stylesheet" href="./ui.css?v=5.7">
+  <script defer src="./book-turn.js?v=5.7"></script>
+  <script defer src="./app.js?v=5.7"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -212,6 +212,7 @@
         </div>
       </div>
 
+      <div class="reading-pill" id="readingPill" hidden><svg class="icon" aria-hidden="true"><use href="#i-read"/></svg><span>Reading</span><button type="button" id="readingEdit">Edit</button></div>
       <div class="floating-tools" id="floatingTools" data-position="bottom">
         <div class="active-tool-dock" id="activeToolDock" aria-label="Tool options" hidden>
         <div class="ink-menu tool-options" id="inkMenu" aria-label="Ink settings" hidden>
@@ -380,21 +381,22 @@
   </div>
 
   <div class="panel" id="pageMenu" aria-label="Page options" hidden>
-    <div class="panel-label">Jump to page</div>
+    <div class="panel-label">Go to page</div>
     <form id="jumpForm" class="jump-form"><label for="jumpNumber">Page</label><input id="jumpNumber" aria-label="Page number" type="number" inputmode="numeric" required min="1" step="1"><button class="quiet-button" type="submit">Go</button></form>
     <button type="button" class="quiet-button bookmarks-filter" id="pageBookmarksOnly" aria-pressed="false">Bookmarks</button>
     <div class="page-jumps" id="pageJumps"></div>
     <div class="menu-separator"></div>
+    <div class="panel-label">This page</div>
     <div class="menu-fields page-fields">
-      <label>Paper<select id="pagePaper"><option value="">Use note paper</option><option value="grid">Grid</option><option value="lined">Lined</option><option value="dots">Dots</option><option value="blank">Blank</option><option value="cornell">Cornell notes</option></select></label>
+      <label>Paper<select id="pagePaper"><option value="">Same as notebook</option><option value="grid">Grid</option><option value="lined">Lined</option><option value="dots">Dots</option><option value="blank">Blank</option><option value="cornell">Cornell notes</option></select></label>
     </div>
     <button class="menu-action icon-action" id="bookmarkPage" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span>Bookmark this page</span></button>
-    <button class="menu-action icon-action" id="insertPdfHere" type="button"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg>Insert PDF here</button>
-    <button class="menu-action" id="addPage" type="button">Add a page</button>
-    <button class="menu-action" id="clearPage" type="button">Clear page</button>
-    <button class="menu-action danger" id="deletePage" type="button">Delete page</button>
+    <button class="menu-action icon-action" id="insertPdfHere" type="button"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg><span>Insert a PDF here</span></button>
+    <button class="menu-action icon-action" id="addPage" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add a page at the end</span></button>
+    <button class="menu-action icon-action" id="clearPage" type="button"><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg><span>Clear this page</span></button>
+    <div class="menu-separator"></div>
+    <button class="menu-action icon-action danger" id="deletePage" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete this page</span></button>
   </div>
-
   <div class="panel shape-menu tool-dock" id="shapeMenu" aria-label="Shapes and images" hidden>
     <div class="tool-dock-title"><strong>Shapes</strong></div>
     <div class="shape-locks">
@@ -462,7 +464,7 @@
       <nav class="settings-index" aria-label="Settings sections">
         <button class="quiet-button" type="button" data-settings="all" aria-pressed="false">All settings</button>
         <button class="quiet-button" type="button" data-settings="appearance" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg>Display</button><button class="quiet-button" type="button" data-settings="writing" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Pen</button><button class="quiet-button" type="button" data-settings="selection" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-lasso"/></svg>Select</button><button class="quiet-button" type="button" data-settings="maths" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-equation"/></svg>Maths</button><button class="quiet-button" type="button" data-settings="notebook" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Notes</button>
-        <button class="quiet-button" type="button" data-settings="prompts" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Prompts</button><button class="quiet-button" type="button" data-settings="testing" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg>In testing</button>
+        <button class="quiet-button" type="button" data-settings="prompts" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Prompts</button><button class="quiet-button" type="button" data-settings="testing" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg>Labs</button>
       </nav>
       <fieldset data-settings-section="appearance"><legend><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg>Display</legend>
         <details class="setting-group" id="paletteSettings">
@@ -531,13 +533,17 @@
         <label class="setting-row">Show familiar exact values on graphs<input class="setting-switch" id="exactValues" type="checkbox" role="switch"></label>
         <label class="setting-row">Default handwriting mode<select id="recognitionPreference"><option value="math">LaTeX</option><option value="text">Writing</option></select></label>
       </fieldset>
-      <fieldset data-settings-section="testing" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg>In testing</legend>
+      <fieldset data-settings-section="testing" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg>Labs</legend>
+        <label class="setting-row labs-master" data-setting-search="labs experimental beta testing">Labs<input class="setting-switch" id="labsEnabled" type="checkbox" role="switch" aria-describedby="labsNote"></label>
+        <p class="setting-note" id="labsNote">Try features that are still being finished. Switch Labs off to turn them all off at once.</p>
+        <div class="labs-features" id="labsFeatures">
         <label class="setting-row" data-setting-search="beta experimental reveal data physics chemistry algebra">Show experimental tools<input class="setting-switch" id="showBetaTools" type="checkbox" role="switch"></label>
         <p class="setting-note">Makes Algebra, Reveal working, Plot from data, Physics and Chemistry available in the toolbar and Find an action.</p>
         <label class="setting-row" data-setting-search="beta experimental handwriting ocr mixed latex writing">Automatic handwriting mode<input class="setting-switch" id="autoRecognition" type="checkbox" role="switch"></label>
-        <p class="setting-note">Tries to choose between writing, maths and a mix of both. You can still choose Writing or LaTeX.</p>
+        <p class="setting-note">Tries to choose between writing, maths and a mix of both. You can still choose Writing or Maths.</p>
         <label class="setting-row" data-setting-search="pdf text select convert scan ocr">Select and convert PDF text<input class="setting-switch" id="pdfTextSelect" type="checkbox" role="switch"></label>
         <p class="setting-note">With Select → Object, drag across words or box them in, then choose Convert. Scans are read in your browser.</p>
+        </div>
       </fieldset>
       <button type="button" class="menu-action reset-all" id="resetAllPreferences">Reset all settings to defaults</button><p id="settingsNoMatches" class="setting-note" role="status" hidden>No matching settings.</p>
     </div>
@@ -641,7 +647,8 @@
       </section>
       <section class="guide-section" id="guideVersions" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.6.2</strong><span>Centred equation box</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equation box fixes the text alignment.</p><div class="release-topics"><details class="release-topic"><summary>Equation box</summary><p>The text sits centred in the box, and the box grows as you add lines instead of pinning the text to the top edge.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.7</strong><span>Back and Forward, a reading pill and one Labs switch</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The browser’s Back and Forward buttons now move around _notes, and a round of fixes from a full test of every feature.</p><div class="release-topics"><details class="release-topic"><summary>Back and Forward</summary><p>The address follows the library view, folder, notebook and page, so Back returns to where you were instead of leaving the site, and a refresh or a shared link opens the same place.</p></details><details class="release-topic"><summary>Reading</summary><p>Read only mode shows a Reading pill at the bottom of the page with an Edit button, so you can always see you are reading and get back to writing in one tap.</p></details><details class="release-topic"><summary>Page menu</summary><p>The page menu is split into Go to page and This page. Delete this page comes last, on its own, and still asks first.</p></details><details class="release-topic"><summary>Toolbar</summary><p>Tools sit in labelled Writing, Insert and View groups for screen readers, and the arrow keys move between tools.</p></details><details class="release-topic"><summary>Labs</summary><p>One Labs switch in Settings turns every experimental feature on or off at once. Settings opens on All settings.</p></details><details class="release-topic"><summary>Fixes</summary><p>Escape keeps the text you typed in a text box. Sticky notes are no longer lost when you start typing straight away. The second notebook picker starts on your most recent notebook. Text box headings use the serif. Recently deleted no longer shows the Continue writing row. Library buttons no longer wrap on tablets, and header buttons are 44px on touch screens.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.6.2</strong><span>Centred equation box</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equation box fixes the text alignment.</p><div class="release-topics"><details class="release-topic"><summary>Equation box</summary><p>The text sits centred in the box, and the box grows as you add lines instead of pinning the text to the top edge.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.6.1</strong><span>One layout for the version log, and matching icons</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The version log follows one layout, and icons match the library.</p><div class="release-topics"><details class="release-topic"><summary>Version log</summary><p>Every version shows a short summary, then topics you can open. Versions and topics share one arrow, and the heading no longer lets text show through when you scroll.</p></details><details class="release-topic"><summary>Icons</summary><p>Icons in the notebook use two sizes and one line weight, like the library.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.6</strong><span>The notebook looks like the library</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The notebook now uses the library’s own look, so moving between them feels like one app.</p><div class="release-topics"><details class="release-topic"><summary>Header</summary><p>The notebook header matches the library header. The italic _notes wordmark takes you back to the library, a thin rule runs underneath, and Read, Find an action, Settings and More use the same bordered buttons.</p></details><details class="release-topic"><summary>Corners, lines and weights</summary><p>Corners are 8px like the library, thin lines replace heavy shadows, and text is regular weight instead of bold.</p></details><details class="release-topic"><summary>Dialogs</summary><p>Dialogs sit on a soft blurred backdrop instead of a pale overlay, and no longer glow on dark palettes.</p></details><details class="release-topic"><summary>This guide</summary><p>Every version follows one layout: a short summary, with topics you can open. Versions and topics share one arrow.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.5.1</strong><span>No glow around the page</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The glow around the page is gone.</p><div class="release-topics"><details class="release-topic"><summary>Shadows</summary><p>On dark palettes the page and toolbar shadows were tinted with the light ink colour, so they glowed. Shadows are now always dark, and the desk is a flat colour.</p></details></div></div></details>

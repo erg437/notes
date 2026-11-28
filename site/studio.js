@@ -60,21 +60,49 @@
     const gallery=$('gallery'), galleryState={view:'all',folder:'',cover:null,edit:null,trash:false};
     let railFilter=false, railSignature='', beforeRead='pen', frame=0;
     function isHome(){return document.body.classList.contains('gallery-open');}
-    function rememberActiveNotebook(id) {
-      const hash=id&&app.notes.some(note=>note.id===id)?activeNotebookHash+encodeURIComponent(id):
-        location.hash.startsWith(activeNotebookHash)?'':null;
-      if(hash===null||location.hash===hash)return;
-      history.replaceState(history.state,'',location.pathname+location.search+hash);
+    /* Browser history. Every view has an address: #library, #library/pinned, #library/trash,
+       #folder=<name>, #note=<id> and #note=<id>&page=<n>. Explicit navigation adds a history entry,
+       so Back and Forward work; incidental changes (scrolling to another page) only update the address. */
+    let restoring=false, pushPage=false;
+    function route(){
+      if(isHome()){const v=galleryState.view;return v==='folder'?'#folder='+encodeURIComponent(galleryState.folder):v==='all'?'#library':'#library/'+v;}
+      const n=api.current();if(!n)return '#library';
+      return activeNotebookHash+encodeURIComponent(n.id)+(n.layout!=='canvas'?'&page='+((app.pageIndex|0)+1):'');
     }
-    function restoreActiveNotebook() {
-      if(!location.hash.startsWith(activeNotebookHash))return;
-      let id='';
-      try { id=decodeURIComponent(location.hash.slice(activeNotebookHash.length)); } catch {}
-      const note=app.notes.find(item=>item.id===id);
-      if (!note) {rememberActiveNotebook('');return;}
-      if (note!==api.current()) api.activate(note);
-      enter();
+    function syncAddress(push){
+      if(restoring)return;const hash=route();if(location.hash===hash)return;
+      history[push?'pushState':'replaceState']({notes:true},'',location.pathname+location.search+hash);
     }
+    function parseRoute(hash){
+      if(hash.startsWith(activeNotebookHash)){
+        const [idPart,pagePart]=hash.slice(activeNotebookHash.length).split('&page=');let id='';try{id=decodeURIComponent(idPart);}catch{}
+        return {note:id,page:pagePart?Math.max(0,(parseInt(pagePart,10)||1)-1):null};
+      }
+      if(hash.startsWith('#folder=')){let folder='';try{folder=decodeURIComponent(hash.slice(8));}catch{}return {view:'folder',folder};}
+      const m=hash.match(/^#library(?:\/(pinned|trash))?$/);return m?{view:m[1]||'all'}:null;
+    }
+    function applyRoute(r){
+      restoring=true;
+      try{
+        const note=r?.note&&app.notes.find(item=>item.id===r.note);
+        if(note){
+          if(note!==api.current())api.activate(note);
+          if(isHome())enter();
+          if(r.page!=null&&r.page!==app.pageIndex)requestAnimationFrame(()=>{restoring=true;api.jump(r.page);markPage();restoring=false;});
+          return;
+        }
+        if(!isHome())home({quiet:true});
+        const view=r?.view==='folder'&&!app.folders.some(f=>f.name===r.folder)?'all':(r?.view||'all');
+        switchView(view,view==='folder'?r.folder:'');
+      }finally{restoring=false;}
+    }
+    function rememberActiveNotebook(){syncAddress(false);}
+    function restoreActiveNotebook(){
+      const r=parseRoute(location.hash);
+      if(r)applyRoute(r);
+      history.replaceState({notes:true},'',location.pathname+location.search+route());
+    }
+    addEventListener('popstate',()=>applyRoute(parseRoute(location.hash)));
     function art(note) {
       const choices=Object.keys(covers).filter(k=>k!=='solid');
       const seed=Array.from(note.id||'').reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,0);
@@ -100,29 +128,28 @@
       animation.onfinish=()=>{cover.remove();if(flyingCover===cover)flyingCover=null;};
     }
     function home(options={}) {
-      rememberActiveNotebook('');
-      if(isHome()){render();return;}
+      if(isHome()){render();syncAddress(false);return;}
       const quiet=options.quiet===true;
       document.body.classList.toggle('gallery-arriving',!quiet);
       const note=api.current(),from=coverRect($('mastCover'));setFocus(false,false);
       api.finish();api.remember();api.close();api.flush();closePanels();
       document.body.classList.add('gallery-open');document.querySelector('.app-shell').inert=true;
-      gallery.hidden=false; document.title='_notes · Your notebooks'; render();if(!quiet)carryCover(note,from,coverRect(bookOnShelf(note.id)));
+      gallery.hidden=false; document.title='_notes · Your notebooks'; render();syncAddress(!options.quiet);if(!quiet)carryCover(note,from,coverRect(bookOnShelf(note.id)));
       requestAnimationFrame(()=>{$('shelfTitle').setAttribute('tabindex','-1');$(options.search?'librarySearch':'shelfTitle').focus({preventScroll:true});});
     }
     function enter() {
       api.close();
       app.dockOpen = false;
       api.docks();
-      rememberActiveNotebook(api.current()?.id);
       document.body.classList.remove('gallery-open','gallery-arriving');gallery.hidden=true;
+      syncAddress(true);
       document.querySelector('.app-shell').inert=false;document.title=api.name(api.current())+' · _notes';
       requestAnimationFrame(()=>{api.resize();api.focusCanvas();});
     }
     function openNote(note){const from=coverRect(bookOnShelf(note.id));api.activate(note);enter();carryCover(note,from,coverRect($('mastCover')));}
     function switchView(view,folder='') {
       galleryState.view=view; galleryState.folder=folder;app.folderFilter=view==='folder'?folder:'';
-      $('librarySearch').value='';render();
+      $('librarySearch').value='';render();syncAddress(true);
     }
     function noteTile(note) {
       const tile=elem('article','shelf-tile');tile.dataset.shelfId=note.id;
@@ -170,6 +197,7 @@
       area.classList.toggle('list-mode',prefs.shelfList||trash);
       $('shelfSort').parentElement.hidden=trash;$('emptyTrash').hidden=!trash;
       if(trash){
+        $('continueRow').hidden=true;$('continueItems').replaceChildren();
         area.replaceChildren();shelfTiles.clear();
         const all=api.archives();$('emptyTrash').disabled=!all.length;
         const items=all.filter(e=>!terms.length||terms.every(t=>e.name.toLowerCase().includes(t)));
@@ -245,9 +273,17 @@
     $('gallerySettings').onclick=api.settings;$('galleryGuide').onclick=()=>{$('openGuide').click();document.querySelector('[data-guide*="ersion" i]')?.click();};
     $('galleryNewFolder').onclick=()=>api.folder();$('galleryFolderOptions').onclick=e=>api.folderOptions(e.currentTarget);$('galleryNew').onclick=()=>openCover(null);$('browseCovers').onclick=()=>openCover(null);
     $('galleryImport').onclick=()=>$('importPdf').click();$('changeCover').onclick=()=>openCover(api.menuNote());
-    $('librarySearch').oninput=render;$('shelfSort').value=prefs.shelfSort;$('shelfSort').onchange=e=>{prefs.shelfSort=e.target.value;persist();render();};
+    $('librarySearch').oninput=render;
+    // Narrow screens cannot fit the full placeholder, so it shortens rather than being cut off.
+    const narrow=matchMedia('(max-width: 560px)'), placeholder=()=>{$('librarySearch').placeholder=narrow.matches?'Search':'Search notebooks';};
+    placeholder();narrow.addEventListener('change',placeholder);$('shelfSort').value=prefs.shelfSort;$('shelfSort').onchange=e=>{prefs.shelfSort=e.target.value;persist();render();};
     $('shelfView').onclick=()=>{prefs.shelfList=!prefs.shelfList;persist();render();};
-    function markPage(){Array.from($('railThumbs').children).forEach(el=>el.setAttribute('aria-current',el.dataset.index==app.pageIndex?'page':'false'));}
+    function markPage(){
+      Array.from($('railThumbs').children).forEach(el=>el.setAttribute('aria-current',el.dataset.index==app.pageIndex?'page':'false'));
+      if(!isHome()){syncAddress(pushPage);pushPage=false;}
+    }
+    // Buttons that jump to a page add a history entry; scrolling and swiping only update the address.
+    for(const id of ['nextLeaf','previousLeaf','pageJumps'])$(id)?.addEventListener('click',()=>{pushPage=true;},true);
     let thumbObserver;
     function rail(force){
       const panel=$('pageRail'),note=api.current();if(panel.hidden||!note)return;
@@ -260,7 +296,7 @@
       for(let i=0;i<count;i++){
         const marked=!!note.pageOptions?.[i]?.bookmarked;if(railFilter&&!marked)continue;
         const row=elem('div','thumb-row');row.dataset.index=i;
-        const link=button('Page '+(i+1),()=>{api.jump(i);markPage();if(window.innerWidth<650)toggleRail(false);},null,'thumb-jump');
+        const link=button('Page '+(i+1),()=>{pushPage=true;api.jump(i);markPage();if(window.innerWidth<650)toggleRail(false);},null,'thumb-jump');
         const preview=elem('canvas','thumb-paper');preview.dataset.page=i;preview.width=304;preview.height=Math.round(304*1100/NotesPaperGeometry.logicalWidth(note));link.prepend(preview);
         const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{api.bookmark(i,!marked);rail(true);},'bookmark','thumb-flag icon-button');
         flag.setAttribute('aria-pressed',String(marked));flag.setAttribute('aria-label',marked?'Remove bookmark from page '+(i+1):'Bookmark page '+(i+1));flag.disabled=app.readOnly;
@@ -278,7 +314,8 @@
       app.readLayout=null;app.readOnly=value;api.prompts();document.body.classList.toggle('reading-only',value);$('noteTitle').readOnly=value;
       $('readingMode').setAttribute('aria-pressed',String(value));$('readingMode').title=value?'Return to writing':'Read only';
       if(!value)api.pick(beforeRead==='laser'?'pen':beforeRead);api.resize();rail(true);
-      api.toast(value?'Read only · scroll and zoom':'Writing enabled','action');
+      // The pill shows the state for as long as it lasts; a toast would only flash it.
+      $('readingPill').hidden=!value;
     }
     function setFocus(on,focusCanvas=true){
       if(document.body.classList.contains('writing-focus-mode')===on)return;
@@ -289,6 +326,7 @@
     $('writingFocusMode').onclick=()=>setFocus(true);$('exitWritingFocus').onclick=()=>setFocus(false);
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('writing-focus-mode')&&!document.querySelector('dialog[open],.panel:not([hidden])')&&!e.target.closest('input,textarea,[contenteditable=true]')){e.preventDefault();e.stopImmediatePropagation();setFocus(false);}},true);
     $('readingMode').onclick=()=>readOnly(!app.readOnly);
+    $('readingEdit').onclick=()=>{readOnly(false);api.focusCanvas();};
     function noteChanged(){if(app.readOnly)readOnly(false);const n=api.current();if(n){
         const jacket=art(n);$('mastCover').replaceChildren(jacket);
         const colours={estuary:'#52665a',orrery:'#4e526b',contour:'#886947',herbarium:'#73483e',solid:n.cover?.colour||'#9c5840',upload:'#575754'};
@@ -437,7 +475,16 @@
     }).observe($('floatingTools').querySelector('.toolbar'));
     const noticeObserver=new ResizeObserver(placeNotice);['activeToolDock','floatingTools','pageRail','writingStrip'].forEach(id=>noticeObserver.observe($(id)));
     $('laserColour').value=prefs.laserColour;$('laserColour').oninput=e=>{prefs.laserColour=e.target.value;};$('laserColour').onchange=persist;
-    function settings(){syncPrompts();for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize']){
+    // Labs: one switch for every experimental feature. Its state is derived from the features
+    // themselves, so nothing new is stored; the individual switches show only while Labs is on.
+    const labFeatures=['showBetaTools','autoRecognition','pdfTextSelect'];
+    function syncLabs(){const on=labFeatures.some(id=>$(id)?.checked);$('labsEnabled').checked=on;$('labsFeatures').hidden=!on;}
+    $('labsEnabled').addEventListener('change',e=>{
+      for(const id of labFeatures){const box=$(id);if(box&&box.checked!==e.target.checked){box.checked=e.target.checked;box.dispatchEvent(new Event('change',{bubbles:true}));}}
+      syncLabs();
+    });
+    for(const id of labFeatures)$(id)?.addEventListener('change',()=>{$('labsEnabled').checked=labFeatures.some(f=>$(f)?.checked);});
+    function settings(){syncLabs();syncPrompts();for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize']){
       const el=$(id),val=prefs[id==='defaultPaperSize'?'paperSize':id];if(el.type==='checkbox')el.checked=val;else el.value=val;
     }theme();}
     for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize'])$(id).onchange=e=>{

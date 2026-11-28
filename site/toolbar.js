@@ -158,15 +158,21 @@
     }
     const sep = () => { const s = elem('span', 'nt-sep'); s.setAttribute('role', 'separator'); return s; };
 
+    const GROUP_NAME = { write: 'Writing tools', insert: 'Insert tools', view: 'View tools' };
     function paint(visible, overflow) {
       Object.values(oldButtons).forEach(b => holder.append(b));
       const parts = [];
-      let last = null;
+      let last = null, group = null;
       for (const id of visible) {
         const g = GROUP[id] || 'view';
-        if (last && g !== last) parts.push(sep());
+        if (g !== last) {
+          if (last) parts.push(sep());
+          // Groups are named for assistive technology; display: contents keeps the layout flat.
+          group = elem('div', 'nt-group'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', GROUP_NAME[g]);
+          parts.push(group);
+        }
         last = g;
-        parts.push(cell(id));
+        group.append(cell(id));
       }
       if (overflow.length) {
         if (parts.length) parts.push(sep());
@@ -205,6 +211,14 @@
       api.updateInkButton();
       api.docks();
       if (editing) { paintTray(); placeTray(); }
+      rove();
+    }
+    // One Tab stop for the whole toolbar; arrow keys, Home and End move between its buttons.
+    const focusables = () => [...dock.querySelectorAll('.nt-tool, .nt-customise')].filter(b => b.getBoundingClientRect().width && !b.disabled);
+    function rove(target) {
+      const all = focusables(); if (!all.length) return;
+      const current = target || all.find(b => b.tabIndex === 0) || all.find(b => b.getAttribute('aria-pressed') === 'true') || all[0];
+      all.forEach(b => { b.tabIndex = b === current ? 0 : -1; });
     }
     function paintCustomise() {
       customise.replaceChildren();
@@ -316,7 +330,19 @@
     }, true);
 
     dock.addEventListener('keydown', e => {
-      if (!editing) return;
+      if (!editing) {
+        const vertical = ['left', 'right'].includes(app.toolbarPosition);
+        const keys = vertical ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: 1, ArrowLeft: -1 };
+        const all = focusables(), at = all.indexOf(document.activeElement);
+        if (at < 0) return;
+        let to = null;
+        if (e.key in keys) to = all[(at + keys[e.key] + all.length) % all.length];
+        else if (e.key === 'Home') to = all[0];
+        else if (e.key === 'End') to = all[all.length - 1];
+        if (!to) return;
+        e.preventDefault(); rove(to); to.focus();
+        return;
+      }
       const t = e.target.closest('.nt-cell:not(.is-pinned) .nt-tool');
       if (!t) return;
       const id = t.dataset.slot;
@@ -334,7 +360,8 @@
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         const all = [...dock.querySelectorAll('.nt-cell:not(.is-pinned) .nt-tool')];
-        all[all.indexOf(t) + (e.key === 'ArrowLeft' ? -1 : 1)]?.focus();
+        const to = all[all.indexOf(t) + (e.key === 'ArrowLeft' ? -1 : 1)];
+        if (to) { rove(to); to.focus(); }
       }
     });
     document.addEventListener('keydown', e => {
@@ -403,6 +430,7 @@
       document.addEventListener('pointerup', up);
       document.addEventListener('pointercancel', cancel);
     }
+    dock.addEventListener('focusin', e => { const b = e.target.closest('.nt-tool, .nt-customise'); if (b) rove(b); });
     dock.addEventListener('pointerdown', e => {
       const t = e.target.closest('.nt-cell:not(.is-pinned) .nt-tool');
       if (!t || e.target.closest('.nt-remove')) return;

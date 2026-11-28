@@ -1,0 +1,59 @@
+import { pass, fail, missing, openApp, openFirst, visible } from './lib.mjs';
+const A = 'Responsive, accessibility, speed and offline';
+async function clipped(page) {
+  return page.evaluate(() => { const bad = []; document.querySelectorAll('button, a, input, select, [role=button]').forEach(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || !r.height || c.visibility === 'hidden' || e.closest('[hidden], dialog:not([open]), .panel[hidden]')) return; let sc = e.parentElement; while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowX)) sc = sc.parentElement; if (sc && sc !== document.documentElement && sc !== document.body) return; if (r.right > innerWidth + 1 || r.left < -1) bad.push((e.id || e.getAttribute('aria-label') || e.textContent.trim()).slice(0, 24)); }); const sx = document.documentElement.scrollWidth > innerWidth + 1; return { bad: bad.slice(0, 6), n: bad.length, sx }; });
+}
+export default [
+{ id: 'R1', kind: 'B', area: A, name: 'Layout at 1440, 820, 500, 375, portrait and landscape', matrix: 'once', run: async (page, { base }) => {
+  const out = {}; const sizes = [[1440, 900], [820, 1180], [1180, 820], [500, 900], [375, 812], [812, 375]];
+  for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await openApp(page, base); const lib = await clipped(page); await openFirst(page); const ed = await clipped(page); out[w + 'x' + h] = { lib: lib.n + (lib.sx ? '+scroll' : ''), ed: ed.n + (ed.sx ? '+scroll' : ''), sample: [...lib.bad, ...ed.bad].slice(0, 3) }; }
+  const ok = Object.values(out).every(v => v.lib === '0' && v.ed === '0');
+  return ok ? pass('no off-screen controls or sideways scroll at any size') : fail(JSON.stringify(out));
+}},
+{ id: 'R2', kind: 'B', area: A, name: 'Narrow screens: no clipped toolbar, hidden actions, wrapping library buttons, desktop scrollbars', matrix: 'once', run: async (page, { base }) => {
+  const out = {};
+  for (const w of [820, 500, 375]) { await page.setViewportSize({ width: w, height: 900 }); await openApp(page, base);
+    const wrap = await page.evaluate(() => [...document.querySelectorAll('.gallery-create button, .gallery-header button')].filter(b => b.getBoundingClientRect().height > 48).map(b => b.textContent.trim().slice(0, 16)));
+    const bars = await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => { const c = getComputedStyle(e); return (c.overflowX === 'auto' || c.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 1 && e.offsetHeight - e.clientHeight > 2; }).map(e => e.className.toString().slice(0, 20)));
+    await openFirst(page); const tb = await page.evaluate(() => { const r = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
+    const actions = await page.evaluate(() => ['#findAction', '#topSettings', '#currentNoteOptions', '#returnGallery'].filter(s => { const e = document.querySelector(s); const r = e?.getBoundingClientRect(); return !r || !r.width || r.right > innerWidth; }));
+    out[w] = { wrap, bars, toolbarInView: tb, hiddenActions: actions }; }
+  const ok = Object.values(out).every(v => !v.wrap.length && !v.bars.length && v.toolbarInView && !v.hiddenActions.length);
+  return ok ? pass('820, 500 and 375: toolbar in view, header actions visible, no wrapping buttons or desktop scrollbars') : fail(JSON.stringify(out).slice(0, 400));
+}},
+{ id: 'R3', area: A, name: '44px touch targets', matrix: 'once', context: { hasTouch: true, isMobile: true }, run: async (page, { base }) => {
+  await page.setViewportSize({ width: 820, height: 1180 }); await openApp(page, base); await openFirst(page);
+  const small = await page.evaluate(() => [...document.querySelectorAll('.notebook-mast button, #floatingTools button, .page-intro button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.width < 43.5 || r.height < 43.5) && !b.closest('[hidden]'); }).map(b => (b.id || b.dataset.slot || b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 18) + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)));
+  return small.length === 0 ? pass('every header, toolbar and prompt control ≥44px on touch') : fail(`${small.length} under 44px: ${small.slice(0, 8).join(', ')}`);
+}},
+{ id: 'R4', kind: 'B', area: A, name: 'Web app manifest and service worker', matrix: 'once', run: async (page, { base }) => {
+  await openApp(page, base); await page.waitForTimeout(800);
+  const r = await page.evaluate(async () => ({ manifest: document.querySelector('link[rel=manifest]')?.href || '', sw: 'serviceWorker' in navigator ? !!(await navigator.serviceWorker.getRegistration()) : false }));
+  return r.manifest && r.sw ? pass('manifest linked; service worker registered') : missing(JSON.stringify(r));
+}},
+{ id: 'R5', kind: 'B', area: A, name: 'MathJax and PDF.js bundled for offline use', matrix: 'once', run: async (page, { base }) => {
+  await openApp(page, base);
+  const r = await page.evaluate(() => [...document.scripts].map(s => s.src).filter(s => /mathjax|pdf/i.test(s)));
+  const origin = new URL(base).origin; const remote = r.filter(s => !s.startsWith(origin));
+  return r.length && !remote.length ? pass('served from the site: ' + r.map(s => s.split('/').slice(-2).join('/')).join(', ')) : fail('loaded from a CDN: ' + remote.map(s => new URL(s).host).join(', '));
+}},
+{ id: 'R6', kind: 'B', area: A, name: 'Handwriting model and maths engine load on first use', matrix: 'once', run: async (page, { base }) => {
+  const reqs = []; page.on('request', r => reqs.push(r.url())); await openApp(page, base); await openFirst(page); await page.waitForTimeout(800);
+  const early = reqs.filter(u => /math\.js|\.onnx|ort-wasm|ort\.wasm/.test(u)).map(u => u.split('/').pop().split('?')[0]);
+  return early.length === 0 ? pass('no model or maths engine requests on startup') : fail('loaded at startup: ' + [...new Set(early)].join(', '));
+}},
+{ id: 'R7', area: A, name: 'Source files in site/ and a separate toolbar module', matrix: 'once', run: async (page, { base }) => {
+  const r = await page.goto(base + 'toolbar.js'); return r.ok() ? pass('site/toolbar.js served as its own module') : fail('no toolbar module');
+}},
+{ id: 'R8', kind: 'B', area: A, name: 'Module split for Library, editor and toolbar', matrix: 'once', run: async (page, { base }) => {
+  const files = {}; for (const f of ['library.js', 'editor.js', 'toolbar.js', 'studio.js', 'app.js']) { const r = await page.request.get(base + f); files[f] = r.ok() ? (await r.text()).split('\n').length : 0; }
+  const split = files['library.js'] > 0 && files['toolbar.js'] > 0;
+  return split ? pass(JSON.stringify(files)) : fail('toolbar is separate, but the library and editor still live in studio.js and app.js: ' + JSON.stringify(files));
+}},
+{ id: 'R9', kind: 'B', area: A, name: '"What\'s new" launch page', matrix: 'once', run: async (page, { base }) => {
+  await page.context().addInitScript(() => { localStorage.setItem('_notes-seen-version', '5.0'); });
+  await openApp(page, base); await page.waitForTimeout(600);
+  const shown = await page.evaluate(() => [...document.querySelectorAll('dialog[open], .whats-new')].some(e => /new/i.test(e.textContent)));
+  return shown ? pass('a What\'s new page appears after an update') : missing('no What\'s new launch page (only the version log inside the guide)');
+}},
+];

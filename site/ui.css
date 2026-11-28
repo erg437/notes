@@ -171,7 +171,12 @@
   }
   .notebook-mast .book-navigation :is(.icon-button, .page-position):active:not(:disabled) { background: var(--iris-hover); }
   .notebook-mast .book-navigation :is(.icon-button, .page-position)[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
-  @media (pointer: coarse) { .notebook-mast .book-navigation :is(.icon-button, .page-position) { min-height: 40px; min-width: 40px; height: 40px; } }
+  /* Touch: every header control is at least 44px (the title and wordmark grow their hit area, not their look). */
+  @media (pointer: coarse) {
+    .notebook-mast .book-navigation :is(.icon-button, .page-position) { min-height: var(--ctl-lg); min-width: var(--ctl-lg); height: var(--ctl-lg); }
+    .notebook-mast :is(.library-return, #displayTitle) { min-height: var(--ctl-lg); }
+    .notebook-mast .library-return { display: inline-flex; align-items: center; }
+  }
 
   .notebook-mast .notebook-utilities { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-width: 0; }
   .notebook-mast .reading-switch {
@@ -220,6 +225,26 @@
   .version-entry .release-topics { display: grid; gap: 2px; padding-bottom: var(--sp-2); }
   .version-entry ul { padding-inline-start: 28px; }
   .version-entry li { color: var(--muted); font: 400 var(--fs-sm)/1.55 var(--note-ui); }
+
+  /* ---- text on the page ---- */
+  /* Headings in the default font use the library's serif; body text keeps the chosen font. */
+  .text-object[data-font="sans"]:is([data-text-style="title"], [data-text-style="heading"], [data-text-style="subheading"]) {
+    font-family: var(--note-display), Georgia, serif; font-weight: 500; letter-spacing: -.02em;
+  }
+
+  /* ---- reading pill: shown in place of the toolbar while reading ---- */
+  .reading-pill {
+    position: absolute; z-index: 9; left: 50%; bottom: 12px; translate: -50% 0; display: flex; align-items: center; gap: var(--sp-2);
+    padding: 6px 6px 6px var(--sp-4); border-radius: 999px; background: var(--panel); box-shadow: var(--elev-2); color: var(--ink);
+    font: 500 var(--fs-sm)/1 var(--note-ui);
+  }
+  .reading-pill[hidden] { display: none; }
+  .reading-pill .icon { width: var(--icon-md); height: var(--icon-md); color: var(--iris); }
+  .reading-pill button {
+    min-height: var(--ctl-sm); padding: 0 var(--sp-4); border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-ink);
+    font: 550 var(--fs-sm)/1 var(--note-ui); transition: background-color var(--dur-1) ease;
+  }
+  @media (hover: hover) { .reading-pill button:hover { background: var(--primary-hover); } }
 
   /* ---- desk and paper ---- */
   .canvas-scroller { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
@@ -292,6 +317,20 @@
   }
   @media (max-width: 610px) {
     .workspace .page-intro > span { display: none; }
+  }
+
+  /* ---- library header: buttons never wrap; Import becomes an icon where space is short ---- */
+  .gallery-create .folio-button { white-space: nowrap; }
+  @media (max-width: 1100px) {
+    #galleryImport > span { display: none; }
+    #galleryImport { width: var(--ctl-md); padding: 0; }
+    .gallery-mast h1 { font-size: clamp(2.4rem, 5.2vw, 3.6rem); white-space: nowrap; }
+  }
+
+  /* ---- library on phones: the side menu becomes a swipeable strip; fade its edge so more is clearly there ---- */
+  @media (max-width: 800px) {
+    .library-navigation { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 32px; }
+    .library-navigation::-webkit-scrollbar { display: none; }
   }
 
   /* ---- library: Continue writing on narrower screens ---- */

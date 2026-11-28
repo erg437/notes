@@ -3187,7 +3187,8 @@
       if (key.key === 'Escape' || key.key === 'Enter' && (key.ctrlKey || key.metaKey)) {
         key.preventDefault();
         key.stopPropagation();
-        finishTextEdit(key.key === 'Escape', true);
+        // Escape keeps what was typed (it used to discard it); Undo removes a box you did not want.
+        finishTextEdit(false, true);
       }
     });
 
@@ -3782,7 +3783,11 @@
     var draft = placement;
     cancelPlacement();
     draft.commit(draft.position);
-    if (!placement) canvasScroller.focus({ preventScroll: true });
+    // Leave focus where the commit put it: a sticky note opens its text field, and taking focus
+    // back to the page here closed that field and discarded the empty note.
+    var active = document.activeElement;
+    var editing = active && (active.isContentEditable || /^(INPUT|TEXTAREA)$/.test(active.tagName));
+    if (!placement && !editing) canvasScroller.focus({ preventScroll: true });
   }
 
   function nudgePlacement(event) {
@@ -7971,7 +7976,9 @@
   function toggleDoubleNote() {
     if (!doublePane.hidden) { closeDoubleNote(); saveDoubleView(); return; }
     var note = app.notes.find(function (item) { return item.id === doubleNoteId && item.id !== app.currentId; });
-    if (!note) note = app.notes.find(function (item) { return item.id !== app.currentId; });
+    // With no earlier choice for this notebook, open the most recently edited other notebook.
+    if (!note) note = app.notes.filter(function (item) { return item.id !== app.currentId; })
+      .sort(function (a, b) { return new Date(b.updatedAt) - new Date(a.updatedAt); })[0];
     if (note) selectSecondNote(note);
     else {
       doublePane.hidden = false;
@@ -9577,7 +9584,7 @@
   }
 
   var settingsSearch = document.getElementById('searchSettings');
-  var settingsTab = 'appearance';
+  var settingsTab = 'all';
   var settingsTabs = Array.from(document.querySelectorAll('[data-settings]'));
   var settingsSections = Array.from(document.querySelectorAll('[data-settings-section]'));
   var settingsExpansion = new Map();
@@ -9633,6 +9640,7 @@
     document.getElementById('holdDelay').value = app.holdDelay;
     settingsChoices.forEach(function ([id, field]) { document.getElementById(id).value = app[field]; });
     settingsSearch.value = '';
+    settingsTab = 'all';
     showSettingsSection();
     studio?.settings();
     document.getElementById('settingsDialog').showModal();

@@ -1,0 +1,40 @@
+// Usage: node run.mjs --base http://localhost:8110/notes/ --label after-batch-1 [--quick] [--only id1,id2]
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import fs from 'node:fs';
+import path from 'node:path';
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith('--') ? a.push([v.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]) : 0, a), []));
+const base = args.base || 'http://localhost:8110/notes/';
+const label = args.label || 'run';
+const only = args.only ? String(args.only).split(',') : null;
+const ALL = [{ w: 1440, pal: 'paper' }, { w: 1440, pal: 'midnight' }, { w: 820, pal: 'paper' }, { w: 820, pal: 'midnight' }];
+// --config 2 runs one configuration (so four processes can run in parallel); 'once' checks run in config 0 only.
+const matrix = args.quick ? [ALL[0]] : args.config !== undefined ? [ALL[+args.config]] : ALL;
+const onceHere = args.config === undefined || +args.config === 0;
+const files = fs.readdirSync(new URL('.', import.meta.url)).filter(f => /^t\d.*\.mjs$/.test(f)).sort();
+const checks = [];
+for (const f of files) for (const c of (await import('./' + f)).default) checks.push(c);
+const browser = await chromium.launch();
+const results = [];
+for (const c of checks) {
+  if (only && !only.includes(c.id)) continue;
+  for (const m of (c.matrix === 'once' ? (onceHere ? matrix.slice(0, 1) : []) : matrix)) {
+    const ctx = await browser.newContext({ viewport: { width: m.w, height: m.w >= 1000 ? 900 : 1180 }, ...(c.context || {}) });
+    await ctx.addInitScript(p => { try { if (!localStorage.getItem('_notes-studio-v5')) localStorage.setItem('_notes-studio-v5', JSON.stringify({ palette: p, paletteEdition: 2 })); } catch {} }, m.pal);
+    const page = await ctx.newPage(); page.setDefaultTimeout(6000);
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    let r;
+    try { r = await Promise.race([c.run(page, { base, w: m.w, pal: m.pal, ctx }), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 45s')), 45000))]); }
+    catch (e) { r = { status: 'fail', note: 'error: ' + String(e.message).split('\n')[0].slice(0, 160) }; }
+    if (errors.length && r.status === 'pass') r = { status: 'fail', note: (r.note ? r.note + '; ' : '') + 'page error: ' + errors[0].slice(0, 120) };
+    results.push({ id: c.id, area: c.area, name: c.name, kind: c.kind || 'T', w: m.w, pal: m.pal, ...r });
+    process.stdout.write(`${r.status === 'pass' ? '.' : r.status === 'fail' ? 'F' : r.status === 'skipped' ? 's' : '?'}`);
+    await ctx.close();
+  }
+}
+await browser.close();
+const out = path.join(new URL('.', import.meta.url).pathname, 'results'); fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, label + '.json'), JSON.stringify({ label, base, date: new Date().toISOString(), results }, null, 1));
+const tally = results.reduce((t, r) => (t[r.status] = (t[r.status] || 0) + 1, t), {});
+console.log('\n' + label + ' ' + JSON.stringify(tally));
+for (const r of results.filter(r => r.status !== 'pass')) console.log(`${r.status.padEnd(9)} ${r.id.padEnd(5)} ${r.w}/${r.pal.padEnd(8)} ${r.name} :: ${r.note}`);

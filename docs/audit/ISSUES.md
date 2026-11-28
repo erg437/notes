@@ -1,0 +1,89 @@
+# Audit: issues and improvements
+
+Tags: **bug**, **code**, **ux**, **visual**, **improve**, **bold**. Status: open, fixed (batch), improved (batch), left (reason).
+Checklist items from the test log that fail are listed here too, under their area.
+
+## Code and structure
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| C1 | code | 19 CSS rules still style the deleted Arrange Main dock dialog (`.arrange-*`, `.tool-chip`, `.chip-step`, `.move-chip`, `.empty-tray`) in notebook-editor.css and studio.css | open |
+| C2 | code | 117 older rules for `.toolbar` / `.tool-button` across app.css, notebook-editor.css, workspace.css, studio.css are overridden by toolbar.css | open |
+| C3 | code | 42 `!important` declarations (app 9, notebook-editor 17, studio 12, workspace 3, toolbar 1) | open |
+| C4 | code | 4 functions in app.js are never called: `clearPdfCacheForNote`, `inkOffset`, `paperOffset`, `removeAllImageRasters` | open |
+| C5 | code | Superseded "Dock shortcut" setting (`dockFavouriteSelect`) is still in the markup, hidden by a class | open |
+| C6 | code | Layout values are misleading: "Horizontal" is stored as `book` and "Book · two pages" as `spread` | left: stored in saved notebooks (storage is out of scope); documented in docs/ instead |
+| C7 | code | Preferences live in two stores (`mathpad-preferences-v1` in app.js, `_notes-studio-v5` in studio.js) | left: storage is out of scope |
+| C8 | code | 14 empty `catch {}` blocks; the ones around storage are intentional, the rest hide errors | open |
+| C9 | code | app.js is 10,591 lines with 451 functions; library code sits in studio.js | open (module split, R8) |
+| C10 | code | Cache-busting `?v=` numbers are edited by hand per file and drift | fixed (batch 1): one release number for every asset |
+
+## Library
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| L1 | bug | Recently deleted shows the "Continue writing" row (the trash view returns before the row is hidden) | fixed (batch 1) |
+| L2 | ux | The tile ··· menu is the full notebook menu: layout, folder, tags, paper, colour, print, guide. "Guide & version history" does not belong to a notebook | open |
+| L3 | ux | Delete confirmation says "Move to trash" but the place is called Recently deleted | open |
+| L4 | visual | At 820px "Import PDF" and "New notebook" wrap onto two lines and "My notebooks" breaks across two lines | fixed (batch 1): labels never wrap; Import becomes an icon under 1100px |
+| L5 | a11y | Library search shows only a faint border change on focus | open |
+| L6 | ux | A fresh library always holds one auto-created notebook, so the cover collection banner never appears for new users | left: the cover picker is in New notebook; showing the banner beside a notebook would duplicate it |
+
+## Notebook editor
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| E-a | ux | Page menu mixes navigation (jump, bookmarks), page settings (paper) and actions (add, clear, delete); Delete is not separated or marked | fixed (batch 1): Go to page / This page / Delete, with icons and clearer labels |
+| E-b | ux | Read only shows a passing toast only; no persistent Reading pill or one-tap Edit | fixed (batch 1) |
+| E-c | a11y | The editor screen has no heading; the notebook title is a button | open |
+| E-d | a11y | The toolbar has role="toolbar" but every tool is a Tab stop and arrow keys do nothing | fixed (batch 1): one Tab stop, arrows/Home/End, named groups |
+| E-e | ux | Choosing the laser shows a "Laser · fading ink" toast every time | open |
+| E-f | visual | The guide's tabs look like five bordered buttons, not tabs | open |
+
+## Pen, text and colour
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| P-a | ux | New text boxes start in the sans font; the plan asks for the serif heading style | fixed (batch 1): Title/Heading/Subheading in the default font use the serif |
+
+## Maths
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| M-a | bug | With the MathJax CDN unreachable, formula previews show raw LaTeX (for example `\(f(x) = (x)^{2}-2\)`) | open ([B] R5: bundle MathJax) |
+
+## Found while testing (batch 1)
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| B1 | bug | Escape while typing a new text box discarded everything typed | fixed (batch 1): Escape keeps the text; Undo removes it |
+| B2 | bug | Sticky notes placed from Find an action (or the Sticky tool) were discarded: placement took focus back from the note's text field | fixed (batch 1) |
+| B3 | bug | Settings always reopened on the last tab (Display by default) instead of All settings | fixed (batch 1) |
+| B4 | bug | At 375px the library strip hid Folders off-screen with no sign it scrolls; the search placeholder was cut off | fixed (batch 1): edge fade; placeholder shortens to "Search" |
+| B5 | bug | On touch screens the wordmark (34px), title (26px) and page controls (40px) were under 44px | fixed (batch 1) |
+| B6 | bug | Back left the site from anywhere in the app | fixed (batch 1): every view has an address (decision 0006) |
+| B7 | ux | Second notebook picked the first other notebook in list order, not the most recent | fixed (batch 1) |
+| B8 | ux | Experimental features were three scattered switches under "In testing" | fixed (batch 1): one Labs switch (decision 0007) |
+| B9 | ux | Settings calls the maths recognition mode "LaTeX"; the Convert dialog calls it "Maths" | open |
+| B10 | improve | Paste goes through a separate placement step; paste beside the original, selected and draggable, would save a step | open |
+| B11 | improve | The placement ghost for graphs and equations shows only a word ("Graph"), not the real object | open ([B] M10) |
+| B12 | improve | Text font choices "Serif", "Book serif", "Humanist" and others map to system fonts, so notes look different on each computer | open |
+
+## Checklist items still open after batch 1
+| # | Tag | Item | Status |
+|---|---|---|---|
+| E4 | improve | [B] Drag thumbnails to reorder pages: not built | open (batch 3) |
+| M10 | improve | [B] Equations insert at preview size, with corner resize and a real-size ghost: the ghost is a word and there is no corner handle | open (batch 5, with B11) |
+| M11 | – | PDF text selection: pdf.js comes from a CDN the test machine cannot reach, so it is skipped, not failed | open (batch 6 bundles pdf.js) |
+| R4 | bold | [B] Web app manifest and service worker: none | open (batch 6) |
+| R5 | bold | [B] MathJax and PDF.js bundled for offline use: both load from cdn.jsdelivr.net | open (batch 6) |
+| R6 | improve | [B] Maths engine loaded on first use: math.js loads at startup (the handwriting model already loads on first use) | open (batch 5) |
+| R8 | code | [B] Module split for Library, editor and toolbar: toolbar is separate; library and editor are not | open (batch 2) |
+| R9 | bold | [B] "What's new" launch page: only the version log in the guide | open (batch 6) |
+
+## Test fixes
+Checks that were wrong in the baseline run and were fixed, so their baseline failure was the check's fault:
+- M5, M6: LaTeX patterns did not allow for `~` and `\cdot` in MathJax output (now normalised).
+- P2, S4: the selects sit inside collapsed groups (now opened before setting).
+- P4, P5, P15, P17, M10: storage was read before the 350ms save, or from the wrong notebook (now polled for the open notebook).
+- T1, T2: the synthetic drag ended outside the toolbar and aimed at the cell, not the tool button; the drop index was off by one.
+- P11: the halo check assumed dark ink (now palette-aware). P12: the stylesheet scan skipped `@import`ed sheets.
+- P15, P17, M1, M2, M4: placement needs a Place click; lasso needs Lasso mode; some controls live in closed groups.
+- R1: compared '0' with 0 and counted swipeable strips as overflow. R5: used `location` in Node.
+- E1: hit the five-blank-page limit and used a drag fast enough to count as a flick.
+- N6: tried to open a notebook from inside an empty folder.
+- M9: stopped waiting as soon as "Reading your maths…" appeared; the first reading loads the model and takes a few seconds.
