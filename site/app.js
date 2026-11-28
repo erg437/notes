@@ -10447,7 +10447,7 @@
     mask.width=Math.max(1,Math.round(view.w*scale));mask.height=Math.max(1,Math.round(view.h*scale));
     drawInkRegion(mask,view,ink,null,false,false);
     var sx=mask.width/view.w,sy=mask.height/view.h,region=NotesInkGeometry.closedRegion(mask.getContext('2d').getImageData(0,0,mask.width,mask.height).data,
-      mask.width,mask.height,(point.x-view.x)*sx,(point.y-view.y)*sy,true);
+      mask.width,mask.height,(point.x-view.x)*sx,(point.y-view.y)*sy,true,30,1);
     if(!region && !containing)return false;
     var x=region?view.x+region.x/sx:0,y=region?view.y+region.y/sy:0,w=region?region.w/sx:0,h=region?region.h/sy:0;
     // Keep enclosed islands and intersecting strokes as holes instead of flooding their whole parent shape.

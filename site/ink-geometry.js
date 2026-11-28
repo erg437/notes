@@ -38,7 +38,7 @@
   /* Find the transparent component at a point in an isolated ink mask. The return value
    * has integral pixel bounds and boxes relative to those bounds. A null result means
    * the point hit ink, the region leaks, or the bounded raster was too large. */
-  function closedRegion(raster, width, height, x, y, rgba = false, threshold = 30) {
+  function closedRegion(raster, width, height, x, y, rgba = false, threshold = 30, grow = 0, solid = 200) {
     const total = width * height;
     x = Math.floor(x);
     y = Math.floor(y);
@@ -69,6 +69,31 @@
       if (py < top) top = py;
       if (py > bottom) bottom = py;
       enqueue(i - 1); enqueue(i + 1); enqueue(i - width); enqueue(i + width);
+    }
+    // Grow the region by `grow` pixels into the soft anti-aliased edge of the outline, so
+    // no pale halo is left between the fill and the ink. Strongly inked pixels stay clear.
+    if (grow > 0) {
+      const added = [];
+      for (let q = 0; q < end; q++) {
+        const i = queue[q], py = Math.floor(i / width), px = i - py * width;
+        for (let dy = -grow; dy <= grow; dy++) {
+          for (let dx = -grow; dx <= grow; dx++) {
+            const nx = px + dx, ny = py + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const n = ny * width + nx;
+            if (visited[n] || raster[n * stride + offset] >= solid) continue;
+            visited[n] = 1;
+            added.push(n);
+          }
+        }
+      }
+      for (const n of added) {
+        const py = Math.floor(n / width), px = n - py * width;
+        if (px < left) left = px;
+        if (px > right) right = px;
+        if (py < top) top = py;
+        if (py > bottom) bottom = py;
+      }
     }
     const boxes = [];
     let previous = new Map();
