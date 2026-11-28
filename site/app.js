@@ -61,7 +61,7 @@
     defaultEraser: 'stroke-eraser',
     toolbarPosition: 'bottom',
     dockOpposite: false,
-    dockOpen: false, dockAutoOpen: false, dockLabels: true, dockFolded: false,
+    dockOpen: false, dockAutoOpen: true, dockLabels: true, dockFolded: false,
     dockFavourite: 'openGraph', interfaceMotion: true, finderKey: true, pageIntro: true,
     selectMode: 'object',
     defaultAutoLock: true,
@@ -177,7 +177,7 @@
       app.defaultEraser = (prefs.defaultEraser || prefs.penButtonMode) === 'eraser' ? 'eraser' : 'stroke-eraser';
       if (TOOLBAR_POSITIONS.includes(prefs.toolbarPosition)) app.toolbarPosition = prefs.toolbarPosition;
       app.dockOpposite = prefs.dockOpposite === true;
-      app.dockAutoOpen = prefs.dockAutoOpen === true;
+      app.dockAutoOpen = prefs.autoOpenVersion === 2 ? prefs.dockAutoOpen === true : true;
       app.dockLabels = prefs.dockLabels !== false;
       app.dockFolded = prefs.dockFolded === true;
       app.interfaceMotion = prefs.interfaceMotion !== false;
@@ -240,7 +240,7 @@
         defaultEraser: app.defaultEraser,
         toolbarPosition: app.toolbarPosition,
         dockOpposite: app.dockOpposite,
-        dockAutoOpen: app.dockAutoOpen, dockLabels: app.dockLabels, dockFolded: app.dockFolded,
+        dockAutoOpen: app.dockAutoOpen, autoOpenVersion: 2, dockLabels: app.dockLabels, dockFolded: app.dockFolded,
         dockFavourite: app.dockFavourite, interfaceMotion: app.interfaceMotion, finderKey: app.finderKey,
         pageIntro: app.pageIntro, settingsTab: settingsTab,
         defaultAutoLock: app.defaultAutoLock,
@@ -10314,7 +10314,7 @@
     app.pageIntro = false; refreshSettings(); savePreferences();
   });
   document.getElementById('resetWorkspace').addEventListener('click', function () {
-    Object.assign(app, { dockAutoOpen: false, dockLabels: true, dockFolded: false, dockOpposite: false, dockOpen: false,
+    Object.assign(app, { dockAutoOpen: true, dockLabels: true, dockFolded: false, dockOpposite: false, dockOpen: false,
       dockFavourite: 'openGraph', toolbarPosition: 'bottom', interfaceMotion: true, finderKey: true, pageIntro: true });
     refreshSettings(); refreshToolDocks(); updatePlacement();
     settingsChoices.forEach(function ([id, field]) { document.getElementById(id).value = app[field]; });
