@@ -22,6 +22,9 @@ Full run `v59` in six configurations: 455 pass, 7 fail (M10, R6), 2 not found (R
 ## 5.10 (toolbar, layout and maths UI) – done
 Full run `v510` in six configurations: 480 pass, 7 fail (M10, R6), 2 not found (R4, R9).
 
+## 5.11 (batch 5, improvements) – done
+Full run `v511` in six configurations: 487 pass, 0 fail, 2 not found (R4, R9).
+
 ## Next
-1. 5.11 (batch 5, improvements) in the working copy: M10 real-size equation ghost and preview-size insert (done, check rewritten), B10 paste lands beside the original (done, P17 updated), B12 fonts grouped (done), R6 load math.js on first use (in progress).
-2. Batch 6: R4 offline (manifest and service worker), R9 What's new launch page, final accessibility pass, final report.
+1. 5.12 (batch 6) in the working copy: manifest and service worker (R4), What's new (R9), offline check (R10), accessibility audit (axe-core: 0 violations), finishing details.
+2. Final report.

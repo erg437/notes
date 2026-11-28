@@ -121,9 +121,12 @@ export default [
   await stroke(page, circle(c.x + 225, c.y + 300, 120, 30)); await page.waitForTimeout(300);
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
   await page.keyboard.press(mod + '+c'); await page.keyboard.press(mod + '+v'); await page.waitForTimeout(300);
-  await page.mouse.click(c.x + 420, c.y + 520); await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(500);
-  const afterPaste = (await saved(page, n => n.strokes.length >= 2)).strokes.length;
+  // Since 5.10 paste lands straight away beside the original, already selected (no Place step).
+  await page.waitForTimeout(500);
+  const pasted = await saved(page, n => n.strokes.length >= 2); const afterPaste = pasted.strokes.length;
+  const shift = afterPaste === 2 ? Math.round(pasted.strokes[1].points[0].x - pasted.strokes[0].points[0].x) : 0;
+  const selected = await page.evaluate(() => !!document.querySelector('.selection-frame'));
   await page.keyboard.press('Delete'); await page.waitForTimeout(500); const afterDelete = (await saved(page, n => n.strokes.length === 1)).strokes.length;
-  return afterPaste === 2 && afterDelete === 1 ? pass('lasso selects; copy+paste duplicates; Delete removes the pasted copy') : fail(JSON.stringify({ afterPaste, afterDelete }));
+  return afterPaste === 2 && shift > 0 && selected && afterDelete === 1 ? pass(`lasso selects; paste lands ${shift} units beside the original, selected; Delete removes the copy`) : fail(JSON.stringify({ afterPaste, shift, selected, afterDelete }));
 }},
 ];

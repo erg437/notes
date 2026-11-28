@@ -11,3 +11,5 @@ Each full run of `tests/browser/all.sh` (four configurations). Counts are per ch
 - 2026-11-28 16:30 `v59` (5.9, six configurations including the Yoga 7 with touch): pass 455, fail 7, not-found 2. M5 and M6 re-run after their check was changed to read the LaTeX behind MathJax's rendering (MathJax now loads).
 - 2026-11-28 16:34 `v510`: pass 480, fail 7, not-found 2
 - 2026-11-28 18:40 `v510` (5.10, six configurations): pass 480, fail 7, not-found 2.
+- 2026-11-28 16:44 `v511`: pass 487, not-found 2
+- 2026-11-28 20:10 `v511` (5.11, six configurations): pass 487, not-found 2. No failures.

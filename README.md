@@ -42,6 +42,7 @@ site/
   math-calculate.js   the maths actions (solve, d/dx, integrate, simplify) and their LaTeX
   ink-reading.js      tidies handwriting recognition results and orders the choices
   pen-touch.js        sliders that follow a pen or finger; no on-screen keyboard when a dialog opens by touch
+  engine.js           loads the maths engine (math.js) the first time it is needed
   ui.css              design tokens and shared components (see DESIGN.md)
   legacy.css          older stylesheets in a low-priority cascade layer (docs/decisions/0002)
   app.css, studio.css, notebook-editor.css, workspace.css, themes.css   the older stylesheets

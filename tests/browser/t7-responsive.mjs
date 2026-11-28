@@ -46,9 +46,15 @@ export default [
   return r.length && !remote.length ? pass('served from the site: ' + r.map(s => s.split('/').slice(-2).join('/')).join(', ')) : fail('loaded from a CDN: ' + remote.map(s => new URL(s).host).join(', '));
 }},
 { id: 'R6', kind: 'B', area: A, name: 'Handwriting model and maths engine load on first use', matrix: 'once', run: async (page, { base }) => {
-  const reqs = []; page.on('request', r => reqs.push(r.url())); await openApp(page, base); await openFirst(page); await page.waitForTimeout(800);
-  const early = reqs.filter(u => /math\.js|\.onnx|ort-wasm|ort\.wasm/.test(u)).map(u => u.split('/').pop().split('?')[0]);
-  return early.length === 0 ? pass('no model or maths engine requests on startup') : fail('loaded at startup: ' + [...new Set(early)].join(', '));
+  // Startup is the Library. The maths engine may load in idle time once a notebook opens, and must load when a maths
+  // dialog opens; the handwriting model loads only when something is converted.
+  const reqs = []; page.on('request', r => reqs.push(r.url())); await openApp(page, base); await page.waitForTimeout(1200);
+  const atStart = reqs.filter(u => /math\.js|\.onnx|ort-wasm|ort\.wasm/.test(u)).map(u => u.split('/').pop().split('?')[0]);
+  await openFirst(page); await page.evaluate(() => document.getElementById('openMathActions').click()); await page.waitForSelector('#studyDialog[open]', { timeout: 15000 });
+  await page.locator('#studyBody textarea').first().fill('2 + 3'); await page.waitForTimeout(600);
+  const works = /5/.test(await page.evaluate(() => document.querySelector('.math-action-result')?.dataset.latex || ''));
+  const model = reqs.filter(u => /\.onnx|ort-wasm/.test(u)).length;
+  return atStart.length === 0 && works && !model ? pass('nothing heavy loads with the Library; math.js arrives when a notebook or maths dialog needs it (Maths actions worked: 2 + 3 = 5); the handwriting model only when converting') : fail(JSON.stringify({ atStart, works, model }));
 }},
 { id: 'R7', area: A, name: 'Source files in site/ and a separate toolbar module', matrix: 'once', run: async (page, { base }) => {
   const r = await page.goto(base + 'toolbar.js'); return r.ok() ? pass('site/toolbar.js served as its own module') : fail('no toolbar module');

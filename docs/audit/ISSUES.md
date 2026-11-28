@@ -46,7 +46,7 @@ Checklist items from the test log that fail are listed here too, under their are
 ## Maths
 | # | Tag | Issue | Status |
 |---|---|---|---|
-| M-a | bug | With the MathJax CDN unreachable, formula previews show raw LaTeX (for example `\(f(x) = (x)^{2}-2\)`) | open ([B] R5: bundle MathJax) |
+| M-a | bug | With the MathJax CDN unreachable, formula previews show raw LaTeX (for example `\(f(x) = (x)^{2}-2\)`) | fixed (5.9): MathJax is bundled, so previews are typeset |
 
 ## Found while testing (batch 1)
 | # | Tag | Issue | Status |
@@ -60,9 +60,9 @@ Checklist items from the test log that fail are listed here too, under their are
 | B7 | ux | Second notebook picked the first other notebook in list order, not the most recent | fixed (batch 1) |
 | B8 | ux | Experimental features were three scattered switches under "In testing" | fixed (batch 1): one Labs switch (decision 0007) |
 | B9 | ux | Settings calls the maths recognition mode "LaTeX"; the Convert dialog calls it "Maths" | fixed (batch 3): the mode is LaTeX everywhere; the Labs note had said Maths. "Replace with maths" (Quick Convert) names the result, not the mode |
-| B10 | improve | Paste goes through a separate placement step; paste beside the original, selected and draggable, would save a step | open |
-| B11 | improve | The placement ghost for graphs and equations shows only a word ("Graph"), not the real object | open ([B] M10) |
-| B12 | improve | Text font choices "Serif", "Book serif", "Humanist" and others map to system fonts, so notes look different on each computer | open |
+| B10 | improve | Paste goes through a separate placement step; paste beside the original, selected and draggable, would save a step | fixed (5.11): paste lands beside the original, selected |
+| B11 | improve | The placement ghost for graphs and equations shows only a word ("Graph"), not the real object | fixed (5.11): the equation ghost is the typeset equation at its real size |
+| B12 | improve | Text font choices "Serif", "Book serif", "Humanist" and others map to system fonts, so notes look different on each computer | improved (5.11): fonts grouped into same-on-every-device and from-this-device; remapping system fonts would change existing notebooks |
 
 ## Found while testing (batch 2)
 | # | Tag | Issue | Status |
@@ -104,11 +104,11 @@ Confirmations now name the action on the button and say what happens and how to 
 | # | Tag | Item | Status |
 |---|---|---|---|
 | E4 | improve | [B] Drag thumbnails to reorder pages: not built | fixed (batch 3), decision 0009 |
-| M10 | improve | [B] Equations insert at preview size, with corner resize and a real-size ghost: the ghost is a word and there is no corner handle | open (batch 5, with B11) |
+| M10 | improve | [B] Equations insert at preview size, with corner resize and a real-size ghost: the ghost is a word and there is no corner handle | fixed (5.11) |
 | M11 | – | PDF text selection: pdf.js could not load from the CDN in the test machine | fixed (5.9): pdf.js is bundled; M14 imports and prints a real PDF |
 | R4 | bold | [B] Web app manifest and service worker: none | open (batch 6) |
 | R5 | bold | [B] MathJax and PDF.js bundled for offline use | fixed (5.9): both in site/vendor. Tesseract (Labs OCR for scanned PDFs) still downloads on first use |
-| R6 | improve | [B] Maths engine loaded on first use: math.js loads at startup (the handwriting model already loads on first use) | open (batch 5) |
+| R6 | improve | [B] Maths engine loaded on first use: math.js loads at startup (the handwriting model already loads on first use) | fixed (5.11): engine.js loads math.js on first use; the handwriting model already loaded on first use |
 | R8 | code | [B] Module split for Library, editor and toolbar | fixed (batch 2), decision 0008 |
 | R9 | bold | [B] "What's new" launch page: only the version log in the guide | open (batch 6) |
 

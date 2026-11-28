@@ -48,6 +48,7 @@
       syncAddress(true);
       document.querySelector('.app-shell').inert=false;document.title=api.name(api.current())+' · _notes';
       requestAnimationFrame(()=>{api.resize();api.focusCanvas();});
+      window.MathpadEngine?.soon(); // the maths engine loads in idle time once a notebook is open
     }
     function openNote(note){const from=coverRect(bookOnShelf(note.id));api.activate(note);enter();carryCover(note,from,coverRect($('mastCover')));}
     function switchView(view,folder='') {

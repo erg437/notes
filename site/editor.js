@@ -2269,7 +2269,13 @@
     } catch (error) { showToast('Could not paste the selected images.'); return; }
     if (note !== currentNote()) return;
     var box = source.rect;
-    previewPlacement('Clipboard', Math.min(box.w, PAGE_WIDTH - 24), Math.min(box.h, PAGE_HEIGHT - 24), app.selection.rect, function (position) {
+    // Paste lands straight away, just below and right of the original (a little further each time), already selected
+    // so it can be dragged; if the original is on another page, it lands in view. Undo removes it.
+    source.pastes = (source.pastes || 0) + 1;
+    var step = 24 * source.pastes, onThisPage = displayMode() === 'canvas' || inkPageAt(box.y, note.pageHeight) === app.pageIndex;
+    var position = onThisPage ? confinedPosition({ x: box.x + step, y: box.y + step }, Math.min(box.w, PAGE_WIDTH - 24), Math.min(box.h, PAGE_HEIGHT - 24)) :
+      placeObject(Math.min(box.w, PAGE_WIDTH - 24), Math.min(box.h, PAGE_HEIGHT - 24), null);
+    (function (position) {
     if (note !== currentNote()) return;
       var dx = position.x - box.x, dy = position.y - box.y;
       var ink = source.strokes.concat(source.objects.filter(function (object) { return object.type === 'shape'; }))
@@ -2296,7 +2302,7 @@
       app.dockOpen = true;
       setTool('select');
       drawAll(); renderObjects(); saveSoon();
-    });
+    })(position);
   }
 
   function openSelectionEditor() {
@@ -3418,16 +3424,40 @@
     source.src = sourceUrl;
   }
 
+  // An equation on the page is set at 2.6% of the page width (12 to 24px). New equations start at the size the
+  // dialog previewed them, as a scale on the object, so what you saw is what lands on the page.
+  function equationBaseSize() { return Math.min(24, Math.max(12, .026 * pageSheet.clientWidth)); }
+  function previewEquationScale() {
+    var shown = parseFloat(getComputedStyle(equationPreview.querySelector('mjx-container') || equationPreview).fontSize) || 0;
+    return Math.round(Math.min(2.5, Math.max(1, shown / equationBaseSize())) * 100) / 100;
+  }
+  function equationGhost(latex, scale) {
+    return function (ghost) {
+      var math = document.createElement('span');
+      math.className = 'math-content';
+      math.style.fontSize = equationBaseSize() * scale + 'px';
+      math.textContent = '\\(' + latex + '\\)';
+      ghost.appendChild(math);
+      if (window.MathJax?.typesetPromise) window.MathJax.typesetPromise([math]).then(function () {
+        if (!placement || placement.ghost !== ghost) return;
+        var rect = math.getBoundingClientRect(), unit = PAGE_WIDTH / pageSheet.clientWidth;
+        placement.w = Math.max(40, (rect.width + 12) * unit); placement.h = Math.max(24, (rect.height + 8) * unit);
+        updatePlacement();
+      }).catch(function () {});
+    };
+  }
+
   function addEquation(latex, expression) {
     var note = currentNote();
     var previous = note.objects.find(function (item) { return item.id === app.equationEditId; });
-    var width = Math.max(150, Math.min(540, latex.length * 10)), height = 64;
+    var scale = previous ? 1 : previewEquationScale();
+    var width = Math.max(150, Math.min(540, latex.length * 10 * scale)), height = 64 * scale;
     var anchor = app.selection.rect;
     closeEquationDialog();
     function commit(position) {
       checkpoint();
       var object = previous ? Object.assign({}, previous, { latex: latex }) : {
-        id: makeId(), type: 'math', x: position.x, y: position.y, latex: latex
+        id: makeId(), type: 'math', x: position.x, y: position.y, latex: latex, scaleX: scale, scaleY: scale
       };
       if (expression) object.expression = expression;
       else delete object.expression;
@@ -3438,7 +3468,7 @@
       saveSoon();
     }
     if (previous) commit(previous);
-    else previewPlacement('Equation', width, height, anchor, commit);
+    else previewPlacement('Equation', width, height, anchor, commit, equationGhost(latex, scale));
   }
 
   function placeObject(width, height, anchor) {
@@ -3500,7 +3530,8 @@
   }
 
   var placement = null;
-  function previewPlacement(label, width, height, anchor, commit) {
+  // fill(ghost), when given, draws the real object in the ghost (an equation at the size it will have) instead of a word.
+  function previewPlacement(label, width, height, anchor, commit, fill) {
     cancelPlacement();
     var position = placeObject(width, height, anchor);
     if (app.insertPlacement === 'auto') {
@@ -3509,9 +3540,10 @@
     }
     var ghost = document.createElement('div');
     ghost.className = 'placement-preview';
-    ghost.textContent = label;
     ghost.setAttribute('aria-hidden', 'true');
     pageSheet.appendChild(ghost);
+    // Filled once it is on the page, so MathJax can measure the surrounding text and size the maths as it will be placed.
+    if (fill) { ghost.classList.add('has-content'); fill(ghost); } else ghost.textContent = label;
     var controls = document.createElement('div');
     controls.className = 'placement-controls';
     controls.setAttribute('aria-label', 'Place ' + label.toLowerCase());
@@ -4195,6 +4227,7 @@
   }
 
   function updateGraphLabels(plot) {
+    if (!plot) return; // a graph still waiting for the maths engine has no plot yet
     var scale = Math.min(plot.clientWidth / GRAPH_WIDTH, plot.clientHeight / GRAPH_HEIGHT);
     if (scale) plot.style.setProperty('--axis-font', Math.max(12, Math.min(22, 10 / scale)) + 'px');
   }
@@ -4215,7 +4248,29 @@
       point.y >= GRAPH_PLOT.y && point.y <= GRAPH_PLOT.y + GRAPH_PLOT.h;
   }
 
+  // When the maths engine arrives, graphs in the second notebook and the Pages panel are drawn again too.
+  document.addEventListener('mathengine', function () {
+    redrawWaitingGraphs();
+    if (!doublePane.hidden) renderDoubleNote(true);
+    studio?.rail?.(true);
+  });
+  // Graph cards drawn before the maths engine arrived are rebuilt once it has.
+  function redrawWaitingGraphs() {
+    var waiting = false;
+    objectElements.forEach(function (record, id) {
+      if (record.element.classList.contains('graph-waiting')) { objectElements.delete(id); record.element.remove(); waiting = true; }
+    });
+    if (waiting) renderObjects();
+  }
+
   function renderGraphCard(card, noteId, object, preview, expanded) {
+    if (!window.math) {
+      // The maths engine loads on first use; the card draws itself once it has arrived.
+      card.classList.add('graph-waiting');
+      card.textContent = preview ? '' : 'Loading graph…';
+      MathpadEngine.load().then(redrawWaitingGraphs).catch(function () { card.textContent = 'Graph tools could not load.'; });
+      return;
+    }
     var spec = graphDefaults(object.spec);
     var header = document.createElement('div');
     header.className = 'graph-header';
@@ -4684,6 +4739,7 @@
   }
 
   function openGraphDialog(spec, id) {
+    if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openGraphDialog.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     app.graphEditId = id || null;
     document.getElementById('deleteGraph').hidden = !id;
     graphEditSpec = id && spec ? graphDefaults(spec) : null;
@@ -4997,6 +5053,7 @@
   }
 
   function openMathActions(equation, anchor) {
+    if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openMathActions.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     studyHeading('Maths actions', true);
     var noteId = currentNote().id;
     var inputCard = document.createElement('div');
@@ -5409,6 +5466,7 @@
   var equationDrafts = { plain: '', latex: '' };
 
   function openEquationDialog(object, draft) {
+    if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openEquationDialog.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     app.equationEditId = object ? object.id : null;
     document.getElementById('deleteEquation').hidden = !object;
     draft = draft || object;
@@ -6575,7 +6633,7 @@
       selectInsertedObject(item);
       bringObjectIntoView(item);
       saveSoon();
-    });
+    }, equationGhost(latex, 1));
   }
 
   function valuesForGraph(object, range, note) {
@@ -7541,6 +7599,7 @@
   }
 
   function openConversion(forMathAction, forcedMode) {
+    if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openConversion.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     var pdf = selectedPdfText();
     if (pdf) { openPdfConversion(pdf, forcedMode); return; }
     var strokes = conversionStrokes();

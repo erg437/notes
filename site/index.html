@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.10"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.10">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.11"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.11">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.10"></script>
+  <script src="./palette.js?v=5.11"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -19,34 +19,34 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.10">
+  <link rel="stylesheet" href="./legacy.css?v=5.11">
   <script async src="./vendor/mathjax/tex-chtml.js"></script>
-  <script defer src="./vendor/math.js"></script>
+  <script defer src="./engine.js?v=5.11"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="./vendor/pdfjs/pdf.min.js"></script>
-  <script defer src="./pen-touch.js?v=5.10"></script>
-  <script defer src="./study.js?v=5.10"></script>
-  <script defer src="./math-actions.js?v=5.10"></script>
-  <script defer src="./handwriting.js?v=5.10"></script>
-  <script defer src="./pdf-text.js?v=5.10"></script>
-  <script defer src="./paper-grid.js?v=5.10"></script>
-  <script defer src="./graph-inspect.js?v=5.10"></script>
-  <script defer src="./notebook.js?v=5.10"></script>
-  <script defer src="./workspace-tools.js?v=5.10"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.10">
-  <script defer src="./paper-geometry.js?v=5.10"></script>
-  <script defer src="./ink-geometry.js?v=5.10"></script>
-  <script defer src="./stroke-geometry.js?v=5.10"></script>
-  <script defer src="./graph-maths.js?v=5.10"></script>
-  <script defer src="./math-calculate.js?v=5.10"></script>
-  <script defer src="./ink-reading.js?v=5.10"></script>
-  <script defer src="./toolbar.js?v=5.10"></script>
-  <script defer src="./library.js?v=5.10"></script>
-  <script defer src="./studio.js?v=5.10"></script>
-  <script defer src="./ink-studio.js?v=5.10"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.10">
-  <link rel="stylesheet" href="./ui.css?v=5.10">
-  <script defer src="./book-turn.js?v=5.10"></script>
-  <script defer src="./editor.js?v=5.10"></script>
+  <script defer src="./pen-touch.js?v=5.11"></script>
+  <script defer src="./study.js?v=5.11"></script>
+  <script defer src="./math-actions.js?v=5.11"></script>
+  <script defer src="./handwriting.js?v=5.11"></script>
+  <script defer src="./pdf-text.js?v=5.11"></script>
+  <script defer src="./paper-grid.js?v=5.11"></script>
+  <script defer src="./graph-inspect.js?v=5.11"></script>
+  <script defer src="./notebook.js?v=5.11"></script>
+  <script defer src="./workspace-tools.js?v=5.11"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.11">
+  <script defer src="./paper-geometry.js?v=5.11"></script>
+  <script defer src="./ink-geometry.js?v=5.11"></script>
+  <script defer src="./stroke-geometry.js?v=5.11"></script>
+  <script defer src="./graph-maths.js?v=5.11"></script>
+  <script defer src="./math-calculate.js?v=5.11"></script>
+  <script defer src="./ink-reading.js?v=5.11"></script>
+  <script defer src="./toolbar.js?v=5.11"></script>
+  <script defer src="./library.js?v=5.11"></script>
+  <script defer src="./studio.js?v=5.11"></script>
+  <script defer src="./ink-studio.js?v=5.11"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.11">
+  <link rel="stylesheet" href="./ui.css?v=5.11">
+  <script defer src="./book-turn.js?v=5.11"></script>
+  <script defer src="./editor.js?v=5.11"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -555,7 +555,7 @@
   <div class="text-mini-dock" id="textDock" role="group" aria-label="Text formatting" hidden>
     <div class="text-dock-fields">
       <div class="text-format-group" role="group" aria-label="Typeface">
-        <select id="textFont" aria-label="Font"><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option><option value="humanist">Humanist</option><option value="rounded">Rounded</option><option value="book">Book serif</option><option value="hand">Handwritten</option><option value="geometric">Geometric</option><option value="slab">Slab serif</option><option value="typewriter">Typewriter</option><option value="classic">Classic</option><option value="condensed">Condensed</option><option value="notebook-sans">Rubik</option><option value="notebook-display">Display serif</option><option value="notebook-book">Caladea</option><option value="notebook-mono">Inconsolata</option><option value="notebook-geometric">Geometric Kufi</option></select>
+        <select id="textFont" aria-label="Font"><optgroup label="Same on every device"><option value="sans">Sans serif (Rubik)</option><option value="notebook-display">Display serif</option><option value="notebook-book">Book serif (Caladea)</option><option value="notebook-mono">Monospace (Inconsolata)</option><option value="notebook-geometric">Geometric (Kufi)</option><option value="notebook-sans">Rubik</option></optgroup><optgroup label="From this device (may differ elsewhere)"><option value="serif">Serif</option><option value="mono">Monospace</option><option value="humanist">Humanist</option><option value="rounded">Rounded</option><option value="book">Book serif</option><option value="hand">Handwritten</option><option value="geometric">Geometric</option><option value="slab">Slab serif</option><option value="typewriter">Typewriter</option><option value="classic">Classic</option><option value="condensed">Condensed</option></optgroup></select>
         <input type="number" id="textSize" aria-label="Font size" min="10" max="72" step="1" value="21">
       </div>
       <div class="text-format-group" role="group" aria-label="Emphasis and colour"><label id="stickyTintRow" title="Sticky note colour" hidden><input type="color" id="stickyTint" aria-label="Sticky note colour"></label>
@@ -650,7 +650,8 @@
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.10</strong><span>More of the page, a quieter toolbar</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">On a laptop in landscape the toolbar moves to the side so you see more of the page, and the toolbar, icons and maths tools are quieter.</p><div class="release-topics"><details class="release-topic"><summary>Toolbar placement</summary><p>The toolbar sits on the left in landscape and at the bottom in portrait, and moves when you turn the laptop. Tool options open next to the tool. Choose a fixed edge in Settings → Toolbar.</p></details><details class="release-topic"><summary>Icons only</summary><p>The toolbar shows just icons, with no small arrows or dividers. To see a name under every icon, turn on Settings → Toolbar → Show tool names under icons. All icons are new, with finer lines.</p></details><details class="release-topic"><summary>Snap to grid</summary><p>Snap to grid now lines up resizing as well as moving, and has a switch in Select’s options.</p></details><details class="release-topic"><summary>Maths and graphs</summary><p>Maths actions shows what you type as maths, has a calmer layout and a clearer result. Graphs resize in proportion, so the plot always fills the card, and graph readouts are rounded to four figures.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.11</strong><span>Equations, paste and a faster start</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equations land the way you previewed them, paste skips a step, and the Library opens faster.</p><div class="release-topics"><details class="release-topic"><summary>Equations</summary><p>While you place an equation you see the equation itself, at the size it will have, and it lands at the size the preview showed. Drag a corner to make it bigger or smaller.</p></details><details class="release-topic"><summary>Paste</summary><p>Pasted writing appears straight away next to the original, already selected, so you can drag it where you want. Paste again and the next copy steps a little further.</p></details><details class="release-topic"><summary>Fonts</summary><p>The font list shows which fonts look the same on every device and which come from your computer and may look different elsewhere.</p></details><details class="release-topic"><summary>Faster start</summary><p>The maths engine now loads only when you open a notebook or a maths tool, so the Library opens faster.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.10</strong><span>More of the page, a quieter toolbar</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">On a laptop in landscape the toolbar moves to the side so you see more of the page, and the toolbar, icons and maths tools are quieter.</p><div class="release-topics"><details class="release-topic"><summary>Toolbar placement</summary><p>The toolbar sits on the left in landscape and at the bottom in portrait, and moves when you turn the laptop. Tool options open next to the tool. Choose a fixed edge in Settings → Toolbar.</p></details><details class="release-topic"><summary>Icons only</summary><p>The toolbar shows just icons, with no small arrows or dividers. To see a name under every icon, turn on Settings → Toolbar → Show tool names under icons. All icons are new, with finer lines.</p></details><details class="release-topic"><summary>Snap to grid</summary><p>Snap to grid now lines up resizing as well as moving, and has a switch in Select’s options.</p></details><details class="release-topic"><summary>Maths and graphs</summary><p>Maths actions shows what you type as maths, has a calmer layout and a clearer result. Graphs resize in proportion, so the plot always fills the card, and graph readouts are rounded to four figures.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.9</strong><span>Better with a pen and fingers</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Fixes from testing on a touch-screen laptop with a pen: fingers scroll, sliders follow the pen, PDFs print in full and stay sharp.</p><div class="release-topics"><details class="release-topic"><summary>Fingers and palms</summary><p>Once you use a pen, fingers scroll and zoom and only the pen writes, so your palm cannot draw either. Change it in Settings → Pen → Fingers.</p></details><details class="release-topic"><summary>Sliders and keyboard</summary><p>Every slider follows a pen or a finger. Opening Maths actions, an equation or a graph with a pen no longer brings up the on-screen keyboard; tap the field when you want it.</p></details><details class="release-topic"><summary>Shapes and laser</summary><p>Hold to snap a shape works even when the pen drifts a little on the glass. The laser draws a smooth line, has a width setting, and no longer glows.</p></details><details class="release-topic"><summary>PDFs</summary><p>Print or save PDF includes every PDF page. New imports are sharper, so they stay clear when you zoom in; import an older PDF again to sharpen it. PDFs and equations now work offline.</p></details><details class="release-topic"><summary>Fixes</summary><p>The infinite canvas is paper with a grid again. The Labs switch turns off in one click and remembers your choices. Handwritten sin x, sin²x and sec x convert as functions. On phones the notebook title has room, and the guide uses tabs.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.8</strong><span>Move pages, and clearer wording</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Pages can be moved from the Pages panel, and messages and the guide say plainly what happens.</p><div class="release-topics"><details class="release-topic"><summary>Move pages</summary><p>Open the Pages panel and drag a page to a new place. On a touch screen, drag the grip in its corner. With a keyboard, press Alt and an arrow key. Everything on the page moves with it, and Undo puts it back.</p></details><details class="release-topic"><summary>Wording</summary><p>Confirmations say what will happen and how to get it back, messages say notebook instead of note, and the guide now describes today’s toolbar, page layouts and Labs.</p></details><details class="release-topic"><summary>Tidier menus</summary><p>The Colour rows in the notebook and folder menus are gone, because they no longer changed anything. A notebook’s menu in the Library shows only that notebook’s options.</p></details><details class="release-topic"><summary>Easier to use without a mouse</summary><p>Library search shows a clear focus ring, and screen readers hear the notebook’s name as the page heading.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.7.1</strong><span>Hide toolbar works again</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Hide toolbar works again, and the code behind _notes is tidier.</p><div class="release-topics"><details class="release-topic"><summary>Hide toolbar</summary><p>Hide toolbar in the notebook menu, or F8, hides the toolbar and brings it back. Since 5.4 it had stopped doing anything.</p></details><details class="release-topic"><summary>Under the hood</summary><p>The library, the notebook editor and the toolbar are now separate parts, and hundreds of unused style rules are gone. Nothing else looks or works differently.</p></details></div></div></details>

@@ -87,14 +87,20 @@ export default [
 }},
 { id: 'M10', kind: 'B', area: A, name: 'Equations insert at preview size, corner resize, real-size ghost', run: async (page, { base }) => {
   const c = await editor(page, base); await page.evaluate(() => document.getElementById('insertEquation').click()); await page.waitForSelector('#equationDialog[open]');
-  await page.locator('#equationInput').fill('y = x^2 + 1'); await page.waitForTimeout(400); await page.locator('#confirmEquation').click(); await page.waitForTimeout(200);
-  await page.mouse.move(c.x + 300, c.y + 400); await page.waitForTimeout(250);
-  const ghost = await page.evaluate(() => { const g = document.querySelector('.placement-preview'); return g ? (g.querySelector('svg, mjx-container, .math-render, img') ? 'real' : g.textContent.trim().slice(0, 30)) : null; });
-  await page.mouse.click(c.x + 300, c.y + 400); await page.waitForTimeout(200); await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(800);
-  const o = (await saved(page, n => n.objects.some(o => o.type === 'equation' || o.latex))).objects.find(o => o.type === 'equation' || o.latex);
-  const handle = await page.evaluate(() => !!document.querySelector('.note-object .resize-handle, .note-object [data-resize]'));
-  const big = o && (o.fontSize || o.size || o.h || 0) >= 30;
-  return big && ghost === 'real' && handle ? pass('inserted at preview size; real-size ghost shows the equation; corner handle resizes') : fail(JSON.stringify({ ghost, size: o && (o.fontSize || o.size || o.h), handle }));
+  await page.locator('#equationInput').fill('y = x^2 + 1'); await page.waitForTimeout(900);
+  const previewPx = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#equationPreview mjx-container') || document.getElementById('equationPreview')).fontSize));
+  await page.locator('#confirmEquation').click(); await page.waitForTimeout(700);
+  const ghost = await page.evaluate(() => { const g = document.querySelector('.placement-preview'); return g ? (g.querySelector('mjx-container, .math-content') ? 'real' : g.textContent.trim().slice(0, 30)) : null; });
+  await page.mouse.click(c.x + 300, c.y + 400); await page.waitForTimeout(200); await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(900);
+  const o = (await saved(page, n => n.objects.some(o => o.type === 'math'))).objects.find(o => o.type === 'math');
+  const placedPx = await page.evaluate(id => { const el = document.querySelector(`.note-object[data-object-id="${id}"]`); return el ? parseFloat(getComputedStyle(el).fontSize) * el.getBoundingClientRect().height / el.offsetHeight : 0; }, o.id);
+  // corner handle on the selected equation scales it
+  const h = await page.evaluate(() => { const e = document.querySelector('.selection-frame [data-handle="se"]'); const r = e?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : null; });
+  let grown = false;
+  if (h) { await page.mouse.move(...h); await page.mouse.down(); await page.mouse.move(h[0] + 60, h[1] + 30, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(600);
+    const o2 = (await saved(page, n => n.objects.some(x => x.type === 'math' && (x.scaleX || 1) > (o.scaleX || 1)))).objects.find(x => x.type === 'math'); grown = (o2.scaleX || 1) > (o.scaleX || 1); }
+  const close = previewPx && Math.abs(placedPx - previewPx) / previewPx < .2;
+  return ghost === 'real' && close && grown ? pass(`the ghost shows the typeset equation; placed at ${placedPx.toFixed(1)}px for a ${previewPx.toFixed(1)}px preview; the corner handle scales it`) : fail(JSON.stringify({ ghost, previewPx, placedPx, scale: o.scaleX, handle: !!h, grown }));
 }},
 { id: 'M11', area: A, name: 'PDF text selection and conversion (experimental)', run: async (page, { base }) => {
   await openApp(page, base); const lib = await page.evaluate(() => !!window.pdfjsLib);

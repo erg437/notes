@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.11 (28 Nov 2026): overhaul batch 5, improvements
+### Improved
+- Placing an equation shows the equation itself, typeset at the size it will have, instead of the word "Equation". New equations land at the size the dialog previewed them, and the corner handles scale them (B11, M10).
+- Paste lands straight away just beside the original (a little further each time), already selected so you can drag it; if the original is on another page it lands in view. There is no separate Place step (B10).
+- The text font list is grouped into *Same on every device* (the bundled fonts) and *From this device* (system fonts that may look different elsewhere) (B12). Existing text keeps its font.
+- The maths engine (math.js, about 650 KB) loads the first time it is needed: in idle time once a notebook is open, or when a maths dialog opens or a graph is drawn. Browsing the Library no longer loads it (`site/engine.js`, R6).
+### Fixed
+- A graph drawn before its data was ready could throw an error while sizing its labels; such graphs now wait and draw themselves.
+
 ## 5.10 (28 Nov 2026): toolbar, layout and maths for a laptop used both ways
 ### Changed
 - Toolbar position has a new default, *Automatic*: on the left in landscape, at the bottom in portrait, following the laptop as it turns. Tool options open beside a side toolbar, next to the tool. A position you chose before (top, left or right) is kept (decision 0011).
