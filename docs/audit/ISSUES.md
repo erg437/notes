@@ -6,15 +6,15 @@ Checklist items from the test log that fail are listed here too, under their are
 ## Code and structure
 | # | Tag | Issue | Status |
 |---|---|---|---|
-| C1 | code | 19 CSS rules still style the deleted Arrange Main dock dialog (`.arrange-*`, `.tool-chip`, `.chip-step`, `.move-chip`, `.empty-tray`) in notebook-editor.css and studio.css | open |
-| C2 | code | 117 older rules for `.toolbar` / `.tool-button` across app.css, notebook-editor.css, workspace.css, studio.css are overridden by toolbar.css | open |
-| C3 | code | 42 `!important` declarations (app 9, notebook-editor 17, studio 12, workspace 3, toolbar 1) | open |
-| C4 | code | 4 functions in app.js are never called: `clearPdfCacheForNote`, `inkOffset`, `paperOffset`, `removeAllImageRasters` | open |
-| C5 | code | Superseded "Dock shortcut" setting (`dockFavouriteSelect`) is still in the markup, hidden by a class | open |
+| C1 | code | 19 CSS rules still style the deleted Arrange Main dock dialog (`.arrange-*`, `.tool-chip`, `.chip-step`, `.move-chip`, `.empty-tray`) in notebook-editor.css and studio.css | fixed (batch 2): removed, along with 72 other selectors that no markup or script uses |
+| C2 | code | 117 older rules for `.toolbar` / `.tool-button` across app.css, notebook-editor.css, workspace.css, studio.css are overridden by toolbar.css | fixed (batch 2): removed; the placement, folded, reading and label rules they still supplied now live in toolbar.css. Screenshots of every screen and toolbar placement are identical before and after, except folding (B13) |
+| C3 | code | 42 `!important` declarations (app 9, notebook-editor 17, studio 12, workspace 3, toolbar 1) | improved (batch 2): 42 → 25 in the older sheets. Removed duplicates of `[hidden]`, the reduced-motion rule repeated in four stylesheets (now one block in ui.css) and four specificity hacks. The rest are deliberate state overrides (Reading, Focus, dragging a colour, print, `[hidden]`), which need `!important` to beat the unlayered sheets (decision 0002) |
+| C4 | code | 4 functions in app.js are never called: `clearPdfCacheForNote`, `inkOffset`, `paperOffset`, `removeAllImageRasters` | fixed (batch 2) for three; `removeAllImageRasters` left: it is part of the PDF image store, and storage is out of scope |
+| C5 | code | Superseded "Dock shortcut" setting (`dockFavouriteSelect`) is still in the markup, hidden by a class | fixed (batch 2): setting, hidden toolbar group and their code removed. The saved preference key is still read and written, so stored preferences are unchanged |
 | C6 | code | Layout values are misleading: "Horizontal" is stored as `book` and "Book · two pages" as `spread` | left: stored in saved notebooks (storage is out of scope); documented in docs/ instead |
 | C7 | code | Preferences live in two stores (`mathpad-preferences-v1` in app.js, `_notes-studio-v5` in studio.js) | left: storage is out of scope |
-| C8 | code | 14 empty `catch {}` blocks; the ones around storage are intentional, the rest hide errors | open |
-| C9 | code | app.js is 10,591 lines with 451 functions; library code sits in studio.js | open (module split, R8) |
+| C8 | code | 14 empty `catch {}` blocks; the ones around storage are intentional, the rest hide errors | improved (batch 2): every non-storage one says why it falls back; storage ones left as they are |
+| C9 | code | app.js is 10,591 lines with 451 functions; library code sits in studio.js | improved (batch 2): library.js, editor.js (was app.js), toolbar.js, plus four pure helper modules; editor.js is 9,600 lines (decision 0008) |
 | C10 | code | Cache-busting `?v=` numbers are edited by hand per file and drift | fixed (batch 1): one release number for every asset |
 
 ## Library
@@ -63,6 +63,15 @@ Checklist items from the test log that fail are listed here too, under their are
 | B11 | improve | The placement ghost for graphs and equations shows only a word ("Graph"), not the real object | open ([B] M10) |
 | B12 | improve | Text font choices "Serif", "Book serif", "Humanist" and others map to system fonts, so notes look different on each computer | open |
 
+## Found while testing (batch 2)
+| # | Tag | Issue | Status |
+|---|---|---|---|
+| B13 | bug | Hide toolbar (··· menu, F8) did nothing since 5.4: toolbar.css set `display:flex`, which beat the older hide rule. The menu label still said "Hide Main dock" | fixed (batch 2) |
+| B14 | ux | The guide still says "Open View or press F8 to hide and restore the Main dock" and "Tap Pen, Eraser or Select to show its dock" | open (batch 3, copy) |
+| B15 | visual | At 375px, Customise stacks the tools into a tall column with Undo, Redo and Done stuck in the middle | open (batch 4) |
+| B16 | visual | At 375px the notebook title is cut to one letter beside the page controls | open (batch 4) |
+| B17 | visual | The pen's ink-colour dot on the toolbar is hidden by an old rule; the colour only shows in the pen options | open (batch 4: decide whether the dot returns) |
+
 ## Checklist items still open after batch 1
 | # | Tag | Item | Status |
 |---|---|---|---|
@@ -72,7 +81,7 @@ Checklist items from the test log that fail are listed here too, under their are
 | R4 | bold | [B] Web app manifest and service worker: none | open (batch 6) |
 | R5 | bold | [B] MathJax and PDF.js bundled for offline use: both load from cdn.jsdelivr.net | open (batch 6) |
 | R6 | improve | [B] Maths engine loaded on first use: math.js loads at startup (the handwriting model already loads on first use) | open (batch 5) |
-| R8 | code | [B] Module split for Library, editor and toolbar: toolbar is separate; library and editor are not | open (batch 2) |
+| R8 | code | [B] Module split for Library, editor and toolbar | fixed (batch 2), decision 0008 |
 | R9 | bold | [B] "What's new" launch page: only the version log in the guide | open (batch 6) |
 
 ## Test fixes

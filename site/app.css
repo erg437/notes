@@ -216,8 +216,7 @@ body.sidebar-collapsed .sidebar { visibility: hidden; padding: 0; overflow: hidd
   padding: 5px max(14px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left));
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
-.title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
-.note-accent { width: 8px; height: 8px; border-radius: 50%; background: var(--iris); flex: none; }
+
 .note-title {
   width: min(100%, 480px); padding: 7px 6px; border: 1px solid transparent; border-radius: 7px;
   background: transparent; font-size: clamp(1rem, 2vw, 1.17rem); font-weight: 690; letter-spacing: -.025em;
@@ -225,10 +224,9 @@ body.sidebar-collapsed .sidebar { visibility: hidden; padding: 0; overflow: hidd
 }
 .note-title:hover { background: var(--hover); }
 .note-title:focus { background: var(--panel); border-color: var(--iris-line); }
-.topbar-actions, .history-actions { display: flex; align-items: center; flex: none; gap: 2px; }
+.history-actions { display: flex; align-items: center; flex: none; gap: 2px; }
 .note-menu-button { margin-left: 4px; }
-.theme-toggle .icon { width: 20px; height: 20px; }
-.theme-toggle[aria-pressed="true"] { color: var(--iris); }
+
 .history-actions .icon { width: 19px; height: 19px; }
 
 .canvas-scroller {
@@ -296,56 +294,13 @@ body.sidebar-collapsed .sidebar { visibility: hidden; padding: 0; overflow: hidd
 .selection-handle.s { bottom: -7px; left: calc(50% - 6px); cursor: ns-resize; }
 .selection-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
 .selection-handle.w { top: calc(50% - 6px); left: -7px; cursor: ew-resize; }
-.selection-actions {
-  position: absolute; right: -1px; bottom: calc(100% + 8px);
-  display: flex; gap: 2px; pointer-events: auto; padding: 2px;
-  border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 2px 7px #30173712;
-}
-.selection-actions.align-start { right: auto; left: -1px; }
-.selection-actions button {
-  display: inline-flex; gap: 4px; align-items: center; min-height: 29px;
-  border: 0; border-radius: 6px; padding: 0 8px; background: transparent;
-  color: var(--muted); font-size: .82rem; font-weight: 620; white-space: nowrap;
-}
-.selection-actions button:hover { color: var(--iris); background: var(--hover); }
-.selection-actions .selection-plot { color: var(--iris); background: var(--iris-soft); }
-.selection-plot .icon { width: 15px; height: 15px; }
+
 .pen-button-active .selection-layer { visibility: hidden; }
 
-.work-dock {
-  position: relative; display: grid; justify-items: center; align-content: center;
-  gap: 3px; padding: 8px 10px max(7px, env(safe-area-inset-bottom)); background: var(--chrome); border-top: 1px solid var(--line);
-}
-.toolbar {
-  display: flex; align-items: stretch; justify-content: center; gap: 5px; max-width: 100%;
-  padding: 5px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel);
-  box-shadow: 0 5px 20px #3925680e, 0 1px 2px #39256808;
-}
 .tool-group { display: grid; gap: 2px; min-width: 0; }
 .drawing-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .insert-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-left: 5px; border-left: 1px solid var(--line); }
-.tool-button {
-  display: grid; place-items: center; align-content: center; gap: 4px; min-height: 50px; min-width: 0; width: 57px;
-  border: 1px solid transparent; padding: 4px 1px; border-radius: 10px;
-  background: transparent; color: var(--muted); font-size: .69rem; font-weight: 630; line-height: 1;
-  transition: background .15s, color .15s, transform .15s;
-}
-.tool-button:hover, .tool-button[aria-expanded="true"] { background: var(--hover); color: var(--iris); }
-.tool-button:active { transform: scale(.94); }
-.tool-button.selected { background: var(--iris-soft); border-color: var(--iris-line); color: var(--iris); }
-.tool-button .icon { width: 21px; height: 21px; }
-.tool-button[data-tool="highlighter"] .icon { color: var(--highlight-icon); }
-.ink-sample {
-  display: grid; place-items: center; width: 21px; height: 21px; color: var(--current-ink, #202b49);
-}
-.ink-sample::before {
-  content: ''; width: 15px; height: 15px; border-radius: 50%; background: currentColor;
-  border: 2px solid var(--panel); box-shadow: 0 0 0 1px currentColor;
-}
-.dock-status {
-  width: min(100%, 675px); display: flex; align-items: center; gap: 7px; min-height: 27px;
-  color: var(--muted); font-size: .75rem;
-}
+
 .page-position {
   display: flex; align-items: center; gap: 5px; min-height: 28px; padding: 1px 7px;
   border: 0; border-radius: 7px; background: transparent; color: var(--muted); white-space: nowrap; font-size: .75rem;
@@ -353,7 +308,7 @@ body.sidebar-collapsed .sidebar { visibility: hidden; padding: 0; overflow: hidd
 .page-position:hover, .page-position[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
 .page-position .icon { width: 15px; height: 15px; }
 .tool-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.note-meta { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; margin-left: auto; }
+
 .save-dot { width: 6px; height: 6px; border-radius: 50%; background: #45b595; }
 .pen-button-state { font-size: .75rem; color: var(--iris); font-weight: 650; }
 
@@ -547,7 +502,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .toast.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
 @media (max-width: 1060px) {
-  .tool-button { width: 51px; }
+
 }
 @media (max-width: 860px), (orientation: portrait) and (max-width: 1160px) {
   .app-shell { grid-template-columns: minmax(0, 1fr); }
@@ -564,43 +519,35 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   .topbar { padding-inline: 8px; }
 }
 @media (max-width: 630px) {
-  .tool-button { width: clamp(41px, 8.3vw, 50px); }
+
   .graph-editor, .equation-editor { grid-template-columns: minmax(0, 1fr); }
   .equation-preview { min-height: 68px; }
   .graph-preview { width: 100%; max-height: 225px; margin: auto; }
   .editor-body { padding: 12px; }
 }
 @media (max-width: 530px) {
-  .toolbar { width: min(100%, 380px); flex-wrap: wrap; gap: 3px; }
+
   .tool-group { width: 100%; }
-  .tool-button { width: 100%; min-height: 40px; gap: 3px; }
-  .tool-button .icon { width: 19px; height: 19px; }
+
   .topbar { min-height: 50px; gap: 3px; }
   .topbar .icon-button { width: 36px; height: 38px; }
-  .title-wrap { gap: 3px; }
+
   .note-title { padding-inline: 3px; }
   .canvas-scroller { padding-inline: 8px; }
-  .work-dock { padding-top: 5px; }
+
   .toast { bottom: 136px; }
 }
 @media (max-width: 360px) {
-  .dock-status { gap: 2px; }
-  .note-meta { font-size: .69rem; }
+
   .pen-button-active .tool-status { display: none; }
 }
 @media (max-height: 470px) and (orientation: landscape) {
-  .work-dock { padding-block: 3px; gap: 0; }
-  .tool-button { min-height: 40px; }
-  .dock-status { min-height: 23px; }
+
   .page-position { min-height: 23px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 @media print {
   html, body, .app-shell, .main-shell { display: block; height: auto; overflow: visible; background: white; }
-  .sidebar, .topbar, .sidebar-veil, .work-dock, .panel, .toast, dialog, .page-hint, .selection-layer,
-  .graph-header button, .graph-footer { display: none !important; }
+  .sidebar, .topbar, .sidebar-veil, .panel, .toast, dialog, .selection-layer, .graph-header button, .graph-footer { display: none !important; }
   .canvas-scroller { overflow: visible; padding: 0; background: white; }
   .page-sheet { width: 100%; }
   .page-card { box-shadow: none; print-color-adjust: exact; }
@@ -608,7 +555,6 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 }
 
 /* Layout and study tools */
-[hidden] { display: none !important; }
 .main-shell { grid-template-rows: auto minmax(0, 1fr) auto auto; }
 .workspace {
   display: grid; grid-template: "edit" minmax(0, 1fr) / minmax(0, 1fr);
@@ -777,7 +723,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   .double-note-pane, .workspace[data-split="right"] .double-note-pane { border-inline: 0; border-block: 1px solid var(--line); }
 }
 @media (min-width: 531px) and (max-width: 790px) {
-  .tool-button { width: clamp(34px, 6.25vw, 49px); }
+
 }
 @media (max-width: 530px) {
   .topbar .icon-button { width: 31px; height: 36px; }
@@ -809,12 +755,9 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .icon-action .icon { width: 17px; height: 17px; }
 .panel-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #openDoubleNote[aria-pressed="true"] { color: var(--iris); background: var(--iris-soft); }
-.work-dock { padding-top: 5px; gap: 1px; container-type: inline-size; }
-.toolbar { max-width: 100%; border-radius: 14px; padding: 4px; }
-.tool-button { width: clamp(42px, 5vw, 54px); min-height: 46px; }
-.dock-status { width: min(100%, 746px); }
+
 .selection-frame.shape-selection { background: transparent; }
-.selection-frame.actions-below .selection-actions { bottom: auto; top: calc(100% + 8px); }
+
 .selection-handle { width: 11px; height: 11px; border-radius: 50%; }
 .selection-handle:is(.n, .s) { width: 16px; left: calc(50% - 8px); height: 8px; border-radius: 4px; }
 .selection-handle:is(.e, .w) { width: 8px; top: calc(50% - 8px); height: 16px; border-radius: 4px; }
@@ -832,7 +775,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .ink-menu[data-marker="true"] .color-swatch:not([data-highlight-color]),
 .ink-menu:not([data-marker="true"]) .color-swatch[data-highlight-color] { display: none; }
 .ink-size output { min-width: 33px; }
-.setting-row input[type="number"], .text-format-row input, .table-controls input[type="number"] {
+.setting-row input[type="number"], .table-controls input[type="number"] {
   width: 4.6rem; min-height: 36px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--field);
 }
 .table-editor, .feature-guide { display: grid; gap: 12px; }
@@ -881,13 +824,13 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   background-image: radial-gradient(var(--paper-dots) 1px, transparent 1px); background-size: 3.45cqw 3.45cqw;
 }
 @media (max-width: 890px) {
-  .tool-button { width: clamp(37px, 6vw, 49px); }
+
 }
 @media (max-width: 370px) {
-  .tool-button { font-size: .64rem; }
+
 }
 @media (max-height: 470px) and (orientation: landscape) {
-  .tool-button { min-height: 39px; }
+
 }
 @media print {
   .workspace[data-split] { display: block; }
@@ -912,21 +855,16 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .note-options .menu-fields label { grid-template-columns: 56px minmax(0, 1fr); }
 .note-options .menu-action { min-height: 34px; }
 
-.toolbar { width: auto; flex-wrap: nowrap; }
 .tool-group { width: auto; }
-.tool-button { width: clamp(42px, 6vw, 56px); min-height: 46px; position: relative; }
-.tool-button.has-dock::after {
-  content: ''; position: absolute; right: 4px; top: 5px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .48;
-}
+
 .ink-dot {
   position: absolute; left: calc(50% + 9px); top: 4px; width: 7px; height: 7px;
   border-radius: 50%; background: var(--current-ink, #202b49); box-shadow: 0 0 0 1px var(--panel);
 }
 #inkMenuToggle::after { content: none; }
-.work-dock { padding-inline: max(5px, env(safe-area-inset-left)); }
-.dock-status { width: min(100%, 590px); }
+
 .snap-hint { min-width: 0; color: var(--iris); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 640; }
-.dock-status:has(.snap-hint:not([hidden])) .tool-status { display: none; }
+
 .tool-dock { width: min(310px, calc(100vw - 20px)); padding: 10px; border-radius: 16px; }
 .tool-dock.opens-above { transform-origin: bottom center; }
 .tool-dock-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 32px; padding: 2px 4px 8px; font-size: .94rem; }
@@ -1067,9 +1005,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .graph-fields input[type="checkbox"] { width: auto; min-height: 0; margin: 0; accent-color: var(--iris); }
 .graph-bound input:disabled { opacity: .55; }
 @media (max-width: 500px) {
-  .toolbar { padding: 3px; gap: 3px; }
-  .tool-button { min-height: 43px; font-size: .66rem; }
-  .tool-button .icon { width: 19px; height: 19px; }
+
   .insert-tools { padding-left: 3px; }
   .guide-section dl > div { grid-template-columns: 1fr; gap: 2px; }
   .equation-editor { grid-template-areas: "format" "expression" "preview" "keys"; gap: 6px; }
@@ -1082,28 +1018,19 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   #equationPalette { grid-area: keys; margin-top: 3px; }
 }
 @media (max-width: 360px) {
-  .topbar-actions { gap: 1px; }
-  .tool-button { font-size: .61rem; }
-  .tool-button.has-dock::after { right: 2px; }
+
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .tool-button { min-height: 36px; gap: 2px; }
+
 }
 @media print {
   .text-mini-dock { display: none !important; }
 }
 
 /* Controls stay below the paper while the pen or eraser is active. */
-.work-dock { gap: 4px; }
-.toolbar {
-  box-shadow: 0 1px 3px #2c251f0b;
-  gap: 4px;
-  --tool-width: clamp(41px, 5.2cqw, 54px);
-}
-.toolbar .tool-button { width: var(--tool-width); min-height: 43px; }
+
 .tool-group { gap: 2px; }
-.selection-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); border-left: 1px solid var(--line); padding-left: 4px; }
-.selection-tools .tool-button:disabled { opacity: .35; }
+
 #toolbarDelete:not(:disabled):hover { background: var(--danger-soft); color: var(--danger); }
 .tool-options {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px;
@@ -1147,19 +1074,17 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .guide-section dl > div:first-child { padding-top: 2px; }
 .guide-section dl > div:last-child { padding-bottom: 2px; }
 @container (max-width: 485px) {
-  .toolbar { --tool-width: clamp(22px, 8.6cqw, 40px); gap: 2px; }
-  .toolbar .tool-button { font-size: .64rem; }
+
   .tool-group { gap: 0; }
-  .toolbar :is(.insert-tools, .selection-tools) { padding-left: 2px; }
+
   .tool-options { gap: 3px 6px; }
 }
 @container (max-width: 365px) {
-  .toolbar .tool-button { min-height: 36px; }
-  .toolbar .tool-button > span:not(.ink-dot) { font-size: .58rem; }
+
   .tool-options :is(.ink-demo, .eraser-preview) { display: none; }
 }
 @container (max-width: 330px) {
-  .toolbar .tool-button > span:not(.ink-dot) { display: none; }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .tool-options { animation: none; }
@@ -1180,25 +1105,14 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   pointer-events: none; container-type: inline-size;
   --dock-edge: 12px; --tool-width: 47px; --tool-height: 43px; --dock-offset: 64px;
 }
-.floating-tools .toolbar, .active-tool-dock {
+.active-tool-dock {
   position: absolute; pointer-events: auto; background: var(--dock-fill);
   border: 1px solid var(--line); box-shadow: var(--dock-shadow); user-select: none;
 }
-.floating-tools .toolbar {
-  display: flex; align-items: center; justify-content: center; gap: 3px; width: max-content;
-  max-width: calc(100% - 12px); padding: 4px; border-radius: 19px;
-}
-.floating-tools .toolbar .tool-button {
-  width: var(--tool-width); min-width: 0; min-height: var(--tool-height);
-  font-size: .67rem; gap: 3px; border-radius: 13px;
-}
-.floating-tools .toolbar .tool-button .icon { width: 19px; height: 19px; }
+
 .floating-tools .tool-group { display: flex; align-items: center; gap: 0; }
 .floating-tools :is(.insert-tools, .history-actions) { border-left: 1px solid var(--line); padding-left: 3px; }
-.floating-tools .history-actions .tool-button { width: calc(var(--tool-width) * .73); }
-.floating-tools .tool-button.selected { background: var(--iris-soft); }
-.floating-tools[data-position="bottom"] .toolbar { left: 50%; bottom: var(--dock-edge); transform: translateX(-50%); }
-.floating-tools[data-position="top"] .toolbar { left: 50%; top: var(--dock-edge); transform: translateX(-50%); }
+
 .active-tool-dock {
   display: flex; align-items: center; gap: 5px; width: max-content; max-width: calc(100% - 16px);
   padding: 4px 5px; border-radius: 14px; animation: dialog-in .15s ease both;
@@ -1246,14 +1160,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 }
 .dock-command:hover { background: var(--iris-soft); color: var(--iris); }
 #toolbarDelete:hover { background: var(--danger-soft); color: var(--danger); }
-.work-dock { min-height: 33px; padding: 0 9px env(safe-area-inset-bottom); }
-.dock-status { width: 100%; gap: 5px; min-height: 33px; }
-.layout-quick { display: flex; align-items: center; gap: 1px; }
-.layout-quick .icon { width: 15px; height: 15px; }
-.layout-quick select {
-  --select-height: 26px; --select-fill: transparent; --select-start: 3px; --select-inset: 4px;
-  border: 0; font-size: .75rem;
-}
+
 .canvas-zoom { flex: none; }
 .canvas-zoom button { display: grid; place-items: center; }
 .canvas-zoom .icon { width: 15px; height: 15px; }
@@ -1317,8 +1224,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   .version-entry time { grid-column: 3; }
 }
 .graph-header .graph-move-mark { width: 13px; height: 13px; color: var(--quiet); }
-.graph-plot.graph-drag-mode { cursor: grab; }
-.graph-plot.graph-drag-mode:active { cursor: grabbing; }
+
 .text-object[data-italic="true"] { font-style: italic; }
 .text-object[data-underline="true"] :is(.note-text, .inline-text-field) { text-decoration-line: underline; }
 .text-object[data-strike="true"] :is(.note-text, .inline-text-field) { text-decoration-line: line-through; }
@@ -1350,8 +1256,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .table-object table[data-borders="rows"] :is(td, th), .table-grid-editor table[data-borders="rows"] :is(td, th) { border-inline-color: transparent; }
 .table-object table[data-borders="none"] :is(td, th), .table-grid-editor table[data-borders="none"] :is(td, th) { border-color: transparent; }
 @container (max-width: 510px) {
-  .floating-tools .toolbar { --tool-width: clamp(27px, 9.1cqw, 45px); gap: 2px; }
-  .floating-tools .toolbar .tool-button { font-size: .64rem; }
+
   .floating-tools .tool-group { padding-left: 2px; }
   .active-tool-dock .tool-options .menu-fields label > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
@@ -1359,8 +1264,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   .active-tool-dock .tool-options .ink-size input { width: 49px; }
 }
 @container (max-width: 400px) {
-  .floating-tools .toolbar .tool-button { font-size: .61rem; min-height: 39px; }
-  .floating-tools .toolbar .history-actions .tool-button { min-width: 26px; }
+
   .active-tool-dock .tool-options { gap: 4px; }
   .active-tool-dock .color-tools { padding-inline: 3px; gap: 0; }
   .active-tool-dock .tool-options :is(.color-swatch, .custom-color) { width: 22px; }
@@ -1368,16 +1272,13 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   .active-tool-dock .dock-command span { position: absolute; clip-path: inset(50%); }
 }
 @container (max-width: 325px) {
-  .floating-tools .toolbar .tool-button > span:not(.ink-dot) { display: none; }
-  .floating-tools .toolbar .history-actions .tool-button { min-width: 22px; }
+
 }
 @media (max-height: 610px) {
   .floating-tools { --tool-height: 36px; }
 }
 @media (max-width: 580px) {
-  .dock-status .note-meta { font-size: 0; min-width: 9px; gap: 0; }
-  .dock-status { gap: 3px; }
-  .layout-quick .icon { display: none; }
+
   .pen-button-state, .snap-hint { max-width: 21vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1397,7 +1298,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
 .table-object :is(td, th) { padding: calc(.55cqw * var(--table-scale, 1)) calc(.75cqw * var(--table-scale, 1)); }
 .graph-controls { gap: 0; }
 .graph-controls .graph-icon-button { min-width: 20px; padding-inline: 2px; }
-.work-dock .page-position { font-weight: 580; }
+
 .guide-index .quiet-button { min-height: 34px; font-size: .82rem; }
 #guideVersions { padding-block: 13px 7px; }
 .placement-hint { padding-inline: 4px 2px; color: var(--muted); font-size: .78rem; white-space: nowrap; }
@@ -1608,14 +1509,12 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   .pen-option-sample[data-pen="calligraphy"] path { stroke-width: 4.3; stroke-linecap: butt; }
 }
 
-:is(.tool-button, .dock-launcher, .shape-menu-grid button, .math-action-choices button, .setting-row select, .visual-select option) {
+:is(.dock-launcher, .shape-menu-grid button, .math-action-choices button, .setting-row select, .visual-select option) {
   transition: color 140ms, background-color 140ms, border-color 140ms, translate 120ms;
 }
-:is(.tool-button, .dock-launcher, .shape-menu-grid button, .math-action-choices button):active:not(:disabled) { translate: 0 1px; }
+:is(.dock-launcher, .shape-menu-grid button, .math-action-choices button):active:not(:disabled) { translate: 0 1px; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.tool-button, .dock-launcher, .shape-menu-grid button, .math-action-choices button):active { translate: none; }
+  :is(.dock-launcher, .shape-menu-grid button, .math-action-choices button):active { translate: none; }
 }
-.workspace:has(.placing-angle) ~ .work-dock .tool-status {
-  display: inline-block; padding: 2px 5px; border-radius: 5px; background: var(--iris-soft); color: var(--iris);
-}
+
 .math-actions-dialog .dialog-actions { position: sticky; bottom: 0; background: var(--panel); z-index: 1; }

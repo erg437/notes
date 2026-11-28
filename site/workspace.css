@@ -57,31 +57,19 @@
   .sidebar .pin-icon { color: #b7dae9; }
   .sidebar .note-row-menu:hover { background: #ffffff15; }
   .topbar { min-height: 61px; padding-inline: clamp(8px, 1.5vw, 22px); gap: 12px; background: var(--panel); }
-  .title-wrap { display: grid; min-width: 0; grid-template-columns: auto minmax(0,1fr); grid-template-rows: auto auto; column-gap: 7px; row-gap: 0; align-content: center; }
-  .title-wrap .note-location { grid-column: 1 / -1; color: var(--muted); line-height: 1.2; font-size: .69rem; font-weight: 530; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .title-wrap .note-title { width: 100%; min-width: 0; font-size: 1.02rem; font-weight: 650; letter-spacing: -.018em; padding-block: 0; line-height: 1.42; }
-  .title-wrap .note-accent { width: 6px; height: 6px; align-self: center; }
-  .action-trigger, .dock-visibility { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); background: transparent; }
+
+  .action-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); background: transparent; }
   .action-trigger { min-height: 33px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 7px; font-size: .79rem; }
-  .action-trigger:hover, .dock-visibility:hover { background: var(--hover); color: var(--ink); }
-  .action-trigger .icon, .dock-visibility .icon { width: 15px; height: 15px; }
+  .action-trigger:hover { background: var(--hover); color: var(--ink); }
+  .action-trigger .icon { width: 15px; height: 15px; }
   .action-trigger kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; font: 500 .67rem/1.3 system-ui, sans-serif; }
-  .work-dock { background: var(--chrome); border-color: var(--line); }
-  .dock-visibility { margin-inline-start: auto; border: 0; border-radius: 5px; font-size: .74rem; min-height: 27px; padding: 2px 6px; white-space: nowrap; }
-  .dock-visibility[aria-expanded="false"] { color: var(--iris); background: var(--iris-soft); }
-  .dock-status .note-meta { margin-inline-start: 8px; }
-  .floating-tools[data-folded="true"] .toolbar { display: none; }
-  .floating-tools[data-labels="false"] .tool-button > span:not(.ink-dot) { display: none; }
-  .floating-tools .toolbar { border-radius: 12px; padding: 4px; }
-  .floating-tools .toolbar .tool-button { border-radius: 8px; color: var(--muted); }
-  .floating-tools .toolbar .tool-button.selected { background: var(--iris-soft); color: var(--iris); box-shadow: inset 0 -2px var(--iris); }
-  .floating-tools .tool-button:disabled { opacity: .42; }
+
   .favourite-group { border-inline-start: 1px solid var(--line); padding-inline-start: 3px; }
   .favourite-group[hidden] { display: none; }
   .active-tool-dock { border-radius: 11px; }
   .tool-dock, .panel { border-radius: 11px; }
   .page-intro { position: absolute; z-index: 5; pointer-events: none; }
-  .page-sheet:has(.text-editing) .page-intro, .page-intro[hidden] { display: none; }
+  .page-intro[hidden] { display: none; }
   #graphFocus { width: min(900px, calc(100vw - 18px)); padding: 0; }
   #graphFocus .dialog-heading { display: flex; justify-content: space-between; padding: 10px 14px; }
   #graphFocus .expanded-graph { position: relative; width: 100%; height: auto; min-height: 0; border: 0; border-radius: 0; box-shadow: none; grid-template-rows: auto minmax(0,1fr) auto; }
@@ -135,25 +123,17 @@
   .settings-body:has(.settings-index[hidden]) { display: flex; flex-direction: column; align-items: stretch; }
 }
 @container (max-width: 610px) {
-  .floating-tools .toolbar { --tool-width: clamp(26px, 8.4cqw, 43px); }
+
 }
 @media screen and (max-width: 650px) {
   .topbar { min-height: 53px; gap: 4px; padding-inline: 6px; }
-  .topbar-actions { gap: 1px; }
+
   .action-trigger { width: 34px; height: 34px; padding: 0; border: 0; }
   .action-trigger :is(span,kbd) { display: none; }
-  .dock-visibility span { display: none; }
-  .dock-visibility[aria-expanded="false"] span { display: inline; }
-  .dock-status .note-meta { margin-inline-start: 2px; }
+
   .expanded-graph .graph-plot { --axis-font: 19px; }
   .finder-footer { flex-wrap: wrap; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0s !important; transition-duration: 0s !important; }
-}
-:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
-  scroll-behavior: auto !important; animation-duration: 0s !important; transition-duration: 0s !important;
-}
 @media print {
-  .page-intro, .finder-dialog, .dock-visibility, .grid-snap-marker, .graph-hover-tangent, .graph-indicator { display: none !important; }
+  .page-intro, .finder-dialog, .grid-snap-marker, .graph-hover-tangent, .graph-indicator { display: none !important; }
 }

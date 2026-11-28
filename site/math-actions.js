@@ -452,7 +452,7 @@
       return { message: p[0] ? 'No real solutions' : unrestricted ? 'All real values of ' + variable : 'True wherever both sides are defined' };
     }
     if (p && p.length <= 4 && math.polynomialRoot) {
-      try { solutions = math.polynomialRoot(...p); } catch (error) {}
+      try { solutions = math.polynomialRoot(...p); } catch (error) { /* No polynomial roots; the general solver runs instead. */ }
     }
     var numerically = !solutions;
     if (!solutions) solutions = approximate(function (x) { return value(lhs, x) - value(rhs, x); }, bounds[0], bounds[1]);
@@ -595,7 +595,7 @@
             if (constant(slope) === 0) continue;
             var ratio = simplify('(' + remaining + ')/' + text(slope));
             if (!dependsOn(ratio, variable)) return parse(text(ratio) + '*(' + candidate.formula + ')');
-          } catch (error) {}
+          } catch (error) { /* This substitution does not fit; the next rule is tried. */ }
         }
       }
 

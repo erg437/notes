@@ -110,4 +110,14 @@ export default [
   if (!seps) return missing('no group separators');
   return labelled ? pass(`${seps} separators, groups labelled for screen readers`) : fail(`${seps} visual separators but groups are not exposed as named groups to assistive tech`);
 }},
+{ id: 'T13', area: A, name: 'Hide toolbar from the notebook menu and with F8', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  const shown = () => page.evaluate(() => { const b = document.querySelector('#floatingTools .toolbar'); return !!b && b.getBoundingClientRect().width > 0 && getComputedStyle(b).display !== 'none'; });
+  const before = await shown();
+  await page.locator('#currentNoteOptions').click(); await page.locator('#foldTools').click(); await page.waitForTimeout(250);
+  const hidden = !(await shown()); const label = await page.locator('#foldTools span').textContent();
+  await page.keyboard.press('F8'); await page.waitForTimeout(250); const back = await shown();
+  await page.keyboard.press('F8'); await page.waitForTimeout(250); const f8hide = !(await shown()); await page.keyboard.press('F8');
+  return before && hidden && back && f8hide ? pass(`menu hides the toolbar (item now reads "${label.trim()}"); F8 shows and hides it`) : fail(JSON.stringify({ before, hidden, label, back, f8hide }));
+}},
 ];

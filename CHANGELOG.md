@@ -2,6 +2,20 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.7.1 (28 Nov 2026): overhaul batch 2, code quality
+### Fixed
+- Hide toolbar (··· menu or F8) did nothing since 5.4, because toolbar.css set `display: flex` and beat the older hide rule. It now hides and restores the toolbar. The menu item said "Hide Main dock" until opened; it now says Hide toolbar.
+### Changed
+- Module split (decision 0008). `app.js` is now `editor.js`. The Library moved out of `studio.js` into `library.js`. 63 pure functions moved out of the editor into `stroke-geometry.js`, `graph-maths.js`, `math-calculate.js` and `ink-reading.js`.
+### Removed
+- The Arrange Main dock styles, 117 older toolbar rules that toolbar.css overrode, and 72 other selectors that nothing used. The toolbar rules still in use (placement, folding, label hiding) moved into toolbar.css.
+- The superseded Toolbar shortcut setting and its hidden toolbar button. The saved preference is left as it is.
+- Three unused functions (`clearPdfCacheForNote`, `inkOffset`, `paperOffset`).
+- Duplicate `[hidden]` rules, the reduced-motion rule (repeated in four stylesheets) and four `!important` specificity hacks. Reduced motion is now one block in `ui.css`.
+### Improved
+- Every empty `catch` outside storage says why it falls back.
+- Test tooling: deterministic screenshots of every screen and toolbar placement, a pixel diff (`visual-diff.py`), and a computed-style diff for the toolbar (`style-diff.mjs`).
+
 ## 5.7 (28 Nov 2026): overhaul batch 1, bugs and failing checklist items
 Found by the new browser suite (`tests/browser/`), run at 1440px and 820px in Paper and Midnight against the 5.6.1 baseline. See `docs/audit/TEST-LOG.md`.
 ### Fixed

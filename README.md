@@ -29,14 +29,23 @@ Every push to `main` runs `.github/workflows/pages.yml`, which uploads the `site
 ```
 site/
   index.html          markup for every screen and dialog
-  app.js              the notebook editor: ink, objects, pages, maths, graphs, settings
-  studio.js           the library, covers, Pages panel and preferences; mounts the toolbar
+  studio.js           the shell: preferences, addresses and Back/Forward, Pages panel,
+                      reading and focus modes, palettes and Settings; creates the Library
+                      and mounts the toolbar
+  library.js          the Library: shelf, views, folders, search, sorting, Continue writing,
+                      and the cover dialog
+  editor.js           the notebook editor: ink, objects, pages, selection, placement, PDFs,
+                      graphs, maths dialogs and the settings it owns
   toolbar.js/.css     the toolbar (see docs/decisions/0001)
+  stroke-geometry.js  shape outlines, stroke widths and the eraser, lasso and selection hit tests
+  graph-maths.js      graph ranges, fitting, zoom, roots, areas and implicit relations
+  math-calculate.js   the maths actions (solve, d/dx, integrate, simplify) and their LaTeX
+  ink-reading.js      tidies handwriting recognition results and orders the choices
   ui.css              design tokens and shared components (see DESIGN.md)
   legacy.css          older stylesheets in a low-priority cascade layer (docs/decisions/0002)
   app.css, studio.css, notebook-editor.css, workspace.css, themes.css   the older stylesheets
   palette.js, themes.css                 colour palettes
-  book-turn.js, paper-*.js, ink-*.js     page turning, paper and ink geometry
+  book-turn.js, paper-*.js, ink-geometry.js   page turning, paper and pen geometry
   math-actions.js, graph-inspect.js      maths engine helpers and graph inspection
   handwriting.js, recognition/           on-device handwriting recognition (ONNX model)
   pdf-text.js, study.js, workspace-tools.js   PDF text, study tools, Find an action
@@ -55,7 +64,18 @@ python3 -m http.server 8110 -d . &          # serve the repository root; the app
 tests/browser/all.sh http://localhost:8110/site/ my-run
 ```
 
-Results go to `tests/browser/results/`; `docs/audit/TEST-LOG.md` records each run.
+Results go to `tests/browser/results/`; `docs/audit/TEST-LOG.md` records each run (`node tests/browser/log.mjs <baseline> <latest>`).
+
+For changes that should not change how anything looks, compare screenshots before and after:
+
+```bash
+node tests/browser/screens.mjs <url-before> before 1440 paper     # every screen and dialog
+node tests/browser/toolbar-states.mjs <url-before> before 1440 paper   # each toolbar placement
+# …the same with the new build into after/, then:
+python3 tests/browser/visual-diff.py before after diff
+```
+
+The clock and random numbers are fixed, so identical builds give identical pictures.
 
 ## Contributing notes
 - Edit files in `site/`; that folder is what gets published.

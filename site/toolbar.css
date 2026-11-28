@@ -14,6 +14,14 @@
     box-shadow: var(--elev-2);
     transition: box-shadow .18s ease-out;
   }
+  /* Placement: the bar floats over the page, centred on the chosen edge (left and right are below). */
+  #floatingTools .toolbar.nt-bar {
+    position: absolute; pointer-events: auto; justify-content: flex-start;
+    overscroll-behavior: contain; scroll-padding: 8px; scrollbar-width: none; touch-action: pan-x;
+  }
+  #floatingTools[data-position="bottom"] .toolbar.nt-bar { left: 50%; bottom: var(--dock-edge); transform: translateX(-50%); }
+  #floatingTools[data-position="top"] .toolbar.nt-bar { left: 50%; top: var(--dock-edge); transform: translateX(-50%); }
+  #floatingTools[data-labels="false"] .toolbar.nt-bar .tool-button.nt-tool > span:not(.ink-dot) { display: none; }
   #floatingTools .toolbar.nt-bar.is-editing {
     box-shadow: 0 0 0 1.5px var(--iris-line), var(--elev-2);
   }
@@ -24,6 +32,10 @@
   #floatingTools .toolbar.nt-bar.is-editing .nt-tools { flex-wrap: wrap; overflow: visible; gap: 8px 4px; }
   #floatingTools .toolbar.nt-bar .nt-pinned { display: flex; flex: none; align-items: center; gap: 2px; }
   #floatingTools .toolbar.nt-bar .nt-group { display: contents; }
+  /* Hidden while folded, while reading, and while a colour is dragged over it (so the drop reaches the page). */
+  #floatingTools[data-folded="true"] .toolbar.nt-bar,
+  .reading-only #floatingTools .toolbar.nt-bar { display: none; }
+  .dragging-colour #floatingTools .toolbar.nt-bar { pointer-events: none; }
   #floatingTools .toolbar.nt-bar .nt-cell { position: relative; display: block; flex: none; }
 
   #floatingTools .toolbar.nt-bar .nt-sep {
@@ -79,7 +91,7 @@
   }
   #floatingTools .toolbar.nt-bar .tool-button.nt-opts[aria-expanded="true"]::after,
   #floatingTools .toolbar.nt-bar .tool-button.nt-opts.selected::after { opacity: .8; }
-  #floatingTools .toolbar.nt-bar .tool-button.nt-tool .ink-dot { left: 8px; right: auto; top: 8px; }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool .ink-dot { display: none; } /* the pen tool's options show the colour instead */
 
   /* ---- customise button ---- */
   #floatingTools .toolbar.nt-bar .nt-customise {
@@ -128,7 +140,10 @@
   /* ---- vertical toolbar (left or right edge) ---- */
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar {
     flex-direction: column; max-width: none; max-height: calc(100% - 16px);
+    top: 50%; transform: translateY(-50%); touch-action: pan-y;
   }
+  #floatingTools[data-position="left"] .toolbar.nt-bar { left: clamp(8px, 1.55vw, 26px); }
+  #floatingTools[data-position="right"] .toolbar.nt-bar { right: clamp(8px, 1.55vw, 26px); }
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-tools,
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-pinned { flex-direction: column; }
   #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-sep { width: 22px; height: 1px; margin: 5px 0; }

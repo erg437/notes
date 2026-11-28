@@ -1,5 +1,9 @@
 (function () {
   'use strict';
+  var { readLatexBound, declaredFunction, inferMathAction, mathAnswerNumber, fractionLatex, calculateMath, definiteMathIntegral, actionTex, trigSolutions, angleInput, simplifyMath, simplifyMathNode, isolatedExactRoots } = window.MathpadCalculate;
+  var { inkEndsWithCross, inkEndsWithUpright, integralSideLimits, inkHasTheta, inkEndsWithBang, inkProofSymbol, cleanHandwrittenLog, cleanRecognisedMath, writingChoices } = window.MathpadInkReading;
+  var { graphFormulaLatex, evaluateCompiled, niceStep, findRoots, unwrappedGraphNode, graphConstant, scaledGraphNode, graphWave, estimateIntegral, graphAreaBounds, estimateGraphArea, traceRelation, nearestRelationPoint, validGraphRange, graphDefaults, legacyAutoRange, fitGraphRanges, panGraphSpec, zoomGraphSpec } = window.MathpadGraphMaths;
+  var { strokePaintWidth, applyStrokePattern, paintInkPath, shapeFromDrag, scaleShape, shapePaths, polygonPoints, sweepBounds, eraserHitsBox, pointSegmentDistance, strokeBounds, boxesIntersect, selectionRect, pointInLasso, lassoHitsPolyline, rectangleOutline, insideSelection, segmentsIntersect, segmentDistance, strokeHitsSweep, pathHitsSweep, angleShape } = window.MathpadStrokeGeometry;
 
   var STORAGE_KEY = 'mathpad-notes-v1';
   var PREFS_KEY = 'mathpad-preferences-v1';
@@ -25,7 +29,7 @@
   var MIN_PAGE_HEIGHT = PAGE_HEIGHT;
   var GRAPH_WIDTH = 600;
   var GRAPH_HEIGHT = 310;
-  var GRAPH_PLOT = { x: 49, y: 14, w: 533, h: 267 };
+  var GRAPH_PLOT = window.MathpadGraphMaths.GRAPH_PLOT;
   var NOTE_COLOURS = {
     iris: ['#a65c45', 'Clay'],
     blue: ['#3d5a80', 'Slate'],
@@ -606,16 +610,8 @@
     return Math.max(0, Math.min(height / PAGE_HEIGHT - 1, Math.floor(y / PAGE_HEIGHT)));
   }
 
-  function paperOffset(y, height) {
-    return y + inkPageAt(y, height) * PAGE_GAP;
-  }
-
   function paperPageAt(y, height) {
     return Math.max(0, Math.min(height / PAGE_HEIGHT - 1, Math.floor(y / PAGE_STRIDE)));
-  }
-
-  function inkOffset(paperY, index) {
-    return index * PAGE_HEIGHT + Math.max(0, Math.min(PAGE_HEIGHT, paperY - index * PAGE_STRIDE));
   }
 
   function normalizePageLayout(layout) {
@@ -1271,16 +1267,6 @@
 
 
 
-  function strokePaintWidth(stroke) {
-    var width = stroke.width || 4;
-    if (stroke.mode === 'highlight') return width;
-    if (stroke.style === 'fine') return Math.max(1.25, width * .62);
-    if (stroke.style === 'pencil') return Math.max(1.5, width * 1.15);
-    if (stroke.style === 'marker') return Math.max(5, width * 1.7);
-    if (stroke.style === 'calligraphy') return Math.max(2.2, width * 1.45);
-    return width;
-  }
-
   function drawStroke(stroke, darkPaper) {
     if (!stroke.points || !stroke.points.length) return;
     var erase = stroke.mode === 'erase', highlight = stroke.mode === 'highlight';
@@ -1307,46 +1293,6 @@
     }
     paintInkPath(ctx, stroke.points, stroke.smooth);
     ctx.restore();
-  }
-
-  function applyStrokePattern(context, style) {
-    var width = context.lineWidth;
-    if (style === 'dashed') context.setLineDash([Math.max(5, width * 2.8), Math.max(3, width * 1.7)]);
-    if (style === 'dotted') context.setLineDash([Math.max(1.2, width * .36), Math.max(4, width * 1.85)]);
-  }
-
-  function paintInkPath(context, points, smoothing) {
-    context.beginPath();
-    if (points.length === 1) {
-      var dot = points[0], radius = Math.max(.5, context.lineWidth / 2);
-      if (context.lineCap === 'square') context.rect(dot.x - radius, dot.y - radius, radius * 2, radius * 2);
-      else if (context.lineCap === 'butt') context.rect(dot.x - radius * .42, dot.y - radius, radius * .84, radius * 2);
-      else context.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
-      context.fill();
-      return;
-    }
-    context.moveTo(points[0].x, points[0].y);
-    for (var i = 1; i < points.length - 1; i += 1) {
-      var previous = points[i - 1], point = points[i], next = points[i + 1];
-      if (smoothing === undefined) {
-        // Preserve the original curve on strokes saved before smoothing was stored with the stroke.
-        context.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
-        continue;
-      }
-      var ax = point.x - previous.x, ay = point.y - previous.y;
-      var bx = next.x - point.x, by = next.y - point.y;
-      var incoming = Math.hypot(ax, ay), outgoing = Math.hypot(bx, by);
-      if (!smoothing || !incoming || !outgoing || (ax * bx + ay * by) / (incoming * outgoing) < .3) {
-        context.lineTo(point.x, point.y);
-        continue;
-      }
-      var trim = Math.min(4, incoming * .44, outgoing * .44);
-      context.lineTo(point.x - trim * ax / incoming, point.y - trim * ay / incoming);
-      context.quadraticCurveTo(point.x, point.y, point.x + trim * bx / outgoing, point.y + trim * by / outgoing);
-    }
-    var last = points.at(-1);
-    context.lineTo(last.x, last.y);
-    context.stroke();
   }
 
   var inkScene = {};
@@ -1471,79 +1417,6 @@
     else drawStroke(item, darkPaper);
   }
 
-  function shapeFromDrag(drag) {
-    var start = drag.start, end = drag.end;
-    if (drag.kind === 'square' || drag.kind === 'circle') {
-      var side = Math.max(1, Math.min(Math.abs(end.x - start.x), Math.abs(end.y - start.y)));
-      end = { x: start.x + Math.sign(end.x - start.x || 1) * side, y: start.y + Math.sign(end.y - start.y || 1) * side };
-    }
-    var x = Math.min(start.x, end.x), y = Math.min(start.y, end.y);
-    var w = Math.max(1, Math.abs(end.x - start.x));
-    var h = Math.max(1, Math.abs(end.y - start.y));
-    return {
-      type: 'shape', shape: drag.kind, x: x, y: y, w: w, h: h,
-      x1: (start.x - x) / w, y1: (start.y - y) / h,
-      x2: (end.x - x) / w, y2: (end.y - y) / h,
-      color: drag.color, lineWidth: drag.lineWidth, style: drag.style
-    };
-  }
-
-  function scaleShape(shape, x, y, sx, sy) {
-    var w = shape.w * sx, h = shape.h * sy;
-    var kind = shape.shape;
-    if (Math.abs(Math.abs(sx) - Math.abs(sy)) > .005) {
-      if (kind === 'square') kind = 'rectangle';
-      if (kind === 'circle') kind = 'ellipse';
-    }
-    return Object.assign({}, shape, {
-      x: x + Math.min(0, w), y: y + Math.min(0, h), w: Math.abs(w), h: Math.abs(h), shape: kind,
-      flipX: Boolean(shape.flipX) !== (sx < 0), flipY: Boolean(shape.flipY) !== (sy < 0)
-    });
-  }
-
-  function shapePaths(shape) {
-    function point(x, y) {
-      return { x: shape.x + (shape.flipX ? 1 - x : x) * shape.w, y: shape.y + (shape.flipY ? 1 - y : y) * shape.h };
-    }
-    var kind = shape.shape;
-    if(kind==='region')return [[point(0,0),point(1,0),point(1,1),point(0,1),point(0,0)]];
-    if (kind === 'angle' || kind === 'right-angle') {
-      var [vertex, first, second] = shape.vertices.map(function (p) { return point(p[0], p[1]); });
-      var from = Math.atan2(first.y - vertex.y, first.x - vertex.x);
-      var to = Math.atan2(second.y - vertex.y, second.x - vertex.x);
-      var turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-      var radius = Math.min(54, Math.hypot(first.x - vertex.x, first.y - vertex.y) * .32,
-        Math.hypot(second.x - vertex.x, second.y - vertex.y) * .32);
-      function at(theta) { return { x: vertex.x + radius * Math.cos(theta), y: vertex.y + radius * Math.sin(theta) }; }
-      var a = at(from), b = at(to);
-      var mark = kind === 'right-angle' ? [a, { x: a.x + b.x - vertex.x, y: a.y + b.y - vertex.y }, b] :
-        Array.from({ length: 25 }, function (_, i) { return at(from + turn * i / 24); });
-      return [[first, vertex, second], mark];
-    }
-    if (kind === 'line' || kind === 'arrow') {
-      var start = point(shape.x1 || 0, shape.y1 || 0);
-      var end = point(shape.x2 === undefined ? 1 : shape.x2, shape.y2 === undefined ? 1 : shape.y2);
-      if (kind === 'line') return [[start, end]];
-      var dx = end.x - start.x, dy = end.y - start.y;
-      var angle = Math.atan2(dy, dx);
-      var head = Math.min(Math.hypot(dx, dy) * .65, Math.max(12, (shape.lineWidth || 4) * 3.4));
-      function wing(offset) {
-        return { x: end.x - head * Math.cos(angle + offset), y: end.y - head * Math.sin(angle + offset) };
-      }
-      return [[start, end], [wing(-Math.PI / 6), end, wing(Math.PI / 6)]];
-    }
-    if (kind === 'ellipse' || kind === 'circle') {
-      var ring = [];
-      for (var i = 0; i <= 80; i += 1) {
-        var t = i * Math.PI * 2 / 80;
-        ring.push(point(.5 + Math.cos(t) / 2, .5 + Math.sin(t) / 2));
-      }
-      return [ring];
-    }
-    var vertices = (shape.vertices || polygonPoints(kind)).map(function (vertex) { return point(vertex[0], vertex[1]); });
-    return [vertices.concat(vertices[0])];
-  }
-
   var shapeRaster;
   function drawShape(shape, darkPaper) {
     var greyed = app.strokeErasePreview && app.penEraseHits.includes(shape.id);
@@ -1665,20 +1538,6 @@
     });
   }
 
-  function polygonPoints(kind) {
-    if (kind === 'square') kind = 'rectangle';
-    var shapes = {
-      rectangle: [[0,0],[1,0],[1,1],[0,1]],
-      triangle: [[.5,.03],[.97,.97],[.03,.97]],
-      'right-triangle': [[.03,.03],[.03,.97],[.97,.97]],
-      diamond: [[.5,.03],[.97,.5],[.5,.97],[.03,.5]],
-      trapezoid: [[.2,.04],[.8,.04],[.97,.96],[.03,.96]],
-      pentagon: [[.5,.03],[.97,.38],[.79,.97],[.21,.97],[.03,.38]],
-      hexagon: [[.25,.03],[.75,.03],[.97,.5],[.75,.97],[.25,.97],[.03,.5]]
-    };
-    return shapes[kind] || shapes.triangle;
-  }
-
   function snapshot(pageChanged) {
     var note = currentNote();
     var state = { strokes: note.strokes, objects: note.objects };
@@ -1725,20 +1584,6 @@
     var labels = { 'stroke-eraser': 'Release to erase', eraser: 'Precision eraser', select: 'Select', scroll: 'Scroll' };
     badge.textContent = active ? labels[tool] || '' : '';
     updateToolButtons(active ? tool : app.tool);
-  }
-
-  function sweepBounds(from, to, radius) {
-    return { x: Math.min(from.x, to.x) - radius, y: Math.min(from.y, to.y) - radius,
-      w: Math.abs(from.x - to.x) + 2 * radius, h: Math.abs(from.y - to.y) + 2 * radius };
-  }
-
-  function eraserHitsBox(box, from, to, radius) {
-    if (!boxesIntersect(box, sweepBounds(from, to, radius))) return false;
-    var right = box.x + box.w, bottom = box.y + box.h;
-    function inside(point) { return point.x >= box.x && point.x <= right && point.y >= box.y && point.y <= bottom; }
-    if (inside(from) || inside(to)) return true;
-    var corners = [{ x: box.x, y: box.y }, { x: right, y: box.y }, { x: right, y: bottom }, { x: box.x, y: bottom }];
-    return pathHitsSweep(corners.concat(corners[0]), from, to, radius);
   }
 
   function collectObjectEraseHits(from, to, radius, hits) {
@@ -1807,28 +1652,6 @@
     app.penEraseHits = Array.from(hits);
   }
 
-  function pointSegmentDistance(point, start, end) {
-    var dx = end.x - start.x;
-    var dy = end.y - start.y;
-    var lengthSquared = dx * dx + dy * dy;
-    if (!lengthSquared) return Math.hypot(point.x - start.x, point.y - start.y);
-    var t = Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared));
-    return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy));
-  }
-
-  function strokeBounds(stroke) {
-    if (!stroke.points || !stroke.points.length) return null;
-    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    stroke.points.forEach(function (point) {
-      left = Math.min(left, point.x);
-      top = Math.min(top, point.y);
-      right = Math.max(right, point.x);
-      bottom = Math.max(bottom, point.y);
-    });
-    var pad = Math.max(4, strokePaintWidth(stroke) / 2 + 2);
-    return { x: left - pad, y: top - pad, w: right - left + pad * 2, h: bottom - top + pad * 2 };
-  }
-
   function objectBounds(object) {
     if (object.type === 'shape') {
       var points = shapePaths(object).flat();
@@ -1853,10 +1676,6 @@
         w: rect.width * pageScale(), h: rect.height * pageScale() };
     }
     return { x: object.x || 0, y: object.y || 0, w: object.w || 80, h: object.h || 36 };
-  }
-
-  function boxesIntersect(a, b) {
-    return a && b && a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
   }
 
   function selectionBounds() {
@@ -1965,45 +1784,10 @@
     return { x: point.x, y: Math.max(top, Math.min(top + PAGE_HEIGHT - .01, point.y)) };
   }
 
-  function selectionRect(start, point) {
-    return { x: Math.min(start.x, point.x), y: Math.min(start.y, point.y),
-      w: Math.abs(point.x - start.x), h: Math.abs(point.y - start.y) };
-  }
-
-  function pointInLasso(point, path) {
-    var inside = false;
-    for (var i = 0, j = path.length - 1; i < path.length; j = i++) {
-      var a = path[i], b = path[j];
-      if ((a.y > point.y) !== (b.y > point.y) &&
-          point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
-    }
-    return inside;
-  }
-
-  function lassoHitsPolyline(points, outline) {
-    return points.some(function (point, i) {
-      if (pointInLasso(point, outline)) return true;
-      return i > 0 && outline.some(function (next, j) {
-        return segmentsIntersect(points[i - 1], point, outline[(j + outline.length - 1) % outline.length], next);
-      });
-    });
-  }
-
-  function rectangleOutline(box) {
-    return [{ x: box.x, y: box.y }, { x: box.x + box.w, y: box.y }, { x: box.x + box.w, y: box.y + box.h },
-      { x: box.x, y: box.y + box.h }];
-  }
-
   function selectedStrokes(note) {
     var fragments = app.selection.fragments;
     return app.selection.strokeIds.flatMap(function (id) {
       return fragments?.get(id)?.inside || note.strokes.filter(function (stroke) { return stroke.id === id; });
-    });
-  }
-
-  function insideSelection(point, outline) {
-    return pointInLasso(point, outline) || outline.some(function (next, i) {
-      return pointSegmentDistance(point, outline[(i + outline.length - 1) % outline.length], next) < 1e-6;
     });
   }
 
@@ -2532,43 +2316,6 @@
     showToast(label + ' deleted. Undo to restore it.','action');
   }
 
-  function segmentsIntersect(a, b, c, d) {
-    function cross(p, q, r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); }
-    var abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b);
-    var eps = 1e-8;
-    function onSegment(p, q, r) {
-      return q.x <= Math.max(p.x, r.x) + eps && q.x + eps >= Math.min(p.x, r.x) &&
-        q.y <= Math.max(p.y, r.y) + eps && q.y + eps >= Math.min(p.y, r.y);
-    }
-    if (Math.abs(abC) <= eps && onSegment(a, c, b)) return true;
-    if (Math.abs(abD) <= eps && onSegment(a, d, b)) return true;
-    if (Math.abs(cdA) <= eps && onSegment(c, a, d)) return true;
-    if (Math.abs(cdB) <= eps && onSegment(c, b, d)) return true;
-    return ((abC > eps && abD < -eps) || (abC < -eps && abD > eps)) &&
-      ((cdA > eps && cdB < -eps) || (cdA < -eps && cdB > eps));
-  }
-
-  function segmentDistance(a, b, c, d) {
-    if (segmentsIntersect(a, b, c, d)) return 0;
-    return Math.min(
-      pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d),
-      pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b)
-    );
-  }
-
-  function strokeHitsSweep(stroke, from, to, radius) {
-    if (!stroke.points || !stroke.points.length || stroke.mode === 'erase') return false;
-    return pathHitsSweep(stroke.points, from, to, radius + strokePaintWidth(stroke) / 2);
-  }
-
-  function pathHitsSweep(points, from, to, limit) {
-    if (points.length === 1) return pointSegmentDistance(points[0], from, to) <= limit;
-    for (var i = 1; i < points.length; i += 1) {
-      if (segmentDistance(from, to, points[i - 1], points[i]) <= limit) return true;
-    }
-    return false;
-  }
-
   function beginStroke(event) {
     if (app.readOnly || app.tool === 'laser' || app.activePointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (textEdit) finishTextEdit();
@@ -2753,7 +2500,7 @@
     try {
       var coalesced = event.getCoalescedEvents?.();
       if (coalesced?.length) samples = Array.from(coalesced).concat(event);
-    } catch (error) {}
+    } catch (error) { /* Coalesced events are optional; the single event is enough. */ }
     var points = app.activeStroke.points, rect = pageSheet.getBoundingClientRect();
     var scale = paperInputScale(event);
     var changed = false;
@@ -2964,15 +2711,6 @@
     fold.setAttribute('aria-label', foldLabel);
     fold.title = foldLabel + ' (F8)';
     fold.querySelector('span').textContent = foldLabel;
-    var favourite = MathpadWorkspace.favourites[app.dockFavourite];
-    document.getElementById('dockFavouriteGroup').hidden = !favourite;
-    if (favourite) {
-      var button = document.getElementById('dockFavourite');
-      button.querySelector('use').setAttribute('href', '#i-' + favourite[1]);
-      button.querySelector('span').textContent = favourite[0];
-      button.title = favourite[0] + ' · dock shortcut';
-      button.setAttribute('aria-label', favourite[0] + ' dock shortcut');
-    }
     var active = document.getElementById('activeToolDock');
     layer.dataset.opposite = String(app.dockOpposite);
     active.hidden = !dock;
@@ -4082,7 +3820,7 @@
           });
           return compile(body.toString(),false);
         }
-      }catch(error){}
+      }catch (error) { /* Not a function definition; compiled as a plain expression below. */ }
     }
     if (/^[a-z]\s*\(\s*x\s*\)$/i.test(left) && !/^[xyabce]\b/i.test(left)) return compile(right, false);
     if (left === 'y' || right === 'y') {
@@ -4101,108 +3839,6 @@
 
   function graphExpressionLatex(compiled) {
     return compiled.node.toTex({ handler: formatEquationNode, parenthesis: 'auto' });
-  }
-
-  function graphFormulaLatex(spec, model) {
-    if (model.relation) return model.formulaLatex;
-    return spec.timeAxis ? '\\mathrm{Time}\\ (t)\\quad ' + model.formulaLatex.replace(/\bx\b/g, 't') :
-      'f(x) = ' + model.formulaLatex;
-  }
-
-  function evaluateCompiled(code, x, params, y) {
-    try {
-      var value = code.evaluate({ x: x, y: y, a: params.a, b: params.b, c: params.c, pi: Math.PI, e: Math.E, tau: Math.PI * 2 });
-      return typeof value === 'number' && Number.isFinite(value) ? value : NaN;
-    } catch (error) { return NaN; }
-  }
-
-  function niceStep(range, ticks) {
-    var rough = Math.abs(range) / Math.max(1, ticks);
-    var power = Math.pow(10, Math.floor(Math.log10(rough)));
-    var fraction = rough / power;
-    var step = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
-    return step * power;
-  }
-
-  function findRoots(fn, min, max, steps) {
-    var roots = [];
-    var count = steps || 300;
-    var lastX = min;
-    var lastY = fn(lastX);
-    var distance = (max - min) / count;
-    var zero = 1e-10;
-    if (Math.abs(lastY) < zero && Math.abs(fn(min + distance)) >= zero) roots.push(lastX);
-    for (var i = 1; i <= count; i += 1) {
-      var x = min + (max - min) * i / count;
-      var y = fn(x);
-      if (Math.abs(y) < zero && (Math.abs(lastY) >= zero || Math.abs(fn(x + distance)) >= zero)) roots.push(x);
-      if (Number.isFinite(lastY) && Number.isFinite(y) && lastY * y < 0) {
-        var left = lastX, right = x, fl = lastY;
-        for (var j = 0; j < 32; j += 1) {
-          var mid = left + (right - left) / 2;
-          var fm = fn(mid);
-          if (!Number.isFinite(fm)) break;
-          if (fl * fm <= 0) right = mid;
-          else { left = mid; fl = fm; }
-        }
-        var candidate = (left + right) / 2;
-        var candidateY = fn(candidate);
-        if (Number.isFinite(candidateY) && Math.abs(candidateY) < 1e-4) roots.push(candidate);
-      }
-      lastX = x; lastY = y;
-    }
-    return roots.filter(function (root, index) {
-      return index === 0 || Math.abs(root - roots[index - 1]) >= distance * .2;
-    });
-  }
-
-  function unwrappedGraphNode(node) {
-    while (node.isParenthesisNode) node = node.content;
-    return node;
-  }
-
-  function graphConstant(node, params) {
-    var containsX = false;
-    node.traverse(function (part) { if (part.isSymbolNode && part.name === 'x') containsX = true; });
-    return containsX ? NaN : evaluateCompiled(node.compile(), 0, params);
-  }
-
-  function scaledGraphNode(node, params) {
-    node = unwrappedGraphNode(node);
-    if (node.isOperatorNode && node.args.length === 1 && (node.op === '+' || node.op === '-')) {
-      var signed = scaledGraphNode(node.args[0], params);
-      return { scale: node.op === '-' ? -signed.scale : signed.scale, node: signed.node };
-    }
-    if (node.isOperatorNode && (node.op === '*' || node.op === '/')) {
-      var divisor = graphConstant(node.args[1], params);
-      if (node.op === '/' && divisor && Number.isFinite(divisor)) {
-        var numerator = scaledGraphNode(node.args[0], params);
-        return { scale: numerator.scale / divisor, node: numerator.node };
-      }
-      if (node.op === '*') {
-        for (var i = 0; i < 2; i += 1) {
-          var scale = i === 1 ? divisor : graphConstant(node.args[0], params);
-          if (!Number.isFinite(scale)) continue;
-          var rest = scaledGraphNode(node.args[1 - i], params);
-          return { scale: scale * rest.scale, node: rest.node };
-        }
-      }
-    }
-    return { scale: 1, node: node };
-  }
-
-  function graphWave(node, params) {
-    var outer = scaledGraphNode(node, params), core = outer.node;
-    var quotient = core.isOperatorNode && core.op === '/';
-    var numerator = quotient ? scaledGraphNode(core.args[0], params) : outer;
-    var wave = numerator.node;
-    if (!wave.isFunctionNode || !['sin', 'cos'].includes(wave.fn.name) || wave.args.length !== 1) return null;
-    var argument = scaledGraphNode(wave.args[0], params);
-    if (!argument.node.isSymbolNode || argument.node.name !== 'x') return null;
-    if (!quotient) return { kind: wave.fn.name, amplitude: numerator.scale, frequency: argument.scale };
-    var denominator = scaledGraphNode(core.args[1], params);
-    if (wave.fn.name !== 'sin' || !denominator.node.isSymbolNode || denominator.node.name !== 'x' || !denominator.scale) return null;
-    return { kind: 'sinc', amplitude: outer.scale * numerator.scale / denominator.scale, frequency: argument.scale };
   }
 
   function prepareGraph(spec, compiled) {
@@ -4266,103 +3902,6 @@
     };
   }
 
-  function estimateIntegral(fn, from, to) {
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return NaN;
-    if (from === to) return 0;
-    if (to < from) return -estimateIntegral(fn, to, from);
-    // Open quadrature avoids evaluating integrable singularities at endpoints.
-    var evaluations = 0;
-    function quadrature(integrand, a, b) {
-      evaluations += 3;
-      var half = (b - a) / 2, mid = a + half, offset = Math.sqrt(.6) * half;
-      return half / 9 * (5 * integrand(mid - offset) + 8 * integrand(mid) + 5 * integrand(mid + offset));
-    }
-    function integrate(integrand, a, b, coarse, budget, depth) {
-      var mid = a + (b - a) / 2;
-      var left = quadrature(integrand, a, mid), right = quadrature(integrand, mid, b);
-      var fine = left + right;
-      if (!Number.isFinite(fine) || evaluations > 16000) return NaN;
-      if (Number.isFinite(coarse) && Math.abs(fine - coarse) <= budget + Math.abs(fine) * 2e-8) return fine;
-      if (depth === 0 || mid === a || mid === b) return NaN;
-      return integrate(integrand, a, mid, left, budget * .66, depth - 1) +
-        integrate(integrand, mid, b, right, budget * .66, depth - 1);
-    }
-    function integrateSegment(left, right) {
-      var midpoint = left + (right - left) / 2;
-      if (Number.isFinite(fn(left)) && Number.isFinite(fn(right))) {
-        return integrate(fn, left, right, quadrature(fn, left, right), 1e-8, 21);
-      }
-      if (!Number.isFinite(fn(midpoint))) return NaN;
-      var span = right - left;
-      // Smooth the steep behaviour at an open endpoint before sampling.
-      function substituted(t) {
-        var angle = Math.PI * t / 2;
-        var x = t <= .5 ? left + span * Math.sin(angle) ** 2 : right - span * Math.cos(angle) ** 2;
-        return fn(x) * span * Math.PI / 2 * Math.sin(Math.PI * t);
-      }
-      return integrate(substituted, 0, 1, quadrature(substituted, 0, 1), 1e-8, 21);
-    }
-    var total = 0, segments = 12;
-    for (var i = 0; i < segments; i += 1) {
-      var a = from + (to - from) * i / segments, b = from + (to - from) * (i + 1) / segments;
-      var estimate = integrateSegment(a, b);
-      if (!Number.isFinite(estimate)) return NaN;
-      total += estimate;
-    }
-    return total;
-  }
-
-  function graphAreaBounds(spec) {
-    return [spec.areaLeftInfinite ? -Infinity : Number(spec.areaFrom), spec.areaRightInfinite ? Infinity : Number(spec.areaTo)];
-  }
-
-  function estimateGraphArea(fn, bounds, wave) {
-    var [from, to] = bounds;
-    var absolute = function (x) { return Math.abs(fn(x)); };
-    if (Number.isFinite(from) && Number.isFinite(to)) {
-      var total = estimateIntegral(absolute, Math.min(from, to), Math.max(from, to));
-      var signed = Number.isFinite(total) ? estimateIntegral(fn, from, to) : NaN;
-      if (total && Math.abs(signed) < 1e-12 * total) signed = 0;
-      return { signed: signed, total: total };
-    }
-
-    if (wave && Number.isFinite(wave.amplitude) && Number.isFinite(wave.frequency)) {
-      if (!wave.amplitude || !wave.frequency && wave.kind !== 'cos') return { signed: 0, total: 0 };
-      if (wave.kind === 'sinc') {
-        // Each tail converges by the Dirichlet integral. The absolute integral diverges.
-        var half = wave.amplitude * Math.sign(wave.frequency) * Math.PI / 2;
-        var signed = from === -Infinity && to === Infinity ? 2 * half :
-          from === -Infinity ? half + estimateIntegral(fn, 0, to) : half - estimateIntegral(fn, 0, from);
-        return { signed: signed, total: Infinity, exactSigned: (from === -Infinity && to === Infinity) || from === 0 || to === 0 };
-      }
-      return { signed: NaN, total: Infinity, divergent: true };
-    }
-
-    function tail(integrand, start, direction) {
-      var total = 0, stable = 0, length = Math.max(1, Math.abs(start) / 2);
-      for (var i = 0; i < 29; i += 1) {
-        var end = start + direction * length;
-        var increment = estimateIntegral(integrand, Math.min(start, end), Math.max(start, end));
-        if (!Number.isFinite(increment)) return NaN;
-        total += increment;
-        stable = Math.abs(increment) <= 2e-7 * Math.max(1, Math.abs(total)) ? stable + 1 : 0;
-        if (stable === 3) return total;
-        start = end;
-        length *= 2;
-      }
-      return NaN;
-    }
-
-    function integrateTails(integrand) {
-      if (from === -Infinity && to === Infinity) return tail(integrand, 0, -1) + tail(integrand, 0, 1);
-      if (from === -Infinity && Number.isFinite(to)) return tail(integrand, to, -1);
-      if (to === Infinity && Number.isFinite(from)) return tail(integrand, from, 1);
-      return NaN;
-    }
-    var totalArea = integrateTails(absolute);
-    return { signed: Number.isFinite(totalArea) ? integrateTails(fn) : NaN, total: totalArea };
-  }
-
   function graphAreaSummary(area, bounds) {
     var total = Number.isFinite(area.total) ? 'Shaded area ≈ ' + formatCoordinate(area.total) :
       area.total === Infinity ? 'Shaded area = ∞' : 'Shaded area could not be estimated';
@@ -4371,71 +3910,6 @@
       area.divergent ? 'Signed integral diverges' :
         bounds.every(Number.isFinite) ? 'Check for a break or asymptote within the bounds' : 'Could not confirm convergence at infinity';
     return [total, signed];
-  }
-
-  function traceRelation(spec, relation) {
-    var columns = 80, rows = 62;
-    var xStep = (spec.xMax - spec.xMin) / columns, yStep = (spec.yMax - spec.yMin) / rows;
-    var samples = Array.from({ length: rows + 1 }, function (_, row) {
-      return Array.from({ length: columns + 1 }, function (_, col) {
-        var x = spec.xMin + col * xStep, y = spec.yMin + row * yStep;
-        return { x: x, y: y, value: relation(x, y) };
-      });
-    });
-    function crossing(a, b) {
-      if (a.value === 0) return a;
-      if (b.value === 0) return b;
-      var weight = Math.abs(a.value) / 2, other = Math.abs(b.value) / 2;
-      var t = weight / (weight + other);
-      var point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-      var value = relation(point.x, point.y);
-      return Number.isFinite(value) && Math.abs(value) <= Math.max(Math.abs(a.value), Math.abs(b.value)) ? point : null;
-    }
-    var segments = [];
-    for (var row = 0; row < rows; row += 1) {
-      for (var col = 0; col < columns; col += 1) {
-        var corners = [samples[row][col], samples[row][col + 1], samples[row + 1][col + 1], samples[row + 1][col]];
-        if (corners.some(function (corner) { return !Number.isFinite(corner.value); })) continue;
-        var crossings = [];
-        corners.forEach(function (corner, i) {
-          var next = corners[(i + 1) % 4];
-          if ((corner.value >= 0) === (next.value >= 0)) return;
-          var point = crossing(corner, next);
-          if (point) crossings.push(point);
-        });
-        if (crossings.length === 2) segments.push(crossings);
-        if (crossings.length === 4) {
-          var centre = relation(corners[0].x + xStep / 2, corners[0].y + yStep / 2);
-          if ((centre >= 0) === (corners[0].value >= 0)) segments.push(crossings.slice(0, 2), crossings.slice(2));
-          else segments.push([crossings[0], crossings[3]], crossings.slice(1, 3));
-        }
-      }
-    }
-    return segments;
-  }
-
-  function nearestRelationPoint(point, view) {
-    var nearest = null, best = 18 / point.scale;
-    view.relationSegments.forEach(function (segment) {
-      var [a, b] = segment;
-      var ax = view.px(a.x), ay = view.py(a.y), dx = view.px(b.x) - ax, dy = view.py(b.y) - ay;
-      var t = Math.max(0, Math.min(1, ((point.x - ax) * dx + (point.y - ay) * dy) / (dx * dx + dy * dy || 1)));
-      var distance = Math.hypot(point.x - ax - dx * t, point.y - ay - dy * t);
-      if (distance >= best) return;
-      best = distance;
-      nearest = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, labels: ['Relation'] };
-    });
-    return nearest;
-  }
-
-  function validGraphRange(spec) {
-    function axis(min, max) {
-      var span = max - min;
-      var scale = Math.max(Math.abs(min), Math.abs(max));
-      // Keep adjacent samples and grid ticks distinguishable at the current zoom.
-      return Number.isFinite(scale) && scale < 1e100 && span > Math.max(1e-16, scale * Number.EPSILON * 128);
-    }
-    return axis(spec.xMin, spec.xMax) && axis(spec.yMin, spec.yMax);
   }
 
   function makeGraphVisualization(spec, model) {
@@ -5080,18 +4554,6 @@
   var graphFlags = ['derivative', 'secondDerivative', 'roots', 'yIntercept', 'turning', 'inflection', 'tangent', 'area', 'hoverInspect', 'hoverTangent'];
   var graphEditSpec = null;
 
-  function graphDefaults(saved) {
-    var defaults = {
-      hoverInspect: true, hoverTangent: false, expression: 'x^2 - 4', roots: true, yIntercept: true, turning: true,
-      tangentX: 1, areaFrom: -2, areaTo: 2, areaLeftInfinite: false, areaRightInfinite: false, xMin: -6, xMax: 6, yMin: -6, yMax: 8,
-      params: { a: 1, b: 0, c: 0 }
-    };
-    var spec = Object.assign({}, defaults, saved);
-    spec.params = Object.assign({}, defaults.params, spec.params);
-    ['xMin', 'xMax', 'yMin', 'yMax'].forEach(function (key) { spec[key] = Number(spec[key]); });
-    return spec;
-  }
-
   function graphSpecFromControls() {
     var spec = graphDefaults(graphEditSpec);
     spec.expression = document.getElementById('graphExpression').value;
@@ -5129,108 +4591,6 @@
   function updateGraphBoundsControls() {
     document.getElementById('areaFrom').disabled = document.getElementById('areaLeftInfinite').checked;
     document.getElementById('areaTo').disabled = document.getElementById('areaRightInfinite').checked;
-  }
-
-  function legacyAutoRange(spec, model) {
-    var wide = fitGraphRanges(spec, model, true);
-    return ['xMin', 'xMax', 'yMin', 'yMax'].every(function (key) {
-      return Math.abs(spec[key] - wide[key]) <= 1e-5 * Math.max(1, Math.abs(wide[key]));
-    });
-  }
-
-  function fitGraphRanges(spec, model, full) {
-    var fitted = Object.assign({}, spec, spec.timeAxis ? { xMin: 0, xMax: 10 } : { xMin: -6, xMax: 6 }, { viewFitVersion: 2 });
-    if (model.relation) {
-      var range = (fitted.xMax - fitted.xMin) / 2 * GRAPH_PLOT.h / GRAPH_PLOT.w;
-      fitted.yMin = -range;
-      fitted.yMax = range;
-      return fitted;
-    }
-    var anchors = [];
-    if (spec.tangent) anchors.push(spec.tangentX);
-    if (spec.area) anchors.push(...model.areaBounds);
-    anchors = anchors.filter(function (x) { return Number.isFinite(x) && Math.abs(x) < 1e4; });
-    anchors.forEach(function (x) {
-      if (!spec.timeAxis) fitted.xMin = Math.min(fitted.xMin, x - 1);
-      fitted.xMax = Math.max(fitted.xMax, x + 1);
-    });
-    var functions = [model.fn];
-    if (spec.derivative && model.derivative) functions.push(model.derivative);
-    if (spec.secondDerivative && model.secondDerivative) functions.push(model.secondDerivative);
-
-    function samples(min, max) {
-      var result = [];
-      for (var i = 0; i <= 480; i += 1) {
-        var x = min + (max - min) * i / 480;
-        functions.forEach(function (fn) {
-          var y = fn(x);
-          if (Number.isFinite(y) && Math.abs(y) < 4e4) result.push(y);
-        });
-      }
-      return result.sort(function (a, b) { return a - b; });
-    }
-
-    var values = samples(fitted.xMin, fitted.xMax);
-    var low = values[0] ?? -6, high = values.at(-1) ?? 6;
-    if (values.length > 80) {
-      var trim = Math.floor(values.length * .04), ordinarySpan = Math.max(1, values.at(-1 - trim) - values[trim]);
-      if (high - low > ordinarySpan * 5) { low = values[trim]; high = values.at(-1 - trim); }
-    }
-    if (!full && !spec.timeAxis) {
-      var left = fitted.xMin, right = fitted.xMax;
-      var roots = spec.roots ? findRoots(model.fn, left, right, 560) : [];
-      var turns = spec.turning && model.derivative ? findRoots(model.derivative, left, right, 560).filter(function (x) {
-        var delta = (right - left) / 10000;
-        return model.derivative(x - delta) * model.derivative(x + delta) < 0;
-      }) : [];
-      var key = roots.concat(turns, anchors, spec.yIntercept && Number.isFinite(model.fn(0)) ? [0] : []);
-      var heights = key.map(model.fn).filter(Number.isFinite);
-      if (spec.area || roots.length) heights.push(0);
-      if (turns.length && key.length > 1 && heights.length > 1) {
-        var keyLow = Math.min(...heights), keyHigh = Math.max(...heights);
-        var keySpan = Math.max(keyHigh - keyLow, Math.abs(keyHigh) * .02, .04);
-        if (high - low > keySpan * 6) {
-          var first = Math.min(...key), last = Math.max(...key), span = Math.max(.8, last - first);
-          var space = Math.max(.4, span * .32);
-          fitted.xMin = Math.max(left, first - space);
-          fitted.xMax = Math.min(right, last + space);
-          if (spec.derivative || spec.secondDerivative) {
-            var nearby = samples(fitted.xMin, fitted.xMax);
-            low = Math.min(keyLow, nearby[0] ?? keyLow);
-            high = Math.max(keyHigh, nearby.at(-1) ?? keyHigh);
-          } else {
-            low = keyLow - keySpan * .64;
-            high = keyHigh + keySpan * .64;
-          }
-        }
-      }
-    }
-    if (spec.area || spec.roots && low <= 0 && high >= 0) { low = Math.min(0, low); high = Math.max(0, high); }
-    var padding = Math.max((high - low) * .11, 0.05);
-    padding = Math.max(padding, high - low < .25 && !full ? .12 : .5);
-    fitted.yMin = low - padding;
-    fitted.yMax = high + padding;
-    return fitted;
-  }
-
-  function panGraphSpec(spec, dx, dy) {
-    var xShift = dx * (spec.xMax - spec.xMin) / GRAPH_PLOT.w;
-    var yShift = dy * (spec.yMax - spec.yMin) / GRAPH_PLOT.h;
-    return Object.assign({}, spec, {
-      xMin: spec.xMin - xShift, xMax: spec.xMax - xShift,
-      yMin: spec.yMin + yShift, yMax: spec.yMax + yShift
-    });
-  }
-
-  function zoomGraphSpec(spec, point, factor) {
-    var xFraction = Math.max(0, Math.min(1, (point.x - GRAPH_PLOT.x) / GRAPH_PLOT.w));
-    var yFraction = Math.max(0, Math.min(1, (point.y - GRAPH_PLOT.y) / GRAPH_PLOT.h));
-    var xAt = spec.xMin + xFraction * (spec.xMax - spec.xMin);
-    var yAt = spec.yMax - yFraction * (spec.yMax - spec.yMin);
-    return Object.assign({}, spec, {
-      xMin: xAt + (spec.xMin - xAt) * factor, xMax: xAt + (spec.xMax - xAt) * factor,
-      yMin: yAt + (spec.yMin - yAt) * factor, yMax: yAt + (spec.yMax - yAt) * factor
-    });
   }
 
   function prepareGraphDraft() {
@@ -5369,21 +4729,6 @@
     return expression;
   }
 
-  function readLatexBound(source, start) {
-    while (/\s/.test(source[start] || '')) start += 1;
-    if (source[start] !== '{') {
-      var token = /^(?:\\[a-zA-Z]+|[A-Za-z0-9])/.exec(source.slice(start));
-      if (!token) throw new Error('Check the integral bounds.');
-      return { value: token[0], next: start + token[0].length };
-    }
-    var depth = 1;
-    for (var i = start + 1; i < source.length; i += 1) {
-      if (source[i] === '{') depth += 1;
-      if (source[i] === '}' && --depth === 0) return { value: source.slice(start + 1, i), next: i + 1 };
-    }
-    throw new Error('Check the brackets around the integral bounds.');
-  }
-
   function integralGraphOptions(expression, lower, upper) {
     function boundValue(bound) {
       var node = window.math.parse(expandMathShorthand(normaliseEquation(bound), true));
@@ -5514,247 +4859,12 @@
     return { node: node, wrapper: wrapper, sides: sides };
   }
 
-  function declaredFunction(parsed) {
-    if (!parsed.sides) return null;
-    var left = unwrappedGraphNode(parsed.sides[0]);
-    var body = unwrappedGraphNode(parsed.sides[1]);
-    var names = window.MathpadMath.variables(body);
-    if (left.isFunctionNode && left.args.length === 1 && /^[A-Za-z]$/.test(left.fn.name) && left.args[0].isSymbolNode) {
-      if (body.filter(function (part) { return part.isFunctionNode && part.fn.name === left.fn.name; }).length) return null;
-      return { body: body, variable: left.args[0].name };
-    }
-    if (!left.isSymbolNode || !/^[A-Za-z]$/.test(left.name) || ['x','e','i'].includes(left.name) ||
-        names.includes(left.name) || !names.length && !['y'].includes(left.name)) return null;
-    return { body: body, variable: names.includes('x') ? 'x' : names[0] };
-  }
-
-  function inferMathAction(parsed) {
-    if (parsed.wrapper) return parsed.wrapper.fn.name === 'integral' ? 'integrate' : 'differentiate';
-    var declaration = declaredFunction(parsed);
-    if (declaration) return 'differentiate';
-    if (parsed.sides) return parsed.sides.some(function (side) { return window.MathpadMath.variables(side).length; }) ? 'solve' : 'calculate';
-    return window.MathpadMath.variables(parsed.node).length ? 'simplify' : 'calculate';
-  }
-
-  function mathAnswerNumber(value, precision) {
-    return window.math.parse(window.math.format(value, { precision: precision || 12 })).toTex();
-  }
-
-  function fractionLatex(value) {
-    var sign = value.s < 0n ? '-' : '';
-    return sign + (value.d === 1n ? String(value.n) : '\\frac{' + value.n + '}{' + value.d + '}');
-  }
-
   function mathsActionBound(text) {
     var parsed = parseMathAction(text);
     if (parsed.wrapper || parsed.sides || window.MathpadMath.variables(parsed.node).length) throw new Error('Use a number, constant or infinity for each bound.');
     var value = window.MathpadMath.evaluateReal(parsed.node.compile());
     if (Number.isNaN(value)) throw new Error('Use a real value for each bound.');
     return { node: parsed.node, value: value };
-  }
-
-  function calculateMath(parsed, opts, fields) {
-    var utils = window.MathpadMath;
-    if (parsed.wrapper) throw new Error('Choose the calculus operation written in the expression.');
-    var nodes = parsed.sides || [parsed.node];
-    var values = nodes.map(function (node) {
-      if (utils.variables(node).length) throw new Error('Calculate needs numbers or constants. Use Solve for x for an equation.');
-      var value = utils.evaluateReal(angleInput(node, fields).compile());
-      if (!Number.isFinite(value)) throw new Error('The expression has no finite real value.');
-      return value;
-    });
-    var exact = nodes.map(function (node) {
-      try { return utils.rationalValue(angleInput(node, fields)); } catch (error) { return null; }
-    });
-    if (parsed.sides) {
-      var equal = exact.every(Boolean) ? exact[0].equals(exact[1]) : Math.abs(values[0] - values[1]) <= 1e-12 * Math.max(1, ...values.map(Math.abs));
-      return { latex: nodes[0].toTex(opts) + (equal ? '=' : '\\ne ') + nodes[1].toTex(opts),
-        info: equal ? 'Both sides have the same value.' : 'The two sides have different values.' };
-    }
-    var input = actionTex(nodes[0], opts);
-    if (fields.format?.value !== 'decimal') {
-      var answer = exact[0] ? fractionLatex(exact[0]) : actionTex(utils.simplifyExact(angleInput(nodes[0], fields)), opts);
-      return { latex: input === answer ? answer : input + '=' + answer };
-    }
-    return { latex: input + '\\approx ' + mathAnswerNumber(values[0]), info: 'Decimal result' };
-  }
-
-  function definiteMathIntegral(node, variable, bounds, integral) {
-    var utils = window.MathpadMath, math = window.math;
-    if (bounds[0].value === bounds[1].value && !Number.isFinite(bounds[0].value)) throw new Error('Use two distinct bounds at infinity.');
-    var reverse = bounds[0].value > bounds[1].value;
-    var [lower, upper] = reverse ? bounds.slice().reverse() : bounds;
-    var from = lower.value, to = upper.value, sign = reverse ? -1 : 1;
-    var code = node.compile();
-    var xForm = variable === 'x' ? node : node.transform(function (part) {
-      return part.isSymbolNode && part.name === variable ? new math.SymbolNode('x') : part;
-    });
-    var wave = graphWave(xForm, {});
-    var fn = function (value) {
-      if (value === 0 && wave?.kind === 'sinc') return wave.amplitude * wave.frequency;
-      return utils.evaluateReal(code, variable, value);
-    };
-    var quadratic = utils.reciprocalQuadratic(node, variable);
-    if (quadratic) {
-      var { gain, offset, spread } = quadratic;
-      var value = sign * gain * (Math.atan((to + offset) / spread) - Math.atan((from + offset) / spread));
-      var simpleAngles = [from, to].every(function (n) { return !Number.isFinite(n) || [0, 1, -1].includes((n + offset) / spread); });
-      return { value: value, known: simpleAngles };
-    }
-    if (!Number.isFinite(from) || !Number.isFinite(to)) {
-      var area = estimateGraphArea(fn, [from, to], wave);
-      if (area.divergent) throw new Error('The improper integral diverges.');
-      if (!Number.isFinite(area.signed)) throw new Error('Could not confirm convergence at infinity.');
-      return { value: sign * area.signed, known: area.exactSigned };
-    }
-    if (from === to) return { value: 0, rational: math.fraction(0) };
-    var cuts = [from, ...utils.integrationBreaks(node, variable, from, to, findRoots), to];
-    if (cuts.length > 48) throw new Error('Try a smaller interval with fewer discontinuities.');
-    var total = 0;
-    for (var i = 1; i < cuts.length; i += 1) {
-      var piece = estimateIntegral(fn, cuts[i - 1], cuts[i]);
-      if (!Number.isFinite(piece)) throw new Error('Could not compute a finite real integral. Check for a break or asymptote inside the bounds.');
-      total += piece;
-    }
-
-    if (integral) {
-      function endpoint(entry) {
-        return integral.transform(function (part, path, parent) {
-          return part.isSymbolNode && part.name === variable && !(parent?.isFunctionNode && path === 'fn') ?
-            new math.ParenthesisNode(entry.node.clone()) : part;
-        });
-      }
-      try {
-        var a = endpoint(bounds[0]), b = endpoint(bounds[1]);
-        var difference = new math.OperatorNode('-', 'subtract', [b, a]);
-        var rational = utils.rationalValue(difference);
-        var exact = rational ? rational.valueOf() : utils.evaluateReal(difference.compile());
-        if (Number.isFinite(exact) && Math.abs(exact - sign * total) <= 2e-7 * Math.max(1, Math.abs(total))) {
-          return { value: exact, rational: rational, exact: utils.simplifyExact(difference) };
-        }
-      } catch (error) {}
-    }
-    return { value: sign * total };
-  }
-
-  function actionTex(node, options) {
-    var math = window.math;
-    var implicit = node.transform(function (part) {
-      if (!part.isOperatorNode || part.op !== '*') return part;
-      var numeric = [], symbolic = [];
-      part.args.forEach(function (factor) {
-        (window.MathpadMath.variables(factor).length ? symbolic : numeric).push(factor);
-      });
-      if (!symbolic.length) {
-        return part.implicit ? new math.OperatorNode(part.op, part.fn, part.args, false, part.isPercentage) : part;
-      }
-      return new math.OperatorNode(part.op, part.fn, numeric.concat(symbolic), true, part.isPercentage);
-    });
-    return implicit.toTex(Object.assign({}, options, { implicit: 'hide' })).replace(/\\cdot(?=[A-Za-z])/g, '\\cdot ');
-  }
-
-  function trigSolutions(sides, fields, options) {
-    var math = window.math, utils = window.MathpadMath;
-    for (var i = 0; i < 2; i += 1) {
-      var trig = sides[i], target = sides[1 - i];
-      while (trig.isParenthesisNode) trig = trig.content;
-      var name = trig.fn?.name;
-      if (!['sin', 'cos', 'tan'].includes(name) || trig.args.length !== 1 ||
-          trig.args[0].name !== 'x' || utils.variables(target).includes('x')) continue;
-      var symbolic = utils.variables(target).length > 0;
-      var value = symbolic ? NaN : target.evaluate();
-      if (!symbolic && (typeof value !== 'number' || !Number.isFinite(value) ||
-          name !== 'tan' && Math.abs(value) > 1)) return { latex: '\\text{No real solutions}' };
-      var degrees = fields.angle?.value === 'deg';
-      var period = degrees ? '180^{\\circ}' : '\\pi';
-      var factor = degrees ? 180 / Math.PI : 1;
-      var inverse = { sin: 'asin', cos: 'acos', tan: 'atan' }[name];
-      var principal = Math[inverse](value) * factor;
-      function angleTex(angle) {
-        var exact = !degrees && fields.format?.value !== 'decimal' && utils.exactNumber(angle);
-        return (exact?.latex || mathAnswerNumber(angle)) + (degrees ? '^{\\circ}' : '');
-      }
-      var base = '\\arc' + name + '\\left(' + actionTex(target, options) + '\\right)';
-      if (degrees) base = '\\frac{180^{\\circ}}{\\pi}' + base;
-      if (!symbolic && fields.format?.value !== 'decimal' && (principal === 0 ||
-          (degrees ? Math.abs(principal - Math.round(principal)) < 1e-10 : utils.exactNumber(principal)))) base = angleTex(principal);
-      var family = name === 'sin' ? '(-1)^k\\left(' + base + '\\right)+k' + period :
-        name === 'cos' ? '2k' + period + '\\pm ' + base : base + '+k' + period;
-      var examples = [], count = Number(fields.samples?.value || 4);
-      if (!symbolic) {
-        var halfTurn = Math.PI * factor;
-        var offsets = name === 'sin' ? [principal, halfTurn - principal] :
-          name === 'cos' ? [principal, -principal] : [principal];
-        var cycle = (name === 'tan' ? 1 : 2) * halfTurn;
-        var starts = offsets.map(function (offset) { return ((offset % cycle) + cycle) % cycle; });
-        for (var k = 0; examples.length < count; k += 1) {
-          starts.slice().sort(function (a, b) { return a - b; }).forEach(function (offset) {
-            var sample = offset + k * cycle;
-            if (examples.length < count && Math.abs(sample - (examples.at(-1) ?? -1)) > 1e-8) examples.push(sample);
-          });
-        }
-      }
-      return { latex: 'x=' + family + ',\\quad k\\in\\mathbb{Z}' +
-        (symbolic && name !== 'tan' ? ',\\quad \\left|' + actionTex(target, options) + '\\right|\\le 1' : ''),
-        samples: examples.map(angleTex), info: examples.length ? 'First nonnegative solutions' : '' };
-    }
-  }
-
-  function angleInput(node, fields) {
-    if (fields.angle?.value !== 'deg') return node;
-    var math = window.math;
-    return node.transform(function (part) {
-      if (!['sin', 'cos', 'tan', 'sec', 'csc', 'cot'].includes(part.fn?.name)) return part;
-      var argument = angleInput(part.args[0], fields);
-      return new math.FunctionNode(part.fn, [math.parse('(' + argument.toString() + ')*pi/180')]);
-    });
-  }
-
-  function simplifyMath(parsed, opts, fields) {
-    if (parsed.wrapper) throw new Error('Choose Differentiate or Integrate for that input.');
-    var utils = window.MathpadMath;
-    var decimal = fields.format?.value === 'decimal';
-    var factorise = fields.factorise?.checked;
-    var polynomial = false, factored = false;
-    function format(node) {
-      if (!utils.variables(node).length && !Number.isFinite(utils.evaluateReal(node.compile()))) {
-        throw new Error('This expression has no finite real value.');
-      }
-      var form = utils.polynomialForm(node, decimal, factorise);
-      polynomial ||= Boolean(form && utils.variables(node).length && !(node.isSymbolNode));
-      factored ||= Boolean(form?.factored);
-      return actionTex(form?.node || simplifyMathNode(node, decimal), opts);
-    }
-    var sides = parsed.sides || [parsed.node];
-    var latex = sides.map(format).join('=');
-    var info = factorise && !factored ? (polynomial ? 'No rational factors found by this tool.' :
-      'Factorise works with polynomials in one variable with rational coefficients.') : '';
-    return { latex: latex, info: info };
-  }
-
-  function simplifyMathNode(node, decimal) {
-    return decimal ? window.math.simplify(node, {}, { exactFractions: false }) : window.MathpadMath.simplifyExact(node);
-  }
-
-  function isolatedExactRoots(sides, fields, options) {
-    if (fields.format?.value === 'decimal') return null;
-    var math = window.math, utils = window.MathpadMath;
-    for (var i = 0; i < 2; i += 1) {
-      var unknown = unwrappedGraphNode(sides[i]), target = angleInput(sides[1 - i], fields);
-      if (utils.variables(target).length) continue;
-      var linear = unknown.isSymbolNode && unknown.name === 'x';
-      var squared = unknown.op === '^' && unwrappedGraphNode(unknown.args[0]).name === 'x' &&
-        unwrappedGraphNode(unknown.args[1]).value === 2;
-      if (!linear && !squared) continue;
-      var value = utils.evaluateReal(target.compile());
-      if (!Number.isFinite(value) || squared && value < 0) return { latex: '\\text{No real solutions}' };
-      if (linear) return { latex: 'x=' + actionTex(utils.simplifyExact(target), options) };
-      if (!value) return { latex: 'x=0' };
-      var root = utils.simplifyExact(new math.FunctionNode(new math.SymbolNode('sqrt'), [target]));
-      var tex = actionTex(root, options);
-      return { latex: 'x=-' + tex + ',\\;x=' + tex };
-    }
-    return null;
   }
 
   function mathsActionAnswer(parsed, action, fields) {
@@ -5824,7 +4934,7 @@
     try {
       primitive = utils.primitive(node, variable);
       if (primitive) primitive = simplifyMathNode(primitive, false);
-    } catch (error) {}
+    } catch (error) { /* No antiderivative found; below, that is an error without bounds or a numeric integral with them. */ }
     if (!rawBounds.some(Boolean)) {
       if (!primitive) throw new Error('An antiderivative is unavailable for this expression. Add bounds to try a definite integral.');
       var antiderivative = fields.format?.value === 'decimal' ? simplifyMathNode(primitive, true) : primitive;
@@ -6271,7 +5381,7 @@
     var format = equationFormat.value;
     var input = equationInput.value;
     if (format === 'latex' && input.trim() && (input !== equationDrafts.plain || !equationDrafts.latex)) {
-      try { equationDrafts.latex = plainEquationToLatex(input.trim()); } catch (error) {}
+      try { equationDrafts.latex = plainEquationToLatex(input.trim()); } catch (error) { /* Not valid yet while typing; the preview keeps the last good LaTeX. */ }
     }
     equationDrafts[equationMode] = input;
     showEquationFormat(format);
@@ -6600,13 +5710,6 @@
     saveSoon();
   }
 
-  function clearPdfCacheForNote(noteId) {
-    app.pdfCacheEpoch += 1;
-    Object.keys(app.pdfCache).forEach(function (key) {
-      if (key.indexOf(noteId + ':') === 0) delete app.pdfCache[key];
-    });
-  }
-
   async function deleteNote(note) {
     if (!note || !app.notes.includes(note)) return;
     if (!await confirmAction('Delete notebook?', '“' + noteName(note) + '” and its pages will move to Recently deleted.', 'Move to trash')) return;
@@ -6755,7 +5858,7 @@
           var content = await pdfPage.getTextContent();
           extracted = content.items.map(function (item) { return item.str || ''; }).join(' ');
           words = window.MathpadPdf.words(content, viewport, left, top, rasterContext);
-        } catch (error) {}
+        } catch (error) { /* No text layer (a scan); the page is kept without searchable text. */ }
         var searchable = extracted.slice(0, Math.max(0, Math.min(4000, 300000 - storedText)));
         pageText.push(searchable);
         storedText += searchable.length;
@@ -8272,7 +7375,7 @@
     if (isMath) {
       renderMathPreview(document.getElementById('convertTypeset'), integralSideLimits(value), true, 'Your equation will appear here');
       var canPlot = false;
-      try { canPlot = Boolean(value && equationGraphOptions({ latex: value })); } catch (error) {}
+      try { canPlot = Boolean(value && equationGraphOptions({ latex: value })); } catch (error) { /* Not plottable; the Plot button stays off. */ }
       document.getElementById('plotInk').disabled = !canPlot;
     }
   }
@@ -8378,25 +7481,6 @@
     showConversionDialog();
   }
 
-  function inkEndsWithCross(strokes) {
-    if (strokes.length < 2) return false;
-    var lines = strokes.slice().sort(function (a, b) { return a.inkOrder - b.inkOrder; }).slice(-2).map(function (stroke) {
-      return window.MathpadStudy.fitLine(stroke.points, pointSegmentDistance, 7, 1.6);
-    });
-    if (lines.some(function (line) { return !line; })) return false;
-    var [a, b] = lines;
-    var dx = a.end.x - a.start.x, dy = a.end.y - a.start.y;
-    var ex = b.end.x - b.start.x, ey = b.end.y - b.start.y;
-    if (Math.abs(dx) < 3 || Math.abs(ex) < 3 || Math.hypot(dx, dy) / Math.hypot(ex, ey) > 1.8 ||
-        Math.hypot(ex, ey) / Math.hypot(dx, dy) > 1.8) return false;
-    var m = dy / dx, n = ey / ex;
-    if (m * n >= 0 || [m, n].some(function (slope) { return Math.abs(slope) < .37 || Math.abs(slope) > 2.9; })) return false;
-    var determinant = dx * ey - dy * ex;
-    var ox = b.start.x - a.start.x, oy = b.start.y - a.start.y;
-    var t = (ox * ey - oy * ex) / determinant, u = (ox * dy - oy * dx) / determinant;
-    return t > .19 && t < .81 && u > .19 && u < .81;
-  }
-
   function inkLooksLikeEquals(strokes) {
     if (strokes.length !== 2) return false;
     var lines = strokes.map(function (stroke) { return window.MathpadStudy.fitLine(stroke.points, pointSegmentDistance, 6, 1.4); });
@@ -8417,23 +7501,6 @@
     });
   }
 
-  function inkEndsWithUpright(strokes) {
-    var ordered = strokes.slice().sort(function (a, b) { return a.inkOrder - b.inkOrder; });
-    var latest = ordered.at(-1), box = strokeBounds(latest);
-    if (!box || box.h < 13 || box.w > box.h * .45) return false;
-    var line = window.MathpadStudy.fitLine(latest.points, pointSegmentDistance, 10, 1.8);
-    if (!line || Math.abs(line.end.x - line.start.x) > box.h * .21) return false;
-    // A connected crossbar, as on a seven, makes the upright ambiguous.
-    return ordered.slice(0, -1).every(function (stroke) {
-      return !boxesIntersect(strokeBounds(stroke), box);
-    });
-  }
-
-  function integralSideLimits(latex) {
-    return latex.replace(/\\(int|iint|iiint|oint)(?![A-Za-z])\s*(?:\\(?:displaylimits|limits|nolimits)\s*)?(?=[_^])/g,
-      '\\$1\\nolimits');
-  }
-
   function inkHasEquals(strokes) {
     var lines = strokes.filter(function (stroke) {
       var box = strokeBounds(stroke);
@@ -8442,67 +7509,6 @@
     return lines.some(function (stroke, i) {
       return lines.slice(i + 1).some(function (other) { return inkLooksLikeEquals([stroke, other]); });
     });
-  }
-
-  function inkHasTheta(strokes) {
-    if (strokes.length < 2 || strokes.length > 12) return false;
-    return strokes.some(function (outer) {
-      var box = strokeBounds(outer), endpoints = outer.points;
-      if (box.h < 12 || box.w < 9 || endpoints.length < 8 ||
-          Math.hypot(endpoints[0].x - endpoints.at(-1).x, endpoints[0].y - endpoints.at(-1).y) > Math.min(box.h, box.w) * .35) return false;
-      return strokes.some(function (inner) {
-        if (outer === inner) return false;
-        var bar = strokeBounds(inner);
-        if (bar.w < box.w * .50 || bar.w > box.w * 1.25 || bar.h > box.h * .28) return false;
-        return Math.abs(bar.x + bar.w / 2 - box.x - box.w / 2) < box.w * .21 &&
-          Math.abs(bar.y + bar.h / 2 - box.y - box.h / 2) < box.h * .19;
-      });
-    });
-  }
-
-  function inkEndsWithBang(strokes) {
-    if (strokes.length < 2) return false;
-    var sorted = strokes.slice().sort(function (a, b) { return a.inkOrder - b.inkOrder; });
-    var [stemStroke, dotStroke] = sorted.slice(-2), stem = strokeBounds(stemStroke), dot = strokeBounds(dotStroke);
-    if (!stem || !dot || stem.h < 9 || stem.w > stem.h * .62 || Math.max(dot.w, dot.h) > stem.h * .38) return false;
-    var gap = dot.y + dot.h / 2 - (stem.y + stem.h);
-    return gap > -dot.h / 4 && gap < stem.h * .55 &&
-      Math.abs(dot.x + dot.w / 2 - stem.x - stem.w / 2) < stem.h * .31;
-  }
-
-  function inkProofSymbol(strokes) {
-    if (strokes.length !== 3) return null;
-    var dots = strokes.map(strokeBounds).map(function (box) {
-      return { x: box.x + box.w / 2, y: box.y + box.h / 2, width: Math.max(box.w, box.h) };
-    }).sort(function (a, b) { return a.y - b.y; });
-    var size = Math.max(...dots.map(function (dot) { return dot.width; }));
-    function matches(tip, a, b) {
-      var gap = Math.abs(a.x - b.x), height = Math.abs(tip.y - (a.y + b.y) / 2);
-      return gap > size * 1.55 && height > Math.max(size * 1.35, gap * .48) && height < gap * 1.6 &&
-        Math.abs(a.y - b.y) < height * .3 && Math.abs(tip.x - (a.x + b.x) / 2) < gap * .3;
-    }
-    if (matches(dots[0], dots[1], dots[2])) return ['\\therefore', '∴', 'Therefore'];
-    if (matches(dots[2], dots[0], dots[1])) return ['\\because', '∵', 'Because'];
-    return null;
-  }
-
-  function cleanHandwrittenLog(text) {
-    // OCR may split the letters, attach them to x, or mistake the l for 1 or (.
-    var log = /(^|[^A-Za-z\\]|[xyabce])(?:\\operatorname\s*\{\s*l\s*n\s*\}|\\mathrm\s*\{\s*l\s*n\s*\}|\\ln|\\ell\s*n|[lI1|]\s*n)\s*(?=\\left\s*\(|[({]|\\theta\b|[xyabcteθ](?![A-Za-z])|\d)/g;
-    var bare = /\\ln\s*(\\theta\b|[xyabcteθ]|\d+(?:\.\d+)?)(\s*\^(?:\s*\{[^{}]+\}|\s*\d))?(?![A-Za-z\d.^])/g;
-    return text.replace(log, '$1\\ln ').replace(bare, function (_, argument, power) {
-      return '\\ln(' + argument + (power || '') + ')';
-    });
-  }
-
-  function cleanRecognisedMath(text) {
-    return cleanHandwrittenLog(integralSideLimits(text)
-      .replace(/[θϑ]|\\vartheta\b/g, '\\theta ')
-      .replace(/(?<![\w\\])theta(?![a-z])/gi, '\\theta ')
-      .replace(/(?<![\\A-Za-z])(?:s\s*[i1l]\s*n|c\s*o\s*s|t\s*a\s*n)(?=\s*(?:[({xyabθ0-9]|\\theta))/gi, function (name) {
-        return '\\' + name.toLowerCase().replace(/\s/g, '').replace(/[1l]/, 'i') + ' ';
-      })
-      .trim());
   }
 
   function mathRecognitionChoices(candidates, draft) {
@@ -8543,17 +7549,6 @@
       if (valid) choices.unshift(valid);
     }
     return Array.from(new Set([choices[0], originals[0]].concat(choices.slice(1), alternatives, originals.slice(1)).filter(Boolean)));
-  }
-
-  function writingChoices(candidates) {
-    var revised = candidates.map(function (result) {
-      return result.replace(/\b(?:there\s*fore|therofore|therefor|there\s*4)\b/gi, function (word) {
-        return /^[A-Z]/.test(word) ? 'Therefore' : 'therefore';
-      }).replace(/\b(?:beacuse|becuase|becaus|becouse)\b/gi, function (word) {
-        return /^[A-Z]/.test(word) ? 'Because' : 'because';
-      }).replace(/\b[1Il][Oo]\b(?=\s*(?:dollars?|cents?|units?|metres?|seconds?|days?|marks?)\b)/g, '10');
-    });
-    return revised.concat(candidates);
   }
 
   function typesetProof(text) {
@@ -9467,16 +8462,6 @@
     return { x: vertex.x + nx * travel * allowed, y: vertex.y + ny * travel * allowed };
   }
 
-  function angleShape(kind, points, style) {
-    var xs = points.map(function (point) { return point.x; }), ys = points.map(function (point) { return point.y; });
-    var x = Math.min(...xs), y = Math.min(...ys);
-    var w = Math.max(1, Math.max(...xs) - x), h = Math.max(1, Math.max(...ys) - y);
-    return { type: 'shape', shape: kind, x: x, y: y, w: w, h: h,
-      flipX: false, flipY: false,
-      vertices: points.map(function (p) { return [(p.x - x) / w, (p.y - y) / h]; }),
-      lineWidth: style.lineWidth, color: style.color, style: style.style };
-  }
-
   function anglePosition(point) {
     if (!point) return null;
     var vertex = anglePoints[0];
@@ -9677,7 +8662,7 @@
   });
   document.getElementById('pageLayout').addEventListener('change', function (event) { changePageLayout(event.target.value); });
   bindPanel('currentNoteOptions', 'noteMenu', { beforeOpen: updateNoteMenu });
-  var settingsChoices = [['dockFavouriteSelect', 'dockFavourite'], ['toolbarPosition', 'toolbarPosition'], ['penButtonMode', 'penButtonMode'],
+  var settingsChoices = [['toolbarPosition', 'toolbarPosition'], ['penButtonMode', 'penButtonMode'],
     ['defaultEraser', 'defaultEraser'], ['recognitionPreference', 'recognitionPreference'], ['insertPlacement', 'insertPlacement']];
   settingsChoices.forEach(function ([id, field]) {
     document.getElementById(id).addEventListener('change', function (event) {
@@ -10316,7 +9301,6 @@
     beforeOpen: function () { closePanel(); finishTextEdit(); }
   });
   document.getElementById('foldTools').addEventListener('click', foldTools);
-  document.getElementById('dockFavourite').addEventListener('click', function () { runWorkspaceAction(app.dockFavourite); });
   document.querySelectorAll('[data-insert-shortcut]').forEach(function (button) {
     button.addEventListener('click', function () { runWorkspaceAction(button.dataset.insertShortcut); });
   });
@@ -10492,7 +9476,7 @@
       }
     }
     paintPaper();
-    if(key){try{var img=new Image();img.src=await loadPdfRaster(key);await img.decode();if(!target.isConnected)return;g.drawImage(img,0,0,width,height);}catch{}}
+    if(key){try{var img=new Image();img.src=await loadPdfRaster(key);await img.decode();if(!target.isConnected)return;g.drawImage(img,0,0,width,height);}catch{ /* Raster not cached yet; the thumbnail shows the page without the PDF. */ }}
     if(!target.isConnected)return;
     var layer=document.createElement('canvas');layer.width=width;layer.height=height;
     var items=note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});

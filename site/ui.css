@@ -349,3 +349,13 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.version-entry, .release-topic) > summary::before { transition: none; }
 }
+
+/* Motion off: the system's reduced-motion setting, or Settings → Display → Motion.
+   The one place that stops motion for the whole app. Durations become .01ms rather than 0
+   so transitionend and animationend still fire for code that waits on them. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  :is(.turn-stage, .floating-tools) *, #toast { animation: none !important; transition: none !important; }
+}
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+:root[data-motion="off"] :is(.turn-stage, .floating-tools) *, :root[data-motion="off"] #toast { animation: none !important; transition: none !important; }

@@ -5,6 +5,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 import { openApp, openFirst, newNotebook, toLibrary, canvasBox, tool } from './lib.mjs';
 const [, , base, out, W = '1440', pal = 'paper'] = process.argv; const w = +W;
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: w, height: w >= 1000 ? 900 : 1180 } });
+await ctx.clock.setFixedTime(new Date('2026-11-28T10:00:00Z')); // same ids, so the same generated covers
+await ctx.addInitScript(() => { let s = 1; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }); // same notebook colours every run
 await ctx.addInitScript(p => { if (!localStorage.getItem('_notes-studio-v5')) localStorage.setItem('_notes-studio-v5', JSON.stringify({ palette: p, paletteEdition: 2 })); }, pal);
 const p = await ctx.newPage(); p.setDefaultTimeout(5000);
 const shot = async n => { await p.waitForTimeout(250); await p.screenshot({ path: `${out}/${w}-${pal}-${n}.png` }); };

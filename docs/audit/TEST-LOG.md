@@ -3,7 +3,7 @@
 Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and 820px, in Paper (light) and Midnight (dark). Status letters per configuration, in order 1440 light, 1440 dark, 820 light, 820 dark: **P** passed, **F** failed, **N** not found, **S** skipped, **·** not run in that configuration (checks marked "once" run at 1440 light, or set their own sizes).
 
 - Baseline: `baseline-5.6.1` (5.6.1, commit 4f7e0b1, served locally; the live site cannot be reached from the test machine). The baseline ran with the first version of each check; checks that were wrong were fixed afterwards (listed in ISSUES.md under Test fixes), so some baseline failures were the check's fault, not the app's.
-- Latest: `batch1`
+- Latest: `batch2`
 
 ## Navigation and organisation
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -31,6 +31,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | T10 | Tapping the active tool again opens its subdock | PPPP | PPPP | passed | closed → tap active Pen → options open |
 | T11 | Focus on writing: Escape restores controls and keeps the pen | PPPP | PPPP | passed | controls hide, Escape restores, Pen still active |
 | T12 | [B] Visible Writing / Insert / View groups | FFFF | PPPP | passed | 2 separators, groups labelled for screen readers |
+| T13 | Hide toolbar from the notebook menu and with F8 | · | PPPP | passed | menu hides the toolbar (item now reads "Show toolbar"); F8 shows and hides it |
 
 ## Notebook editor and pages
 | ID | Item | Baseline | Latest | Result | What the check did / found |
@@ -61,7 +62,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | P5 | [B] Serif heading style by default for text boxes; page ink colour | FFFF | PPPP | passed | Heading renders in Notebook Display; body in Notebook Sans; text follows the page ink (rgb(23, 25, 24)) |
 | P6 | [B] No stray text cursor or vertical bar outside text editing | PPPP | PPPP | passed | focus leaves editable fields; no visible caret bars |
 | P7 | [B] Transitions respect reduced motion | PPPP | PPPP | passed | no movement transitions with reduced motion |
-| P8 | [B] Custom colour picker is responsive | PPPP | PPPP | passed | 0.30 ms per colour change |
+| P8 | [B] Custom colour picker is responsive | PPPP | PPPP | passed | 0.35 ms per colour change |
 | P9 | Circular pen colour picker | PPPP | PPPP | passed | 12 swatches on a circle |
 | P10 | Colour drag fills a closed outline, closes the menu, works where dropped | PPPP | PPPP | passed | filled; menu closed during drag |
 | P11 | Fill sits under the outline with no halo | PFPF | PPPP | passed | no light pixels between outline and fill |
@@ -109,7 +110,7 @@ Every checklist item is run by `tests/browser/` in a real Chromium at 1440px and
 | R5 | [B] MathJax and PDF.js bundled for offline use | F··· | F··· | failed | loaded from a CDN: cdn.jsdelivr.net, cdn.jsdelivr.net |
 | R6 | [B] Handwriting model and maths engine load on first use | F··· | F··· | failed | loaded at startup: math.js |
 | R7 | Source files in site/ and a separate toolbar module | P··· | P··· | passed | site/toolbar.js served as its own module |
-| R8 | [B] Module split for Library, editor and toolbar | F··· | F··· | failed | toolbar is separate, but the library and editor still live in studio.js and app.js: {"library.js":0,"editor.js":0,"toolbar.js":482,"studio.js":511,"app.js":10600} |
+| R8 | [B] Module split for Library, editor and toolbar | F··· | P··· | passed | library, editor and toolbar are separate modules; shared maths and geometry in their own files: {"library.js":187,"editor.js":9583,"toolbar.js":481,"studio.js":335,"stroke-geometry.js":265,"graph-maths.js":386,"math-calc |
 | R9 | [B] "What's new" launch page | N··· | N··· | not found | no What's new launch page (only the version log inside the guide) |
 
 ## Run history

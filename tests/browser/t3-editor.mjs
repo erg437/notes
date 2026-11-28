@@ -1,4 +1,4 @@
-import { pass, fail, missing, openApp, openFirst, toLibrary, newNotebook, visible, stroke, canvasBox, note } from './lib.mjs';
+import { pass, fail, missing, openApp, openFirst, toLibrary, newNotebook, visible, stroke, canvasBox, note, current } from './lib.mjs';
 const A = 'Notebook editor and pages';
 const label = page => page.locator('#pagePositionLabel').textContent();
 const pageMenu = async page => { await page.locator('#pagePosition').click(); await page.waitForSelector('#pageMenu:not([hidden])'); };
@@ -43,9 +43,22 @@ export default [
   return ok ? pass('3 thumbs centred; bookmark toggles; thumbnail jumps to page 3; closes') : fail(JSON.stringify({ thumbs, centred, marked, at3, closed }));
 }},
 { id: 'E4', kind: 'B', area: A, name: 'Drag thumbnails to reorder pages', run: async (page, { base }) => {
-  await openApp(page, base); await openFirst(page); await addPages(page, 2); await page.locator('#showPages').click(); await page.waitForTimeout(300);
-  const handle = await page.evaluate(() => { const r = document.querySelector('#railThumbs .thumb-row'); return r && (r.draggable || r.querySelector('[draggable=true], .thumb-grip') || r.dataset.reorder !== undefined); });
-  return handle ? pass('thumbnails can be dragged') : missing('no drag-to-reorder on thumbnails');
+  await openApp(page, base); await openFirst(page); const c = await canvasBox(page);
+  await stroke(page, [[c.x + 200, c.y + 200], [c.x + 260, c.y + 240], [c.x + 320, c.y + 200]]); await page.waitForTimeout(450);
+  await addPages(page, 2); await page.locator('#showPages').click(); await page.waitForTimeout(400);
+  if (!(await page.locator('#railThumbs .thumb-grip').count())) return missing('no drag-to-reorder on thumbnails');
+  const pageOfInk = async () => { const n = await current(page, n => n.strokes.length > 0); const s = n?.strokes[0]; return s ? Math.floor(s.points.reduce((t, p) => t + p.y, 0) / s.points.length / 1100) : -1; };
+  const before = await pageOfInk();
+  const rows = page.locator('#railThumbs .thumb-row'); if (await rows.count() < 3) return fail('expected three thumbnails');
+  const a = await rows.nth(0).boundingBox(), z = await rows.nth(2).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + (z.y + z.height * .8 - a.y - a.height / 2) * i / 12);
+  await page.mouse.up(); await page.waitForTimeout(700);
+  const dragged = await pageOfInk();
+  await page.locator('#railThumbs .thumb-row').nth(dragged).locator('.thumb-jump').focus(); await page.keyboard.press('Alt+ArrowUp'); await page.waitForTimeout(700);
+  const keyed = await pageOfInk();
+  const live = await page.evaluate(() => document.getElementById('railLive')?.textContent || '');
+  return before === 0 && dragged === 2 && keyed === 1 ? pass(`dragging page 1's thumbnail to the end moved its ink to page 3; Alt+↑ moved it to page 2 ("${live}")`) : fail(JSON.stringify({ before, dragged, keyed, live }));
 }},
 { id: 'E5', kind: 'B', area: A, name: 'Page menu split into navigation and actions; delete last and confirmed', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await pageMenu(page);

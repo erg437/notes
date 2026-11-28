@@ -75,7 +75,6 @@
   .notebook-mast :is(button,span,svg),.floating-tools,.page-rail,.folio-dialog,.settings-index,summary,.page-intro {user-select:none;caret-color:transparent;}
   body :is(button,summary,label,nav,.topbar,.note-object,.page-sheet,dialog,.gallery-header) {caret-color:transparent;}
   body :is(input[type="search"],input[type="text"],input:not([type]),textarea,[contenteditable="true"]):not([readonly]) {caret-color:var(--ink);user-select:text;}
-  button[hidden],header[hidden],nav[hidden],.notebook-mast input[hidden] {display:none!important;}
   .notebook-identity,.notebook-utilities,.book-navigation,.notebook-breadcrumb,.library-return,.reading-switch,.view-trigger {display:flex;align-items:center;}
   .notebook-identity {gap:clamp(8px,1.05vw,17px);min-width:0;}
   .notebook-identity #returnGallery {
@@ -153,22 +152,7 @@
   .page-rail h2 {font:500 1.6rem var(--note-display);letter-spacing:-.045em;}
   .page-rail .rail-filters button {min-height:29px;padding:3px 11px;border-radius:15px;}
   .page-rail .rail-filters [aria-pressed=true] {background:var(--primary);color:var(--primary-ink);}
-  .floating-tools .toolbar {
-    scrollbar-width:none;scroll-padding:8px;overscroll-behavior:contain;
-  }
-  .floating-tools .toolbar::-webkit-scrollbar {display:none;}
-  .floating-tools .toolbar .tool-button:is(:hover,:focus-visible):not(:disabled) {background:var(--hover);color:var(--ink);}
-  .floating-tools .toolbar .tool-button:active:not(:disabled) {transform:scale(.96);}
-  .floating-tools .toolbar .tool-button:disabled {opacity:.42;}
-  #floatingTools:is([data-position=left],[data-position=right]) .toolbar {
-    height:max-content;max-height:calc(100% - 26px);width:max-content;max-width:79px;left:auto;right:auto;
-    display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;
-  }
-  #floatingTools[data-position=left] .toolbar {left:clamp(8px,1.55vw,26px);}
-  #floatingTools[data-position=right] .toolbar {right:clamp(8px,1.55vw,26px);}
-  #floatingTools[data-folded=true] .toolbar {display:none;}
-  .reading-only #floatingTools .toolbar {display:none;}
-  #floatingTools:is([data-position=left],[data-position=right]) .tool-button {min-width:40px;max-width:63px;padding-inline:4px;}
+
   #activeToolDock #closeSubdock {order:5;width:25px;height:29px;min-height:25px;padding:4px;color:var(--quiet);}
   #closeSubdock .icon {width:14px;height:14px;}
   .ink-tools-switch {border-radius:8px;background:var(--surface-muted);padding:2px;}
@@ -179,13 +163,13 @@
   #laserColour::-webkit-color-swatch {border:1px solid var(--line);border-radius:50%;}
   .laser-colour {display:flex;align-items:center;gap:6px;}
   .dragging-colour #floatingTools,.dragging-colour .text-mini-dock {visibility:hidden;pointer-events:none!important;}
-  .dragging-colour :is(.toolbar,.active-tool-dock) {pointer-events:none!important;}
+  .dragging-colour .active-tool-dock {pointer-events:none!important;}
   body .visual-option-sample[data-preview=toolbar][data-value=left]::before,body .visual-option-sample[data-preview=toolbar][data-value=right]::before {width:4px;height:75%;align-self:center;margin:0 2px;justify-self:start;}
   body .visual-option-sample[data-preview=toolbar][data-value=right]::before {justify-self:end;}
   .palette-tile {position:relative;}
   :is(#themePresets,#moreThemePresets) .palette-tile[aria-pressed=true] {border-color:var(--primary);box-shadow:0 0 0 2px var(--primary);color:var(--ink);}
   :is(#themePresets,#moreThemePresets) .palette-tile[aria-pressed=true]:after {content:"✓";position:absolute;top:3px;right:3px;background:var(--primary);color:var(--primary-ink);border-radius:50%;width:17px;height:17px;text-align:center;font:650 12px/17px var(--note-ui);}
-  .guide-tabs button[aria-pressed=true] {background:var(--primary);color:var(--primary-ink);}
+
   body .setting-switch:checked {accent-color:var(--primary);background-color:var(--primary);border-color:var(--primary);}
   body .setting-switch:checked::after {background:var(--primary-ink);}
   #promptChoices:has(:disabled) {opacity:.58;}
@@ -199,20 +183,6 @@
   #coverForm .cover-modifiers,#coverForm .cover-page-choices,#saveCover {grid-column:1 / -1;}
   #chooseCoverImage {display:inline-flex;align-items:center;gap:7px;text-decoration:none;padding:6px 10px;border-radius:8px;color:var(--ink);background:var(--surface-muted);border:1px solid var(--line);min-height:33px;}
   #chooseCoverImage .icon {width:15px;height:15px;}
-  #dockDialog {width:min(615px,calc(100vw - 24px));}
-  #dockArranger {display:grid;gap:12px;}
-  #dockArranger .arrange-group {padding:10px 12px;border:1px solid var(--line);border-radius:10px;}
-  #dockArranger .arrange-group h3 {font:620 .77rem var(--note-ui);color:var(--quiet);margin:0 0 8px;}
-  .tool-tray {display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px;}
-  .tool-chip,.move-chip,.chip-step {border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:4px 9px;font:500 .79rem var(--note-ui);}
-  .tool-chip {cursor:grab;}
-  .tool-chip .icon,.chip-step .icon {width:15px;height:15px;}
-  .tool-chip[aria-pressed=true] {color:var(--primary-ink);background:var(--primary);border-color:var(--primary);}
-  #dockArranger .drop-target {background:var(--iris-soft);border-color:var(--iris);}
-  .empty-tray {font-size:.77rem;color:var(--quiet);}
-  .arrange-actions {position:sticky;bottom:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surface-muted);border-radius:9px;padding:8px;}
-  .arrange-actions>strong {font-size:.82rem;margin-right:auto;}
-  .chip-step {padding:5px;width:31px;}.chip-step span {display:none;}.chip-step:disabled {opacity:.4;}
   .release-lead {margin:3px 0 11px;color:var(--muted);max-width:65ch;font:450 .88rem/1.5 var(--note-ui);}
   .release-topics {display:grid;gap:1px;padding-bottom:12px;}
   .version-entry .release-topic>summary {display:flex;align-items:center;gap:7px;color:var(--ink);font-size:.83rem;min-height:32px;padding:5px 8px;border-radius:6px;}
@@ -266,10 +236,7 @@
   .notebook-utilities .view-trigger span {display:none;}
   .notebook-utilities .icon-button {width:32px;}
   .notebook-utilities .reading-switch,.notebook-utilities .view-trigger {min-height:32px;}
-  .floating-tools .toolbar {padding:4px;border-radius:14px;}
-  .floating-tools .toolbar .tool-button {min-width:35px;min-height:39px;padding:4px;}
-  .floating-tools .toolbar .tool-button .icon {width:20px;height:20px;}
-  #floatingTools:is([data-position=left],[data-position=right]) .tool-button {min-width:33px;}
+
   .floating-tools:is([data-position=left],[data-position=right]) .active-tool-dock {max-width:calc(100% - 75px);}
   #activeToolDock #penSample {width:82px;height:31px;}
   #activeToolDock .tool-options {scroll-snap-type:x proximity;}
@@ -277,21 +244,17 @@
   #coverProof .book-art {width:45px;}
 }
 @media screen and (max-height:500px) and (orientation:landscape) {
-  .app-shell .notebook-mast {min-height:43px!important;padding-block:3px;}
+  .app-shell .notebook-mast {min-height:43px;padding-block:3px;}
   .notebook-breadcrumb {font-size:.56rem;}#mastCover {width:21px;flex-basis:21px;}
   #displayTitle,.notebook-mast .note-title {font-size:1.12rem;}
   .book-navigation,.notebook-utilities :is(.view-trigger,.reading-switch) {min-height:29px;}
-  #floatingTools:is([data-position=left],[data-position=right]) .toolbar {max-height:calc(100% - 12px);padding:3px;}
-  #floatingTools:is([data-position=left],[data-position=right]) .toolbar .tool-button {min-height:32px;}
-  .floating-tools .toolbar .tool-button>span:not(.ink-dot) {display:none;}
+
   #activeToolDock {max-height:53px;}
 }
-@media (prefers-reduced-motion:reduce) {.turn-stage *,.floating-tools *,#toast {animation:none!important;transition:none!important;}}
-:root[data-motion=off] :is(.floating-tools *,#toast,.turn-stage *) {animation:none!important;transition:none!important;}
 @media print {.notebook-mast,.notebook-signals,.turn-stage,.book-corners {display:none!important;}.off-spread {display:revert;}}
 
 @media screen {
-  .travelling-cover {position:fixed!important;z-index:80;pointer-events:none;transform-origin:0 0;will-change:transform,opacity;}
+  .travelling-cover {position:fixed;z-index:80;pointer-events:none;transform-origin:0 0;will-change:transform,opacity;}
   .page-card.marked-leaf:after {content:"";position:absolute;top:0;right:5.4%;width:clamp(8px,2cqw,19px);height:clamp(17px,4.5cqw,42px);background:var(--primary);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);}
   .page-sheet[data-layout=spread] .page-card.marked-leaf:first-child:after {left:5.4%;right:auto;}
   .exit-writing-focus {position:absolute;z-index:17;top:10px;right:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:6px 12px;background:var(--panel);color:var(--muted);font:500 .76rem var(--note-ui);box-shadow:var(--desk-shadow);}
@@ -300,7 +263,6 @@
   .writing-focus-mode .main-shell .notebook-mast,.writing-focus-mode #floatingTools,.writing-focus-mode .page-intro {display:none!important;}
 }
 @media print {.exit-writing-focus,.travelling-cover {display:none!important;}}
-
 
 @media screen {
   body :is(.text-mini-dock .quiet-button,.math-action-choices button,.guide-index .quiet-button,.selection-modes button)[aria-pressed="true"] {color:var(--iris);background:var(--iris-soft);border-color:var(--iris-line);}
@@ -368,7 +330,7 @@
   .notebook-identity #returnGallery {font-size:var(--ui-label);}
   .notebook-mast .notebook-breadcrumb {letter-spacing:0;}
   .panel,.page-rail,.text-mini-dock,.folio-dialog,
-  #floatingTools :is(.toolbar,.active-tool-dock) {border-color:var(--editor-edge);box-shadow:var(--editor-shadow);}
+  #floatingTools .active-tool-dock {border-color:var(--editor-edge);box-shadow:var(--editor-shadow);}
   .panel {padding:6px;border-radius:12px;}
   .panel .menu-action, .note-options .menu-action, .panel summary,
   .settings-index .quiet-button, .guide-index .quiet-button {font:400 var(--ui-label)/1.35 var(--note-ui);}
@@ -395,7 +357,6 @@
   #noteMenu #deleteNote,#noteMenu #deleteNote .icon,.trash-delete {color:var(--danger);}
   .gallery-open #noteMenu :is(.workspace-options,#openGuide,.notebook-details summary),.reading-only:not(.gallery-open) #noteMenu :is(.notebook-details,#deleteNote,#viewArrange) {display:none;}
   .gallery-open #noteMenu .notebook-details {border:0;margin:0;padding:0;}
-  #noteMenu [hidden] {display:none!important;}
   .workspace .canvas-scroller[data-layout=book] {padding-inline:var(--book-margin,16px) var(--book-right,16px);}
   .workspace .canvas-scroller[data-layout=book] .page-sheet {margin:0;}
   #floatingTools #activeToolDock, #textDock {
@@ -405,7 +366,6 @@
   }
   #floatingTools #activeToolDock {left:50%;right:auto;translate:-50% 0;}
   #floatingTools:is([data-position=left],[data-position=right]) #activeToolDock {max-width:calc(100% - 106px);}
-  #floatingTools .active-tool-dock[hidden],#textDock[hidden] {display:none!important;}
   #activeToolDock .tool-options {display:flex;align-items:center;flex-flow:row nowrap;min-width:0;gap:7px;padding:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;}
   #activeToolDock .tool-options[hidden] {display:none;}
   #activeToolDock .tool-options :is(label,.dock-command,button,select),#activeToolDock output {font-family:var(--note-ui);font-weight:400;font-size:var(--ui-small);}
@@ -489,7 +449,7 @@
   .shelf-actions #emptyTrash {padding:6px 8px;max-width:50%;}
 }
 @media (pointer:coarse) {
-  #floatingTools .toolbar .tool-button {min-height:42px;}
+
   #activeToolDock .tool-options :is(.dock-command,.quiet-button,select),#activeToolDock .ink-tools-switch button {min-height:32px;}
 }
 @media print {
@@ -532,87 +492,6 @@
     --dock-edge: 18px;
     --dock-offset: calc(var(--dock-edge) + var(--main-dock-height, 56px) + 8px);
   }
-  #floatingTools .toolbar {
-    gap: 4px;
-    padding: 6px 8px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--panel);
-    box-shadow: var(--dock-shadow);
-    touch-action: pan-x;
-  }
-  #floatingTools .toolbar .tool-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    width: auto;
-    min-width: 42px;
-    min-height: 43px;
-    padding: 5px 11px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--muted);
-    font: 500 .875rem/1.15 var(--note-ui);
-    white-space: nowrap;
-    box-shadow: none;
-  }
-  #floatingTools .toolbar .tool-button .icon {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    stroke-width: 1.7;
-  }
-  #floatingTools .toolbar .tool-button:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
-    background: var(--control-hover);
-    color: var(--ink);
-  }
-  #floatingTools .toolbar .tool-button[aria-pressed="true"] {
-    background: var(--iris-soft);
-    color: var(--iris);
-  }
-  #floatingTools .toolbar .tool-button:focus-visible {outline-offset: -2px;}
-  #floatingTools .toolbar .tool-button:active:not(:disabled) {transform: scale(.96);}
-  #floatingTools .toolbar [data-slot="more"]:not(:first-child) {margin-inline-start: 5px;}
-  #floatingTools .toolbar :is([data-slot="undo"], [data-slot="redo"]) {min-width: 38px;padding-inline: 8px;}
-  #floatingTools .toolbar .ink-dot {display: none;}
-  #floatingTools .toolbar .tool-button.has-dock {padding-inline-end: 17px;}
-  #floatingTools .toolbar .tool-button.has-dock::after {content: none;}
-  #floatingTools .toolbar .tool-button.has-dock[aria-pressed="true"]::after {
-    content: "";
-    position: absolute;
-    inset: auto 6px 8px auto;
-    width: 4px;
-    height: 4px;
-    border: solid currentColor;
-    border-width: 0 1px 1px 0;
-    border-radius: 0;
-    background: transparent;
-    transform: rotate(45deg);
-    opacity: .8;
-  }
-  #floatingTools .toolbar .tool-button.has-dock[aria-expanded="true"]::after {transform: rotate(225deg);}
-  #floatingTools[data-labels="false"] .toolbar .tool-button {width: 43px;padding-inline: 5px;}
-
-  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar {
-    align-items: center;
-    gap: 3px;
-    max-width: 85px;
-    padding: 5px;
-    touch-action: pan-y;
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar .tool-button {
-    min-height: 39px;
-    width: 74px;
-    max-width: none;
-    padding-inline: 4px;
-    gap: 2px;
-    flex-direction: column;
-    font-size: .72rem;
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar [data-slot="more"] {margin-inline-start: 0;}
-  #floatingTools[data-labels="false"]:is([data-position="left"], [data-position="right"]) .toolbar .tool-button {width: 40px;}
 
   /* The writing tool gets the accent. Its controls use the same neutral states as Settings. */
   :is(#activeToolDock, #textDock, #settingsDialog, #customMore, #shapeMenu, #mathMenu, #noteMenu, #pageMenu) {
@@ -811,9 +690,6 @@
     background: transparent;
     color: var(--ink);
   }
-  .dock-arranger-controls {display: flex;align-items: center;flex-wrap: wrap;gap: 8px 16px;margin-block: 9px 12px;}
-  .dock-arranger-controls .quiet-button {min-height: 32px;margin-inline-start: auto;}
-  .dock-arranger-controls .quiet-button:disabled {opacity: .5;}
 }
 
 @media screen and (min-width: 700px) {
@@ -824,19 +700,7 @@
 }
 
 @container (max-width: 460px) {
-  #floatingTools:is([data-position="top"], [data-position="bottom"]) .toolbar .tool-button {
-    flex-direction: column;
-    width: auto;
-    min-width: 43px;
-    min-height: 42px;
-    padding: 4px 6px;
-    gap: 3px;
-    font-size: .72rem;
-  }
-  #floatingTools[data-labels="true"]:is([data-position="top"], [data-position="bottom"]) .toolbar .tool-button > span:not(.ink-dot) {
-    display: inline;
-  }
-  #floatingTools:is([data-position="top"], [data-position="bottom"]) .toolbar .tool-button.has-dock::after {inset: 6px 5px auto auto;}
+
 }
 
 @media screen and (max-width: 699px) {
@@ -853,7 +717,5 @@
 }
 @media screen and (max-height: 520px) and (orientation: landscape) {
   .workspace > #floatingTools {--dock-edge: 11px;}
-  #floatingTools .toolbar {padding-block: 4px;}
-  #floatingTools .toolbar .tool-button {min-height: 34px;}
-  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar .tool-button {min-height: 31px;}
+
 }

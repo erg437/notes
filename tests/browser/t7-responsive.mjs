@@ -46,9 +46,11 @@ export default [
   const r = await page.goto(base + 'toolbar.js'); return r.ok() ? pass('site/toolbar.js served as its own module') : fail('no toolbar module');
 }},
 { id: 'R8', kind: 'B', area: A, name: 'Module split for Library, editor and toolbar', matrix: 'once', run: async (page, { base }) => {
-  const files = {}; for (const f of ['library.js', 'editor.js', 'toolbar.js', 'studio.js', 'app.js']) { const r = await page.request.get(base + f); files[f] = r.ok() ? (await r.text()).split('\n').length : 0; }
-  const split = files['library.js'] > 0 && files['toolbar.js'] > 0;
-  return split ? pass(JSON.stringify(files)) : fail('toolbar is separate, but the library and editor still live in studio.js and app.js: ' + JSON.stringify(files));
+  const get = async f => { const r = await page.request.get(base + f); return r.ok() ? await r.text() : ''; };
+  const files = {}; for (const f of ['library.js', 'editor.js', 'toolbar.js', 'studio.js', 'stroke-geometry.js', 'graph-maths.js', 'math-calculate.js', 'ink-reading.js']) files[f] = (await get(f)).split('\n').length - 1;
+  const studio = await get('studio.js'), editor = await get('editor.js');
+  const separate = files['library.js'] > 0 && files['editor.js'] > 0 && files['toolbar.js'] > 0 && !/function renderShelf/.test(studio) && !/function shapePaths|function fitGraphRanges/.test(editor);
+  return separate ? pass('library, editor and toolbar are separate modules; shared maths and geometry in their own files: ' + JSON.stringify(files)) : fail(JSON.stringify(files));
 }},
 { id: 'R9', kind: 'B', area: A, name: '"What\'s new" launch page', matrix: 'once', run: async (page, { base }) => {
   await page.context().addInitScript(() => { localStorage.setItem('_notes-seen-version', '5.0'); });

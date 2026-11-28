@@ -1,0 +1,187 @@
+/* Library: the shelf of notebooks, its views (all, pinned, folders, recently deleted),
+   search, sorting, the Continue writing row, and the cover dialog. Created by studio.js,
+   which passes in the shared helpers and the address and focus functions it owns. */
+(function () {
+  'use strict';
+  const covers = {estuary:'Estuary',orrery:'Orrery',contour:'Contour',herbarium:'Herbarium',solid:'Solid colour'};
+  function create(ctx) {
+    const {api,app,prefs,icon,$,elem,button,persist,sizes,isHome,setFocus,syncAddress,closePanels}=ctx;
+    const gallery=$('gallery'), galleryState={view:'all',folder:'',cover:null,edit:null,trash:false};
+    function art(note) {
+      const choices=Object.keys(covers).filter(k=>k!=='solid');
+      const seed=Array.from(note.id||'').reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,0);
+      const value=note.cover||{}, name=Object.hasOwn(covers,value.kind)||value.kind==='upload' ? value.kind : choices[seed%choices.length];
+      const node=elem('span','book-art jacket-'+name);
+      if(name==='solid')node.style.backgroundColor=/^#[0-9a-f]{6}$/i.test(value.colour)?value.colour:'#a35d48';
+      else {
+        const img=elem('img');img.alt='';img.draggable=false;img.loading='lazy';img.src=name==='upload'&&/^data:image\/(jpeg|png|webp);base64,/i.test(value.image||'')?value.image:'./covers/'+(name==='upload'?'estuary':name)+'.webp';
+        node.append(img);
+      }
+      return node;
+    }
+    function bookOnShelf(id){return $('shelfItems').querySelector('[data-shelf-id="'+CSS.escape(String(id))+'"] .book-art');}
+    function coverRect(el){if(!el||!el.offsetWidth)return null;const rect=el.getBoundingClientRect();return rect.bottom>0&&rect.top<innerHeight&&rect.left<innerWidth?rect:null;}
+    let flyingCover=null;
+    function carryCover(note,from,to){
+      flyingCover?.remove();flyingCover=null;
+      if(!note||!from||!to||!app.interfaceMotion||matchMedia('(prefers-reduced-motion:reduce)').matches||Math.abs(from.left-to.left)+Math.abs(from.top-to.top)<22)return;
+      const cover=art(note);flyingCover=cover;cover.classList.add('travelling-cover');cover.setAttribute('aria-hidden','true');
+      Object.assign(cover.style,{width:from.width+'px',height:from.height+'px',left:from.left+'px',top:from.top+'px'});document.body.append(cover);
+      const animation=cover.animate([{transform:'translate(0,0) scale(1) rotate(0)',opacity:1},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+to.width/from.width+','+to.height/from.height+') rotate(-2deg)',opacity:.94}],{duration:330,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
+      animation.onfinish=()=>{cover.remove();if(flyingCover===cover)flyingCover=null;};
+    }
+    function home(options={}) {
+      if(isHome()){render();syncAddress(false);return;}
+      const quiet=options.quiet===true;
+      document.body.classList.toggle('gallery-arriving',!quiet);
+      const note=api.current(),from=coverRect($('mastCover'));setFocus(false,false);
+      api.finish();api.remember();api.close();api.flush();closePanels();
+      document.body.classList.add('gallery-open');document.querySelector('.app-shell').inert=true;
+      gallery.hidden=false; document.title='_notes · Your notebooks'; render();syncAddress(!options.quiet);if(!quiet)carryCover(note,from,coverRect(bookOnShelf(note.id)));
+      requestAnimationFrame(()=>{$('shelfTitle').setAttribute('tabindex','-1');$(options.search?'librarySearch':'shelfTitle').focus({preventScroll:true});});
+    }
+    function enter() {
+      api.close();
+      app.dockOpen = false;
+      api.docks();
+      document.body.classList.remove('gallery-open','gallery-arriving');gallery.hidden=true;
+      syncAddress(true);
+      document.querySelector('.app-shell').inert=false;document.title=api.name(api.current())+' · _notes';
+      requestAnimationFrame(()=>{api.resize();api.focusCanvas();});
+    }
+    function openNote(note){const from=coverRect(bookOnShelf(note.id));api.activate(note);enter();carryCover(note,from,coverRect($('mastCover')));}
+    function switchView(view,folder='') {
+      galleryState.view=view; galleryState.folder=folder;app.folderFilter=view==='folder'?folder:'';
+      $('librarySearch').value='';render();syncAddress(true);
+    }
+    function noteTile(note) {
+      const tile=elem('article','shelf-tile');tile.dataset.shelfId=note.id;
+      const open=button(api.name(note),()=>openNote(note),null,'book-cover-button');
+      open.replaceChildren(art(note));open.setAttribute('aria-label','Open '+api.name(note));
+      if(note.pinned)open.append(icon('pin','tile-pin'));
+      const line=elem('div','tile-title');line.append(button(api.name(note),()=>openNote(note),null,'note-open-title'));
+      const more=button('Notebook options',e=>api.noteOptions(note,e.currentTarget),'more','tile-more icon-button');
+      more.title='Options for '+api.name(note);line.append(more);
+      const count=Math.max(1,Math.ceil(note.pageHeight/1100));
+      const sub=elem('p','tile-meta',note.layout==='canvas'?'Infinite canvas':count+' '+(count===1?'page':'pages'));
+      sub.append(elem('span','','·'),document.createTextNode(api.date(note.updatedAt)));
+      tile.append(open,line,sub);return tile;
+    }
+    const shelfTiles=new Map();
+    function renderShelf(area,notes){
+      const live=new Set(notes.map(n=>n.id));
+      for(const [id,entry] of shelfTiles)if(!live.has(id)){entry.tile.remove();shelfTiles.delete(id);}
+      for(const child of [...area.children])if(!child.dataset.shelfId)child.remove();
+      notes.forEach((note,index)=>{
+        const signature=[note.title,note.pinned,note.updatedAt,note.layout,note.pageHeight,note.cover,api.date(note.updatedAt)];
+        let entry=shelfTiles.get(note.id);
+        if(!entry||entry.note!==note||signature.some((value,i)=>value!==entry.signature[i])){
+          const tile=noteTile(note);entry?.tile.replaceWith(tile);
+          entry={tile,signature,note};shelfTiles.set(note.id,entry);
+        }
+        if(area.children[index]!==entry.tile)area.insertBefore(entry.tile,area.children[index]||null);
+      });
+    }
+    $('emptyTrash').onclick=async()=>{if(await api.purge(api.archives())){render();$('shelfTitle').focus({preventScroll:true});}};
+    function render(){
+      if(!isHome())return;
+      const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
+      $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
+      $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
+      $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;
+      document.querySelector('.gallery-create').hidden=trash;
+      $('galleryFolderOptions').hidden=state.view!=='folder';
+      const folders=$('galleryFolders');folders.replaceChildren();
+      app.folders.forEach(f=>{
+        const b=button(f.name,()=>switchView('folder',f.name),'folder');b.setAttribute('aria-pressed',String(state.view==='folder'&&state.folder===f.name));folders.append(b);
+      });
+      document.querySelectorAll('[data-collection]').forEach(b=>b.setAttribute('aria-pressed',String(state.view===b.dataset.collection)));
+      const query=$('librarySearch').value.trim(), terms=MathpadNotebook.searchTerms(query);
+      area.classList.toggle('list-mode',prefs.shelfList||trash);
+      $('shelfSort').parentElement.hidden=trash;$('emptyTrash').hidden=!trash;
+      if(trash){
+        $('continueRow').hidden=true;$('continueItems').replaceChildren();
+        area.replaceChildren();shelfTiles.clear();
+        const all=api.archives();$('emptyTrash').disabled=!all.length;
+        const items=all.filter(e=>!terms.length||terms.every(t=>e.name.toLowerCase().includes(t)));
+        for(const entry of items){
+          const row=elem('div','trash-row'), restore=button('Restore',()=>{api.restore(entry);render();},'undo','folio-button');
+          const del=button('Delete forever',async()=>{if(await api.purge([entry]))render();},'trash','trash-delete icon-button');
+          del.setAttribute('aria-label','Delete '+entry.name+' forever');del.title='Delete forever';
+          row.append(icon(entry.type==='page'?'pages':'library'),elem('div','trash-name',entry.name),restore,del);area.append(row);
+        }
+        $('libraryCount').textContent=items.length+' '+(items.length===1?'item':'items');
+        if(!items.length)area.append(elem('p','shelf-empty','Deleted notebooks and pages appear here.'));
+        return;
+      }
+      const notes=app.notes.filter(n=>(state.view!=='pinned'||n.pinned)&&(state.view!=='folder'||n.folder===state.folder)&&MathpadNotebook.matchesSearch(n,terms));
+      notes.sort((a,b)=>prefs.shelfSort==='title'?api.name(a).localeCompare(api.name(b)):prefs.shelfSort==='oldest'?new Date(a.updatedAt)-new Date(b.updatedAt):Number(b.pinned)-Number(a.pinned)||new Date(b.updatedAt)-new Date(a.updatedAt));
+      $('libraryCount').textContent=notes.length+' '+(notes.length===1?'notebook':'notebooks')+(state.view==='all'?' in your library':'');
+      $('shelfView').setAttribute('aria-label',prefs.shelfList?'Switch to cover view':'Switch to list view');
+      $('shelfView').replaceChildren(icon(prefs.shelfList?'gridview':'list'));
+      const recent=state.view==='all'&&!query&&app.notes.length>=4?app.notes.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3):[];
+      $('continueRow').hidden=!recent.length;$('continueItems').replaceChildren(...recent.map(noteTile));
+      renderShelf(area,notes);
+      if(!notes.length&&!area.querySelector('.shelf-empty'))area.append(elem('p','shelf-empty',query?'No notebooks match this search.':state.view==='pinned'?'Pin a notebook using its options menu.':state.view==='folder'?'This folder is empty.':'Create a notebook or import a PDF to begin.'));
+    }
+    function openCover(note,kind){
+      api.close();galleryState.edit=note||null;galleryState.cover=Object.assign({kind:kind||(note?art(note).className.split('jacket-')[1]:'estuary'),colour:'#a65c45'},note?.cover||{});
+      for(const [id,value] of Object.entries({coverTitle:note?api.name(note):'',coverGrid:note?.grid||'grid',coverPaper:note?.paperSize||(note?'legacy':prefs.paperSize),coverLayout:note?.layout||app.defaultLayout,coverColour:galleryState.cover.colour||'#a65c45'}))$(id).value=value;
+      const used=!!note&&(note.strokes.length||note.objects.length||Object.keys(note.pdfPages||{}).length);
+      $('coverPaper').disabled=!!used; $('coverPaper').title=used?'Paper size is fixed once a notebook contains work.':'';
+      $('coverLayout').disabled=!!note; $('coverGrid').disabled=!!note; $('coverUpload').value='';
+      $('coverDialogTitle').textContent=note?'Notebook cover':'New notebook';$('saveCover').textContent=note?'Save cover':'Create notebook';
+      coverChoices();$('coverDialog').showModal();if(!note)$('coverTitle').focus();else $('chooseCoverImage').focus({preventScroll:true});
+    }
+    function coverProof(){
+      const proof=$('coverProof'),title=$('coverTitle').value.trim()||'Untitled notebook';
+      proof.replaceChildren(art({cover:galleryState.cover}),elem('span','cover-proof-title',title));
+    }
+    $('chooseCoverImage').onclick=()=>$('coverUpload').click();
+    $('coverTitle').addEventListener('input',coverProof);
+    function coverChoices(){
+      coverProof();
+      const wrap=$('coverOptions');wrap.replaceChildren();
+      const opts=Object.entries(covers); if(galleryState.cover.image)opts.push(['upload','Uploaded image']);
+      opts.forEach(([id,label])=>{
+        const b=button(label,()=>{galleryState.cover.kind=id;coverChoices();});
+        b.prepend(art({cover:Object.assign({},galleryState.cover,{kind:id})}));b.setAttribute('aria-pressed',String(galleryState.cover.kind===id));wrap.append(b);
+      });
+    }
+    $('coverUpload').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      try{
+        const url=URL.createObjectURL(file),img=new Image();
+        try{img.src=url;await img.decode();const c=document.createElement('canvas');c.width=480;c.height=640;const scale=Math.max(c.width/img.width,c.height/img.height);
+          c.getContext('2d').drawImage(img,(c.width-img.width*scale)/2,(c.height-img.height*scale)/2,img.width*scale,img.height*scale);
+          galleryState.cover.image=c.toDataURL('image/webp',.79);galleryState.cover.kind='upload';coverChoices();
+        }finally{URL.revokeObjectURL(url);}
+      }catch{api.toast('Choose a readable image for the cover.');}
+    };
+    $('coverColour').oninput=e=>{galleryState.cover.kind='solid';galleryState.cover.colour=e.target.value;coverChoices();};
+    $('coverForm').onsubmit=e=>{e.preventDefault();const edit=galleryState.edit;const n=edit||api.make($('coverTitle').value.trim());
+      if(!edit){n.layout=$('coverLayout').value;if(n.layout==='spread')n.pageHeight=2200;n.grid=$('coverGrid').value;n.folder=galleryState.folder||'Unsorted';}
+      if(!$('coverPaper').disabled)n.paperSize=$('coverPaper').value;
+      n.title=$('coverTitle').value.trim()||'Untitled notebook';n.cover=Object.assign({},galleryState.cover);
+      $('coverDialog').close();
+      if(!edit){app.notes.unshift(n);openNote(n);}else if(n===api.current())api.redrawCurrent();
+      api.save(n);render();};
+    for(const [id,label] of Object.entries(sizes)){for(const field of ['coverPaper','defaultPaperSize'])$(field).add(new Option(label,id));}
+    for(const id of Object.keys(covers).filter(k=>k!=='solid')){
+      const cover=button(covers[id],()=>openCover(null,id),null,'edition-sample');
+      cover.prepend(art({cover:{kind:id}}));$('coverSamples').append(cover);
+    }
+    document.querySelectorAll('[data-collection]').forEach(b=>b.onclick=()=>switchView(b.dataset.collection));
+    $('homeWordmark').onclick=e=>{e.preventDefault();switchView('all');};$('returnGallery').onclick=home;
+    $('gallerySettings').onclick=api.settings;$('galleryGuide').onclick=()=>{$('openGuide').click();document.querySelector('[data-guide*="ersion" i]')?.click();};
+    $('galleryNewFolder').onclick=()=>api.folder();$('galleryFolderOptions').onclick=e=>api.folderOptions(e.currentTarget);$('galleryNew').onclick=()=>openCover(null);$('browseCovers').onclick=()=>openCover(null);
+    $('galleryImport').onclick=()=>$('importPdf').click();$('changeCover').onclick=()=>openCover(api.menuNote());
+    $('librarySearch').oninput=render;
+    // Narrow screens cannot fit the full placeholder, so it shortens rather than being cut off.
+    const narrow=matchMedia('(max-width: 560px)'), placeholder=()=>{$('librarySearch').placeholder=narrow.matches?'Search':'Search notebooks';};
+    placeholder();narrow.addEventListener('change',placeholder);$('shelfSort').value=prefs.shelfSort;$('shelfSort').onchange=e=>{prefs.shelfSort=e.target.value;persist();render();};
+    $('shelfView').onclick=()=>{prefs.shelfList=!prefs.shelfList;persist();render();};
+    return {galleryState,art,home,enter,openNote,switchView,render,openCover};
+  }
+  window.NotesLibrary={covers:covers,create};
+})();

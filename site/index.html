@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.7"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.7">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.7.1"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.7.1">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.7"></script>
+  <script src="./palette.js?v=5.7.1"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -19,28 +19,33 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.7">
+  <link rel="stylesheet" href="./legacy.css?v=5.7.1">
   <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
   <script defer src="./vendor/math.js"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  <script defer src="./study.js?v=5.7"></script>
-  <script defer src="./math-actions.js?v=5.7"></script>
-  <script defer src="./handwriting.js?v=5.7"></script>
-  <script defer src="./pdf-text.js?v=5.7"></script>
-  <script defer src="./paper-grid.js?v=5.7"></script>
-  <script defer src="./graph-inspect.js?v=5.7"></script>
-  <script defer src="./notebook.js?v=5.7"></script>
-  <script defer src="./workspace-tools.js?v=5.7"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.7">
-  <script defer src="./paper-geometry.js?v=5.7"></script>
-  <script defer src="./ink-geometry.js?v=5.7"></script>
-  <script defer src="./toolbar.js?v=5.7"></script>
-  <script defer src="./studio.js?v=5.7"></script>
-  <script defer src="./ink-studio.js?v=5.7"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.7">
-  <link rel="stylesheet" href="./ui.css?v=5.7">
-  <script defer src="./book-turn.js?v=5.7"></script>
-  <script defer src="./app.js?v=5.7"></script>
+  <script defer src="./study.js?v=5.7.1"></script>
+  <script defer src="./math-actions.js?v=5.7.1"></script>
+  <script defer src="./handwriting.js?v=5.7.1"></script>
+  <script defer src="./pdf-text.js?v=5.7.1"></script>
+  <script defer src="./paper-grid.js?v=5.7.1"></script>
+  <script defer src="./graph-inspect.js?v=5.7.1"></script>
+  <script defer src="./notebook.js?v=5.7.1"></script>
+  <script defer src="./workspace-tools.js?v=5.7.1"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.7.1">
+  <script defer src="./paper-geometry.js?v=5.7.1"></script>
+  <script defer src="./ink-geometry.js?v=5.7.1"></script>
+  <script defer src="./stroke-geometry.js?v=5.7.1"></script>
+  <script defer src="./graph-maths.js?v=5.7.1"></script>
+  <script defer src="./math-calculate.js?v=5.7.1"></script>
+  <script defer src="./ink-reading.js?v=5.7.1"></script>
+  <script defer src="./toolbar.js?v=5.7.1"></script>
+  <script defer src="./library.js?v=5.7.1"></script>
+  <script defer src="./studio.js?v=5.7.1"></script>
+  <script defer src="./ink-studio.js?v=5.7.1"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.7.1">
+  <link rel="stylesheet" href="./ui.css?v=5.7.1">
+  <script defer src="./book-turn.js?v=5.7.1"></script>
+  <script defer src="./editor.js?v=5.7.1"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -293,9 +298,6 @@
             <button class="tool-button has-dock" id="mathMenuToggle" type="button" aria-controls="mathMenu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-equation"/></svg><span>Maths</span></button>
             <button class="tool-button has-dock" id="openStudy" type="button" aria-controls="studyMenu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
           </div>
-          <div class="tool-group favourite-group" id="dockFavouriteGroup" hidden>
-            <button type="button" class="tool-button" id="dockFavourite"><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg><span>Graph</span></button>
-          </div>
           <div class="tool-group history-actions" aria-label="Edit history">
             <button class="tool-button" id="undo" type="button" aria-label="Undo" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
             <button class="tool-button" id="redo" type="button" aria-label="Redo" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
@@ -355,7 +357,7 @@
       <div class="menu-fields menu-view-fields"><label id="noteLayoutRow">Page layout<select id="pageLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option></select></label><div class="zoom-row"><span>Zoom</span><div class="canvas-zoom" id="canvasZoom">
             <button id="zoomCanvasOut" type="button" aria-label="Zoom out">−</button><button id="resetCanvas" type="button" aria-label="Reset zoom">100%</button><button id="zoomCanvasIn" type="button" aria-label="Zoom in">+</button><button id="fitPage" type="button" aria-label="Fit page"><svg class="icon" aria-hidden="true"><use href="#i-fit"/></svg></button>
           </div></div></div>
-      <button type="button" class="menu-action" id="openDoubleNote" aria-controls="doubleNotePane" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-split"/></svg><span>Open second notebook</span></button><button type="button" class="menu-action" id="writingFocusMode" ><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg><span>Focus on writing</span></button><button type="button" class="menu-action" id="foldTools" aria-controls="floatingTools" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Hide Main dock</span></button><button type="button" class="menu-action" id="viewArrange" ><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span>Customise toolbar</span></button>
+      <button type="button" class="menu-action" id="openDoubleNote" aria-controls="doubleNotePane" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-split"/></svg><span>Open second notebook</span></button><button type="button" class="menu-action" id="writingFocusMode" ><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg><span>Focus on writing</span></button><button type="button" class="menu-action" id="foldTools" aria-controls="floatingTools" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Hide toolbar</span></button><button type="button" class="menu-action" id="viewArrange" ><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span>Customise toolbar</span></button>
     </div>
     <details class="notebook-details"><summary>Notebook details<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
       <div><button type="button" class="menu-action" id="changeCover" ><svg class="icon" aria-hidden="true"><use href="#i-cover"/></svg><span>Change cover</span></button><button type="button" class="menu-action" id="renameNote" ><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Rename notebook</span></button><button type="button" class="menu-action" id="pinNote" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span>Pin notebook</span></button><div class="menu-fields">
@@ -482,7 +484,6 @@
         <label class="setting-row" data-setting-search="alignment dock swap flip centre center">Put tool options on the opposite edge<input class="setting-switch" id="dockOpposite" type="checkbox" role="switch"></label>
         <label class="setting-row">Open tool options when switching tools<input class="setting-switch" id="dockAutoOpen" type="checkbox" role="switch"></label>
         <label class="setting-row">Show tool labels<input class="setting-switch" id="dockLabels" type="checkbox" role="switch"></label>
-        <label class="setting-row">Toolbar shortcut<select id="dockFavouriteSelect"><option value="openGraph">Graph</option><option value="insertEquation">Equation</option><option value="insertTable">Table</option><option value="openMathActions">Maths actions</option><option value="">None</option></select></label>
         <label class="setting-row">Action finder keyboard shortcut<input class="setting-switch" id="finderKeyEnabled" type="checkbox" role="switch"></label>
         <button class="menu-action" type="button" id="arrangeDock">Customise toolbar</button><button class="menu-action reset-action" id="resetWorkspace" type="button">Reset workspace controls</button>
       </fieldset>
@@ -647,7 +648,8 @@
       </section>
       <section class="guide-section" id="guideVersions" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.7</strong><span>Back and Forward, a reading pill and one Labs switch</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The browser’s Back and Forward buttons now move around _notes, and a round of fixes from a full test of every feature.</p><div class="release-topics"><details class="release-topic"><summary>Back and Forward</summary><p>The address follows the library view, folder, notebook and page, so Back returns to where you were instead of leaving the site, and a refresh or a shared link opens the same place.</p></details><details class="release-topic"><summary>Reading</summary><p>Read only mode shows a Reading pill at the bottom of the page with an Edit button, so you can always see you are reading and get back to writing in one tap.</p></details><details class="release-topic"><summary>Page menu</summary><p>The page menu is split into Go to page and This page. Delete this page comes last, on its own, and still asks first.</p></details><details class="release-topic"><summary>Toolbar</summary><p>Tools sit in labelled Writing, Insert and View groups for screen readers, and the arrow keys move between tools.</p></details><details class="release-topic"><summary>Labs</summary><p>One Labs switch in Settings turns every experimental feature on or off at once. Settings opens on All settings.</p></details><details class="release-topic"><summary>Fixes</summary><p>Escape keeps the text you typed in a text box. Sticky notes are no longer lost when you start typing straight away. The second notebook picker starts on your most recent notebook. Text box headings use the serif. Recently deleted no longer shows the Continue writing row. Library buttons no longer wrap on tablets, and header buttons are 44px on touch screens.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.7.1</strong><span>Hide toolbar works again</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Hide toolbar works again, and the code behind _notes is tidier.</p><div class="release-topics"><details class="release-topic"><summary>Hide toolbar</summary><p>Hide toolbar in the notebook menu, or F8, hides the toolbar and brings it back. Since 5.4 it had stopped doing anything.</p></details><details class="release-topic"><summary>Under the hood</summary><p>The library, the notebook editor and the toolbar are now separate parts, and hundreds of unused style rules are gone. Nothing else looks or works differently.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.7</strong><span>Back and Forward, a reading pill and one Labs switch</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The browser’s Back and Forward buttons now move around _notes, and a round of fixes from a full test of every feature.</p><div class="release-topics"><details class="release-topic"><summary>Back and Forward</summary><p>The address follows the library view, folder, notebook and page, so Back returns to where you were instead of leaving the site, and a refresh or a shared link opens the same place.</p></details><details class="release-topic"><summary>Reading</summary><p>Read only mode shows a Reading pill at the bottom of the page with an Edit button, so you can always see you are reading and get back to writing in one tap.</p></details><details class="release-topic"><summary>Page menu</summary><p>The page menu is split into Go to page and This page. Delete this page comes last, on its own, and still asks first.</p></details><details class="release-topic"><summary>Toolbar</summary><p>Tools sit in labelled Writing, Insert and View groups for screen readers, and the arrow keys move between tools.</p></details><details class="release-topic"><summary>Labs</summary><p>One Labs switch in Settings turns every experimental feature on or off at once. Settings opens on All settings.</p></details><details class="release-topic"><summary>Fixes</summary><p>Escape keeps the text you typed in a text box. Sticky notes are no longer lost when you start typing straight away. The second notebook picker starts on your most recent notebook. Text box headings use the serif. Recently deleted no longer shows the Continue writing row. Library buttons no longer wrap on tablets, and header buttons are 44px on touch screens.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.6.2</strong><span>Centred equation box</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Equation box fixes the text alignment.</p><div class="release-topics"><details class="release-topic"><summary>Equation box</summary><p>The text sits centred in the box, and the box grows as you add lines instead of pinning the text to the top edge.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.6.1</strong><span>One layout for the version log, and matching icons</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The version log follows one layout, and icons match the library.</p><div class="release-topics"><details class="release-topic"><summary>Version log</summary><p>Every version shows a short summary, then topics you can open. Versions and topics share one arrow, and the heading no longer lets text show through when you scroll.</p></details><details class="release-topic"><summary>Icons</summary><p>Icons in the notebook use two sizes and one line weight, like the library.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.6</strong><span>The notebook looks like the library</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The notebook now uses the library’s own look, so moving between them feels like one app.</p><div class="release-topics"><details class="release-topic"><summary>Header</summary><p>The notebook header matches the library header. The italic _notes wordmark takes you back to the library, a thin rule runs underneath, and Read, Find an action, Settings and More use the same bordered buttons.</p></details><details class="release-topic"><summary>Corners, lines and weights</summary><p>Corners are 8px like the library, thin lines replace heavy shadows, and text is regular weight instead of bold.</p></details><details class="release-topic"><summary>Dialogs</summary><p>Dialogs sit on a soft blurred backdrop instead of a pale overlay, and no longer glow on dark palettes.</p></details><details class="release-topic"><summary>This guide</summary><p>Every version follows one layout: a short summary, with topics you can open. Versions and topics share one arrow.</p></details></div></div></details>

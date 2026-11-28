@@ -12,3 +12,6 @@
 ## Consequences
 - New rules are simple and readable. Old `!important` declarations inside the layer still beat normal unlayered rules, so those are removed as their components move into `ui.css`.
 - Rules are migrated out of the layer component by component; a file is removed from `legacy.css` once it is empty.
+
+## Addendum (batch 2): `!important` in the layer
+Inside a cascade layer, `!important` beats unlayered rules. The older sheets keep it only for state overrides that must win over everything (`[hidden]`, Reading, Focus on writing, dragging a colour, print). Dead rules were removed rather than overridden; rules the toolbar still depended on (placement, folding) moved into toolbar.css. Reduced motion is one block in ui.css.
