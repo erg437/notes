@@ -58,7 +58,7 @@
     }
     const persist=()=>{try{localStorage.setItem(key,JSON.stringify(prefs));}catch{api.toast('Your settings could not be saved on this device.');}};
     const gallery=$('gallery'), galleryState={view:'all',folder:'',cover:null,edit:null,trash:false};
-    let railFilter=false, railSignature='', arrangeDrag=null, beforeRead='pen', frame=0;
+    let railFilter=false, railSignature='', beforeRead='pen', frame=0;
     function isHome(){return document.body.classList.contains('gallery-open');}
     function rememberActiveNotebook(id) {
       const hash=id&&app.notes.some(note=>note.id===id)?activeNotebookHash+encodeURIComponent(id):
@@ -293,153 +293,15 @@
         document.querySelector('.workspace').style.setProperty('--binding',colours[jacket.className.split('jacket-')[1]]||'#6e5946');
       }$('showPages').hidden=n?.layout==='canvas';if(n?.layout==='canvas')toggleRail(false);railSignature='';if(!isHome())document.title=api.name(n)+' · _notes';}
     function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;render();rail(false);});}
-    const dock=$('floatingTools').querySelector('.toolbar'), holder=elem('div');holder.hidden=true;dock.after(holder);
-    const oldButtons={select:$('selectMenuToggle'),pen:$('inkMenuToggle'),erase:$('eraserMenuToggle'),shape:$('shapeMenuToggle'),math:$('mathMenuToggle'),text:dock.querySelector('[data-tool=text]'),pan:dock.querySelector('[data-tool=scroll]'),undo:$('undo'),redo:$('redo')};
-    [...dock.children].forEach(n=>holder.append(n));
-    const dockNodes=new Map();
-    function pick(name,anchor){
-      if(app.readOnly)return;
-      const target=catalog[name][2];
-      if(name==='more'){
-        const menu=$('customMore');
-        for(const item of menu.children) {
-          const tool=oldButtons[item.dataset.moreTool];
-          item.disabled=Boolean(tool?.disabled);
-        }
-        api.panel(anchor,menu);
-        return;
-      }
-      if(name==='sticky'){api.sticky(prefs.sticky);return;}
-      if(name==='laser'){const same=app.tool==='laser';api.pick('laser');app.dockOpen=same?!app.dockOpen:app.dockAutoOpen;api.docks();api.toast(prefs.laserMode==='pointer'?'Laser pointer':'Laser · fading ink','tool');return;}
-      if(name==='highlight'){
-        const same=app.tool==='highlighter';
-        api.pick('highlighter');
-        app.dockOpen=same?!app.dockOpen:app.dockAutoOpen;
-        api.docks();
-        return;
-      }
-      if(['select','pen','erase','shape','math'].includes(name)&&anchor!==oldButtons[name]){
-        if(name==='shape'||name==='math'){api.panel(anchor,$(name==='shape'?'shapeMenu':'mathMenu'));return;}
-        oldButtons[name].click();return;
-      }
-      if(target.startsWith('['))document.querySelector(target)?.click();else api.action(target);
-    }
-    function visibleTool(id){return !catalog[id][3]||app.betaTools;}
-    function dockNode(id){
-      if(dockNodes.has(id))return dockNodes.get(id);
-      const [label,glyph]=catalog[id];const b=oldButtons[id]||button(label,e=>pick(id,e.currentTarget),glyph,'tool-button');
-      b.dataset.slot=id;b.title=label;b.setAttribute('aria-label',label);
-      if(id==='more'){
-        b.setAttribute('aria-controls','customMore');
-        b.setAttribute('aria-expanded','false');
-      }
-      if(id==='highlight'||id==='laser') {
-        b.classList.add('has-dock');
-        b.setAttribute('aria-controls',id==='highlight'?'inkMenu':'laserOptions');
-        b.setAttribute('aria-expanded','false');
-      }
-      dockNodes.set(id,b);return b;
-    }
-    function buildDock(){
-      Object.values(oldButtons).forEach(b=>holder.append(b));
-      const visibleMore=prefs.more.filter(visibleTool);
-      const slots=prefs.dock.filter(visibleTool).filter(id=>id!=='more'||visibleMore.length);
-      if(visibleMore.length&&!slots.includes('more'))slots.push('more');
-      dock.replaceChildren(...slots.map(dockNode));
-      const more=$('customMore');more.replaceChildren();
-      visibleMore.forEach(id=>{const b=button(catalog[id][0],()=>{
-        const anchor=dock.querySelector('[data-slot=more]');api.close();pick(id,anchor);
-      },catalog[id][1],'menu-action');
-        b.dataset.moreTool=id;
-        more.append(b);
-      });
-      if(!slots.length)dock.append(button('Arrange dock',arranger,'sliders','tool-button'));
-      toolChanged(app.tool);
-      api.updateInkButton();
-      api.docks();
-    }
-    function toolChanged(name){
-      for(const [id,tool] of [['laser','laser'],['highlight','highlighter']]){
-        const b=dockNodes.get(id);
-        if(!b)continue;
-        b.classList.toggle('selected',name===tool);
-        b.setAttribute('aria-pressed',String(name===tool));
-      }
-    }
-    function setDockLayout(dockSlots, moreSlots, customized) {
-      prefs.dock=dockSlots;
-      prefs.more=moreSlots;
-      prefs.dockCustomized=customized;
-      persist();
-      buildDock();
-      paintArranger();
-    }
-    function changeSlot(id,group,index){
-      const lists={dock:prefs.dock.slice(),more:prefs.more.slice()};Object.values(lists).forEach(l=>{const from=l.indexOf(id);if(from>=0)l.splice(from,1);});
-      if(group!=='hidden'&&!(group==='more'&&id==='more'))lists[group].splice(Math.min(index??Infinity,lists[group].length),0,id);
-      if(lists.more.length&&!lists.dock.includes('more'))lists.dock.push('more');
-      setDockLayout(lists.dock,lists.more,true);
-    }
-    let selectedSlot=null;
-    const groupNames={dock:'Main dock',more:'More',hidden:'Available'};
-    function paintArranger(){
-      $('restoreDefaultTools').disabled=sameOrder(prefs.dock,defaultDock)&&sameOrder(prefs.more,defaultMore);
-      const wrap=$('dockArranger'),groups={dock:prefs.dock,more:prefs.more,
-        hidden:Object.keys(catalog).filter(id=>id!=='more'&&!prefs.dock.includes(id)&&!prefs.more.includes(id))};
-      wrap.replaceChildren();
-      for(const [group,ids] of Object.entries(groups)){
-        const list=ids.filter(visibleTool).filter(id=>id!=='more'||prefs.more.some(visibleTool)), block=elem('section','arrange-group'), tray=elem('div','tool-tray');
-        block.dataset.group=group;block.append(elem('h3','',groupNames[group]),tray);
-        if(!list.length)tray.append(elem('span','empty-tray',group==='more'?'Drop tools here to add More':'Drop a tool here'));
-        block.ondragover=e=>{if(arrangeDrag){e.preventDefault();block.classList.add('drop-target');}};
-        block.ondragleave=e=>{if(!block.contains(e.relatedTarget))block.classList.remove('drop-target');};
-        block.ondrop=e=>{if(!arrangeDrag)return;e.preventDefault();const id=arrangeDrag;arrangeDrag=null;applyMove(id,group);};
-        list.forEach(id=>{
-          const chip=button(catalog[id][0],()=>{selectedSlot=id;paintArranger();wrap.querySelector('[data-tool-chip="'+id+'"]')?.focus();},catalog[id][1],'tool-chip');
-          chip.draggable=true;chip.dataset.toolChip=id;chip.setAttribute('aria-pressed',String(selectedSlot===id));chip.setAttribute('aria-label',catalog[id][0]+', '+groupNames[group]);
-          chip.ondragstart=e=>{arrangeDrag=id;selectedSlot=id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);};
-          chip.ondragend=()=>{arrangeDrag=null;wrap.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));};
-          chip.ondrop=e=>{if(!arrangeDrag)return;e.preventDefault();e.stopPropagation();const active=arrangeDrag;arrangeDrag=null;applyMove(active,group,ids.indexOf(id));};
-          tray.append(chip);
-        });wrap.append(block);
-      }
-      if(!selectedSlot||!visibleTool(selectedSlot))return;
-      const id=selectedSlot, location=Object.keys(groups).find(key=>groups[key].includes(id));if(!location)return;
-      const actions=elem('div','arrange-actions');actions.setAttribute('aria-label','Move '+catalog[id][0]);
-      actions.append(elem('strong','',catalog[id][0]));
-      if(location!=='hidden'){
-        const live=groups[location].filter(visibleTool), at=live.indexOf(id);
-        for(const [delta,label,glyph] of [[-1,'Move earlier','back'],[1,'Move later','next']]){
-          const target=live[at+delta], control=button(label,()=>applyMove(id,location,groups[location].indexOf(target)),glyph,'chip-step');
-          control.disabled=!target;control.title=label;control.setAttribute('aria-label',label);actions.append(control);
-        }
-      }
-      for(const [key,label] of Object.entries(groupNames)){
-        if(key===location||id==='more')continue;
-        const move=button(label,()=>applyMove(id,key),null,'move-chip');
-        move.setAttribute('aria-label','Move '+catalog[id][0]+' to '+label);actions.append(move);
-      }wrap.append(actions);
-    }
-    function applyMove(id,group,index){
-      if(id==='more'&&group!=='dock')return;
-      selectedSlot=id;changeSlot(id,group,index);
-      $('dockArranger').querySelector('[data-tool-chip="'+id+'"]')?.focus({preventScroll:true});
-    }
-    function arranger(){$('dockExperiments').checked=app.betaTools;paintArranger();$('dockDialog').showModal();}
-    $('restoreDefaultTools').onclick=()=>{
-      selectedSlot=null;
-      setDockLayout(defaultDock.slice(),defaultMore.slice(),false);
-      $('dockExperiments').focus({preventScroll:true});
-    };
-    $('dockExperiments').onchange=e=>{if(e.target.checked!==app.betaTools)$('showBetaTools').click();};
-    $('arrangeDock').onclick=arranger;$('showBetaTools').addEventListener('change',()=>{buildDock();if($('dockDialog').open)paintArranger();});
+    const bar=window.NotesToolbar.mount({api,app,prefs,catalog,defaultDock,persist,elem,button,sameOrder});
+    const toolChanged=bar.toolChanged;
     function group(label,ids){
       const first=$(ids[0])?.closest('.setting-row')||$(ids[0]);if(!first)return;
       const details=elem('details','setting-group'),summary=elem('summary','',label);details.append(summary);first.before(details);
       ids.forEach(id=>{const el=$(id);if(!el)return;const row=el.closest('.setting-row')||el;
         const next=row.nextElementSibling;details.append(row);if(next?.classList.contains('setting-note'))details.append(next);});
     }
-    group('Main dock and Subdocks',['toolbarPosition','dockOpposite','dockAutoOpen','dockLabels','finderKeyEnabled','arrangeDock','resetWorkspace']);
+    group('Toolbar',['toolbarPosition','dockOpposite','dockAutoOpen','dockLabels','finderKeyEnabled','arrangeDock','resetWorkspace']);
     $('dockFavouriteSelect').closest('.setting-row').removeAttribute('data-setting-search');$('dockFavouriteSelect').closest('.setting-row').classList.add('superseded-setting');
     group('Paper and page behaviour',['visiblePageNumbers','interfaceMotion']);
     group('Pen feel and touch protection',['smoothInk','strokeStabilizer','palmMode','palmDelay','holdShape','holdDelay']);
@@ -570,7 +432,7 @@
     new ResizeObserver(entries=>{
       const height=entries[0].target.offsetHeight;
       if(height&&['top','bottom'].includes(app.toolbarPosition))$('floatingTools').style.setProperty('--main-dock-height',height+'px');
-    }).observe(dock);
+    }).observe($('floatingTools').querySelector('.toolbar'));
     const noticeObserver=new ResizeObserver(placeNotice);['activeToolDock','floatingTools','pageRail','writingStrip'].forEach(id=>noticeObserver.observe($(id)));
     $('laserColour').value=prefs.laserColour;$('laserColour').oninput=e=>{prefs.laserColour=e.target.value;};$('laserColour').onchange=persist;
     function settings(){syncPrompts();for(const id of ['palmMode','palmDelay','laserMode','laserTime','enableFill','defaultPaperSize']){
@@ -591,7 +453,7 @@
       else if(!isHome()&&e.key==='Escape'&&!e.target.closest('input,textarea')&&!$('pageRail').hidden){toggleRail(false);}
     },true);
     $('quickInk').onclick=e=>api.panel(e.currentTarget,$('quickInkPanel'));$('fastWords').onclick=()=>{api.close();api.quick('text');};$('fastMath').onclick=()=>{api.close();api.quick('math');};
-    buildDock();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();
+    bar.render();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();
     return {home,enter,refresh,rail,markPage,theme,settings,placeNotice,noteChanged,toolChanged,penPreview:brush.preview,
       rememberActiveNotebook};
   }

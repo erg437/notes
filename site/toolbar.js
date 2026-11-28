@@ -1,0 +1,453 @@
+/* The toolbar: grouped tools, Undo and Redo pinned at the end, in-place editing,
+   long-press tool options and automatic overflow into More.
+
+   Saved layouts keep their existing shape (prefs.dock / prefs.more) so nobody's
+   arrangement is lost: tools saved under More simply follow the dock tools and
+   overflow into the More menu when they do not fit. */
+(function () {
+  'use strict';
+
+  const PINNED = ['undo', 'redo'];
+  const GROUP = {
+    select: 'write', pen: 'write', highlight: 'write', erase: 'write', pan: 'write',
+    text: 'insert', sticky: 'insert', shape: 'insert', math: 'insert', graph: 'insert', equation: 'insert',
+    table: 'insert', actions: 'insert', image: 'insert', convert: 'insert', double: 'insert',
+    laser: 'view', zoom: 'view', review: 'view', data: 'view', physics: 'view', chem: 'view', algebra: 'view'
+  };
+  const HAS_OPTIONS = new Set(['select', 'pen', 'highlight', 'erase', 'shape', 'math', 'laser']);
+  const HOLD_MS = 480;
+  const DRAG_PX = 6;
+
+  function mount(ctx) {
+    const {api, app, prefs, catalog, defaultDock, persist, elem, button, sameOrder} = ctx;
+    const $ = id => document.getElementById(id);
+    const floating = $('floatingTools');
+    const dock = floating.querySelector('.toolbar');
+    const holder = elem('div');
+    holder.hidden = true;
+    dock.after(holder);
+
+    const oldButtons = {
+      select: $('selectMenuToggle'), pen: $('inkMenuToggle'), erase: $('eraserMenuToggle'), shape: $('shapeMenuToggle'),
+      math: $('mathMenuToggle'), text: dock.querySelector('[data-tool=text]'), pan: dock.querySelector('[data-tool=scroll]'),
+      undo: $('undo'), redo: $('redo')
+    };
+    [...dock.children].forEach(n => holder.append(n));
+
+    const nodes = new Map();
+    let editing = false;
+    let draft = null;          // tool order while a drag is in progress
+    let dragId = null;
+    let holdFired = false;
+
+    dock.classList.add('nt-bar');
+    dock.setAttribute('role', 'toolbar');
+    dock.setAttribute('aria-label', 'Toolbar');
+
+    const tools = elem('div', 'nt-tools');
+    const pinned = elem('div', 'nt-pinned');
+    const customise = elem('button', 'nt-customise');
+    customise.type = 'button';
+    const live = elem('div', 'nt-live');
+    live.setAttribute('aria-live', 'polite');
+    live.setAttribute('role', 'status');
+    document.body.append(live);
+    const say = text => { live.textContent = ''; setTimeout(() => { live.textContent = text; }, 30); };
+
+    const visibleTool = id => !catalog[id][3] || app.betaTools;
+    const isPinned = id => PINNED.includes(id);
+
+    /* ---------- layout model ---------- */
+    function order() {
+      const seen = new Set();
+      const out = [];
+      for (const id of [...prefs.dock, ...prefs.more]) {
+        if (id === 'more' || isPinned(id) || !catalog[id] || !visibleTool(id) || seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+      }
+      return out;
+    }
+    function commit(list) {
+      const hidden = [...prefs.dock, ...prefs.more].filter(id => id !== 'more' && !isPinned(id) && catalog[id] && !visibleTool(id));
+      prefs.dock = [...list, ...hidden, ...PINNED];
+      prefs.more = [];
+      prefs.dockCustomized = !sameOrder(prefs.dock, defaultDock);
+      persist();
+      render();
+    }
+    const available = () => Object.keys(catalog).filter(id => id !== 'more' && !isPinned(id) && visibleTool(id) && !order().includes(id));
+
+    /* ---------- tool actions (unchanged behaviour) ---------- */
+    function pick(name, anchor) {
+      if (app.readOnly) return;
+      const target = catalog[name][2];
+      if (name === 'more') {
+        const menu = $('customMore');
+        for (const item of menu.children) {
+          const tool = oldButtons[item.dataset.moreTool];
+          item.disabled = Boolean(tool?.disabled);
+        }
+        api.panel(anchor, menu);
+        return;
+      }
+      if (name === 'sticky') { api.sticky(prefs.sticky); return; }
+      if (name === 'laser') {
+        const same = app.tool === 'laser';
+        api.pick('laser');
+        app.dockOpen = same ? !app.dockOpen : app.dockAutoOpen;
+        api.docks();
+        api.toast(prefs.laserMode === 'pointer' ? 'Laser pointer' : 'Laser · fading ink', 'tool');
+        return;
+      }
+      if (name === 'highlight') {
+        const same = app.tool === 'highlighter';
+        api.pick('highlighter');
+        app.dockOpen = same ? !app.dockOpen : app.dockAutoOpen;
+        api.docks();
+        return;
+      }
+      if (['select', 'pen', 'erase', 'shape', 'math'].includes(name) && anchor !== oldButtons[name]) {
+        if (name === 'shape' || name === 'math') { api.panel(anchor, $(name === 'shape' ? 'shapeMenu' : 'mathMenu')); return; }
+        oldButtons[name].click();
+        return;
+      }
+      if (target.startsWith('[')) document.querySelector(target)?.click(); else api.action(target);
+    }
+    function openOptions(id, node) {
+      if (id === 'shape' || id === 'math') { pick(id, node); return; }
+      if (node.getAttribute('aria-pressed') !== 'true') pick(id, node);
+      app.dockOpen = true;
+      api.docks();
+    }
+
+    /* ---------- nodes ---------- */
+    function toolNode(id) {
+      if (nodes.has(id)) return nodes.get(id);
+      const [label, glyph] = catalog[id];
+      const b = oldButtons[id] || button(label, e => pick(id, e.currentTarget), glyph, 'tool-button');
+      b.classList.add('nt-tool');
+      b.dataset.slot = id;
+      b.setAttribute('aria-label', label);
+      b.title = HAS_OPTIONS.has(id) ? label + ' · hold for options' : label;
+      if (HAS_OPTIONS.has(id)) b.classList.add('nt-opts');
+      if (id === 'more') { b.setAttribute('aria-controls', 'customMore'); b.setAttribute('aria-expanded', 'false'); }
+      if (id === 'highlight' || id === 'laser') {
+        b.classList.add('has-dock');
+        b.setAttribute('aria-controls', id === 'highlight' ? 'inkMenu' : 'laserOptions');
+        b.setAttribute('aria-expanded', 'false');
+      }
+      b.addEventListener('contextmenu', e => { if (HAS_OPTIONS.has(id)) e.preventDefault(); });
+      nodes.set(id, b);
+      return b;
+    }
+    function cell(id) {
+      const c = elem('span', 'nt-cell');
+      c.dataset.id = id;
+      if (id === dragId) c.classList.add('is-placeholder');
+      c.append(toolNode(id));
+      if (editing && !isPinned(id) && id !== 'more') {
+        const x = elem('button', 'nt-remove', '×');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Remove ' + catalog[id][0] + ' from toolbar');
+        x.title = 'Remove';
+        x.addEventListener('click', e => { e.stopPropagation(); removeTool(id); });
+        c.append(x);
+      }
+      return c;
+    }
+    const sep = () => { const s = elem('span', 'nt-sep'); s.setAttribute('role', 'separator'); return s; };
+
+    function paint(visible, overflow) {
+      Object.values(oldButtons).forEach(b => holder.append(b));
+      const parts = [];
+      let last = null;
+      for (const id of visible) {
+        const g = GROUP[id] || 'view';
+        if (last && g !== last) parts.push(sep());
+        last = g;
+        parts.push(cell(id));
+      }
+      if (overflow.length) {
+        if (parts.length) parts.push(sep());
+        parts.push(cell('more'));
+      }
+      tools.replaceChildren(...parts);
+      const menu = $('customMore');
+      menu.replaceChildren();
+      overflow.forEach(id => {
+        const b = button(catalog[id][0], () => {
+          api.close();
+          pick(id, dock.querySelector('[data-slot=more]'));
+        }, catalog[id][1], 'menu-action');
+        b.dataset.moreTool = id;
+        menu.append(b);
+      });
+      pinned.replaceChildren(...PINNED.map(id => { const c = elem('span', 'nt-cell is-pinned'); c.append(toolNode(id)); return c; }));
+      const divider = sep();
+      divider.classList.add('nt-sep-strong');
+      dock.replaceChildren(tools, divider, pinned, customise);
+    }
+    function overflowing() {
+      const v = ['left', 'right'].includes(app.toolbarPosition);
+      return v ? tools.scrollHeight > tools.clientHeight + 1 : tools.scrollWidth > tools.clientWidth + 1;
+    }
+    function render() {
+      const full = draft || order();
+      paintCustomise();
+      dock.classList.toggle('is-editing', editing);
+      paint(full, []);
+      if (!editing && !draft) {
+        let n = full.length;
+        while (n > 1 && overflowing()) { n--; paint(full.slice(0, n), full.slice(n)); }
+      }
+      toolChanged(app.tool);
+      api.updateInkButton();
+      api.docks();
+      if (editing) { paintTray(); placeTray(); }
+    }
+    function paintCustomise() {
+      customise.replaceChildren();
+      if (editing) {
+        customise.classList.add('is-done');
+        customise.append(elem('span', '', 'Done'));
+        customise.setAttribute('aria-label', 'Finish customising the toolbar');
+        customise.title = 'Done';
+      } else {
+        customise.classList.remove('is-done');
+        customise.append(api.icon('sliders'));
+        customise.setAttribute('aria-label', 'Customise toolbar');
+        customise.title = 'Customise toolbar';
+      }
+      customise.setAttribute('aria-pressed', String(editing));
+    }
+    function toolChanged(name) {
+      for (const [id, tool] of [['laser', 'laser'], ['highlight', 'highlighter']]) {
+        const b = nodes.get(id);
+        if (!b) continue;
+        b.classList.toggle('selected', name === tool);
+        b.setAttribute('aria-pressed', String(name === tool));
+      }
+    }
+
+    /* ---------- editing ---------- */
+    const tray = elem('div', 'nt-tray');
+    tray.hidden = true;
+    tray.setAttribute('role', 'region');
+    tray.setAttribute('aria-label', 'Tools you can add');
+    document.body.append(tray);
+
+    function paintTray() {
+      const extra = available();
+      const head = elem('div', 'nt-tray-head');
+      head.append(elem('strong', '', 'Add tools'), elem('span', '', 'Drag to reorder, or tap × to remove. Undo and Redo always stay.'));
+      const chips = elem('div', 'nt-chips');
+      if (!extra.length) chips.append(elem('p', 'nt-empty', 'Every tool is on your toolbar.'));
+      extra.forEach(id => {
+        const c = button(catalog[id][0], () => addTool(id), catalog[id][1], 'nt-chip');
+        c.dataset.id = id;
+        c.setAttribute('aria-label', 'Add ' + catalog[id][0] + ' to toolbar');
+        c.addEventListener('pointerdown', e => beginDrag(e, id, c));
+        chips.append(c);
+      });
+      const foot = elem('div', 'nt-tray-foot');
+      const beta = elem('label', 'nt-beta');
+      const box = elem('input'); box.type = 'checkbox'; box.checked = app.betaTools;
+      box.addEventListener('change', () => { if (box.checked !== app.betaTools) $('showBetaTools').click(); });
+      beta.append(box, elem('span', '', 'Show experimental tools'));
+      const reset = elem('button', 'nt-reset', 'Reset toolbar');
+      reset.type = 'button';
+      reset.disabled = sameOrder(prefs.dock, defaultDock) && !prefs.more.length;
+      reset.addEventListener('click', () => {
+        prefs.dock = defaultDock.slice(); prefs.more = []; prefs.dockCustomized = false; persist(); render();
+        say('Toolbar reset to the default tools.');
+      });
+      foot.append(beta, reset);
+      tray.replaceChildren(head, chips, foot);
+    }
+    function placeTray() {
+      const r = dock.getBoundingClientRect();
+      const pos = app.toolbarPosition;
+      Object.assign(tray.style, {top: '', bottom: '', left: '', right: '', transform: ''});
+      if (pos === 'top') { tray.style.top = r.bottom + 12 + 'px'; tray.style.left = r.left + r.width / 2 + 'px'; tray.style.transform = 'translateX(-50%)'; }
+      else if (pos === 'left') { tray.style.left = r.right + 12 + 'px'; tray.style.top = Math.max(12, r.top) + 'px'; }
+      else if (pos === 'right') { tray.style.right = innerWidth - r.left + 12 + 'px'; tray.style.top = Math.max(12, r.top) + 'px'; }
+      else { tray.style.bottom = innerHeight - r.top + 12 + 'px'; tray.style.left = r.left + r.width / 2 + 'px'; tray.style.transform = 'translateX(-50%)'; }
+    }
+    function enter() {
+      if (editing) return;
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      api.close();
+      editing = true;
+      tray.hidden = false;
+      render();
+      requestAnimationFrame(() => tray.classList.add('is-open'));
+      say('Customising the toolbar. Drag tools to reorder. Shift and arrow keys move the focused tool; Delete removes it.');
+      dock.querySelector('.nt-cell .nt-tool')?.focus({preventScroll: true});
+    }
+    function exit() {
+      if (!editing) return;
+      editing = false; draft = null; dragId = null;
+      tray.classList.remove('is-open');
+      setTimeout(() => { if (!editing) tray.hidden = true; }, 180);
+      render();
+      customise.focus({preventScroll: true});
+    }
+    customise.addEventListener('click', () => (editing ? exit() : enter()));
+    function removeTool(id) {
+      const list = order();
+      const at = list.indexOf(id);
+      if (at < 0) return;
+      commit(list.filter(x => x !== id));
+      say(catalog[id][0] + ' removed from the toolbar.');
+      (dock.querySelectorAll('.nt-cell:not(.is-pinned) .nt-tool')[Math.min(at, order().length - 1)] || customise).focus({preventScroll: true});
+    }
+    function addTool(id) {
+      commit([...order(), id]);
+      say(catalog[id][0] + ' added to the toolbar.');
+      dock.querySelector('[data-slot="' + id + '"]')?.focus({preventScroll: true});
+    }
+
+    /* Intercept clicks while editing so a tap selects instead of switching tools. */
+    dock.addEventListener('click', e => {
+      const t = e.target.closest('.nt-cell:not(.is-pinned) .nt-tool');
+      if (editing && t) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (holdFired && e.target.closest('.nt-tool')) { holdFired = false; e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+
+    dock.addEventListener('keydown', e => {
+      if (!editing) return;
+      const t = e.target.closest('.nt-cell:not(.is-pinned) .nt-tool');
+      if (!t) return;
+      const id = t.dataset.slot;
+      const list = order();
+      const at = list.indexOf(id);
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeTool(id); }
+      else if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        const to = at + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+        if (to < 0 || to >= list.length) return;
+        list.splice(at, 1); list.splice(to, 0, id);
+        commit(list);
+        dock.querySelector('[data-slot="' + id + '"]')?.focus({preventScroll: true});
+        say(catalog[id][0] + ', position ' + (to + 1) + ' of ' + list.length + '.');
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const all = [...dock.querySelectorAll('.nt-cell:not(.is-pinned) .nt-tool')];
+        all[all.indexOf(t) + (e.key === 'ArrowLeft' ? -1 : 1)]?.focus();
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (editing && e.key === 'Escape') { e.stopPropagation(); exit(); }
+    }, true);
+
+    /* ---------- pointer: drag in edit mode, long-press otherwise ---------- */
+    function beginDrag(e, id, node) {
+      if (e.button !== 0 || !editing) return;
+      const sx = e.clientX, sy = e.clientY;
+      const vertical = ['left', 'right'].includes(app.toolbarPosition);
+      let ghost = null, last = '';
+      const base = order().filter(x => x !== id);
+      const fromDock = order().includes(id);
+      const rectOf = el => el.getBoundingClientRect();
+      function move(ev) {
+        if (!ghost) {
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX) return;
+          ghost = node.cloneNode(true);
+          ghost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+          ghost.removeAttribute('id');
+          ghost.classList.add('nt-ghost');
+          document.body.append(ghost);
+          dragId = id;
+          document.body.classList.add('nt-dragging');
+        }
+        ghost.style.transform = 'translate(' + (ev.clientX - 22) + 'px,' + (ev.clientY - 22) + 'px)';
+        const overTray = rectOf(tray).left <= ev.clientX && ev.clientX <= rectOf(tray).right && rectOf(tray).top <= ev.clientY && ev.clientY <= rectOf(tray).bottom;
+        const d = rectOf(dock), slack = 56;
+        const overDock = ev.clientX >= d.left - slack && ev.clientX <= d.right + slack && ev.clientY >= d.top - slack && ev.clientY <= d.bottom + slack;
+        tray.classList.toggle('is-drop', overTray && fromDock);
+        let key, next;
+        if (overTray && !overDock) { key = 'tray'; next = base; }
+        else if (overDock) {
+          const cells = [...tools.querySelectorAll('.nt-cell:not(.is-placeholder)')];
+          const idx = cells.filter(c => {
+            const r = rectOf(c);
+            return vertical ? r.top + r.height / 2 < ev.clientY : r.left + r.width / 2 < ev.clientX;
+          }).length;
+          key = 'dock' + idx;
+          next = base.slice(); next.splice(idx, 0, id);
+        } else { key = 'none'; next = fromDock ? order() : base; }
+        if (key !== last) { last = key; draft = next; render(); }
+      }
+      function finish(ev, cancelled) {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        document.removeEventListener('pointercancel', cancel);
+        if (!ghost) return;
+        ghost.remove();
+        document.body.classList.remove('nt-dragging');
+        tray.classList.remove('is-drop');
+        const result = draft;
+        draft = null; dragId = null;
+        if (cancelled || last === 'none' || !result) { render(); return; }
+        const had = order().includes(id), has = result.includes(id);
+        commit(result);
+        if (had && !has) say(catalog[id][0] + ' removed from the toolbar.');
+        else if (!had && has) say(catalog[id][0] + ' added to the toolbar.');
+        else if (has) say(catalog[id][0] + ', position ' + (result.indexOf(id) + 1) + ' of ' + result.length + '.');
+        if (has) dock.querySelector('[data-slot="' + id + '"]')?.focus({preventScroll: true});
+        holdFired = true; setTimeout(() => { holdFired = false; }, 0);
+      }
+      const up = ev => finish(ev, false), cancel = ev => finish(ev, true);
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+      document.addEventListener('pointercancel', cancel);
+    }
+    dock.addEventListener('pointerdown', e => {
+      const t = e.target.closest('.nt-cell:not(.is-pinned) .nt-tool');
+      if (!t || e.target.closest('.nt-remove')) return;
+      if (editing) { beginDrag(e, t.dataset.slot, t.closest('.nt-cell')); return; }
+      const id = t.dataset.slot;
+      if (!HAS_OPTIONS.has(id) || app.readOnly) return;
+      const sx = e.clientX, sy = e.clientY;
+      const timer = setTimeout(() => { stop(); openOptions(id, t); holdFired = true; }, HOLD_MS);
+      const drift = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) stop(); };
+      function stop() {
+        clearTimeout(timer);
+        document.removeEventListener('pointermove', drift);
+        document.removeEventListener('pointerup', stop);
+        document.removeEventListener('pointercancel', stop);
+      }
+      document.addEventListener('pointermove', drift);
+      document.addEventListener('pointerup', stop);
+      document.addEventListener('pointercancel', stop);
+    });
+
+    /* ---------- housekeeping ---------- */
+    let seenSize = '', seenPosition = floating.dataset.position;
+    new ResizeObserver(() => {
+      const size = floating.clientWidth + 'x' + floating.clientHeight;
+      if (size === seenSize) return;
+      seenSize = size;
+      if (editing) placeTray(); else if (!draft) render();
+    }).observe(floating);
+    new MutationObserver(() => {
+      if (floating.dataset.position === seenPosition) return;
+      seenPosition = floating.dataset.position;
+      if (editing) placeTray(); else render();
+    }).observe(floating, {attributes: true, attributeFilter: ['data-position']});
+    new MutationObserver(() => { if (editing && document.body.classList.contains('gallery-open')) exit(); })
+      .observe(document.body, {attributes: true, attributeFilter: ['class']});
+    document.addEventListener('pointerdown', e => {
+      if (!editing || e.target.closest('.nt-bar, .nt-tray, .nt-ghost')) return;
+      e.preventDefault(); e.stopPropagation();
+      exit();
+    }, true);
+    $('showBetaTools').addEventListener('change', () => render());
+    $('arrangeDock').onclick = enter;
+
+    return {render, toolChanged, enter, exit};
+  }
+
+  window.NotesToolbar = {mount};
+})();

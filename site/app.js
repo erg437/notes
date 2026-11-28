@@ -2957,7 +2957,7 @@
     if(positionChanged && studio && ['book','spread'].includes(displayMode()))requestAnimationFrame(function(){ensureScrollRoom();positionNoteObjects();drawAll();drawPdfBackgrounds();});
     layer.dataset.folded = String(app.dockFolded);
     layer.dataset.labels = String(app.dockLabels);
-    var fold = document.getElementById('foldTools'), foldLabel = app.dockFolded ? 'Show Main dock' : 'Hide Main dock';
+    var fold = document.getElementById('foldTools'), foldLabel = app.dockFolded ? 'Show toolbar' : 'Hide toolbar';
     fold.setAttribute('aria-expanded', String(!app.dockFolded));
     fold.setAttribute('aria-label', foldLabel);
     fold.title = foldLabel + ' (F8)';

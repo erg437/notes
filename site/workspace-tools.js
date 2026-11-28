@@ -11,7 +11,7 @@
     ['Notebook library', 'Notebook', 'returnGallery', 'library', 'gallery covers folders home'],
     ['Page thumbnails', 'Notebook', 'showPages', 'pages', 'sidebar bookmarks outline'],
     ['Read only', 'Notebook', 'readingMode', 'read', 'reading lock unlock view'],
-    ['Arrange writing dock', 'Settings', 'arrangeDock', 'sliders', 'customise reorder more toolbar'],
+    ['Customise toolbar', 'Settings', 'arrangeDock', 'sliders', 'arrange reorder add remove tools more dock'],
     ['Sticky note', 'Writing', 'studioSticky', 'sticky', 'post it memo'],
     ['Laser', 'Writing', 'studioLaser', 'laser', 'pointer fading presentation'],
 

@@ -1,0 +1,211 @@
+/* Toolbar: grouped icon tools, Undo/Redo pinned at the end, in-place editing.
+   Loaded last. Selectors are scoped under #floatingTools so they win on specificity
+   rather than with !important; the older dock rules in app.css and notebook-editor.css
+   are superseded by this file. */
+@media screen {
+  #floatingTools .toolbar.nt-bar {
+    --nt-size: 44px;
+    --nt-pad: 6px;
+    --nt-radius: 14px;
+    display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 2px;
+    width: auto; max-width: calc(100% - 16px); min-width: 0; height: auto;
+    padding: var(--nt-pad); border: 0; border-radius: calc(var(--nt-radius) + var(--nt-pad));
+    overflow: visible; background: var(--panel);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+      0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent),
+      0 12px 28px -8px color-mix(in srgb, var(--ink) 24%, transparent);
+    transition: box-shadow .18s ease-out;
+  }
+  #floatingTools .toolbar.nt-bar.is-editing {
+    box-shadow:
+      0 0 0 1.5px var(--iris-line),
+      0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent),
+      0 14px 32px -8px color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  #floatingTools .toolbar.nt-bar .nt-tools {
+    display: flex; flex: 0 1 auto; flex-direction: row; align-items: center; gap: 2px;
+    min-width: 0; overflow: hidden; padding: 7px; margin: -7px;
+  }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-tools { flex-wrap: wrap; overflow: visible; gap: 8px 4px; }
+  #floatingTools .toolbar.nt-bar .nt-pinned { display: flex; flex: none; align-items: center; gap: 2px; }
+  #floatingTools .toolbar.nt-bar .nt-cell { position: relative; display: block; flex: none; }
+
+  #floatingTools .toolbar.nt-bar .nt-sep {
+    flex: none; width: 1px; height: 22px; margin-inline: 5px; border-radius: 1px;
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  #floatingTools .toolbar.nt-bar .nt-sep-strong { height: 28px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+
+  /* ---- tool buttons ---- */
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool {
+    position: relative; display: block; flex: none;
+    width: var(--nt-size); min-width: var(--nt-size); max-width: none;
+    height: var(--nt-size); min-height: var(--nt-size);
+    margin: 0; padding: 0; border: 0; border-radius: var(--nt-radius);
+    background: transparent; color: var(--muted); box-shadow: none;
+    font: 600 10px/1 var(--note-sans, Inter, system-ui, sans-serif); letter-spacing: .01em;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none;
+    transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
+  }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool .icon {
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px;
+    translate: -50% -50%; transition: translate .18s ease-out;
+  }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool > span:not(.ink-dot) {
+    position: absolute; left: 2px; right: 2px; bottom: 6px; overflow: hidden;
+    text-align: center; text-overflow: clip; white-space: nowrap;
+    opacity: 0; translate: 0 3px; transition: opacity .15s ease-out, translate .18s ease-out;
+  }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool:disabled { opacity: .38; }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool:focus-visible {
+    outline: 2px solid var(--focus-ring); outline-offset: 1px;
+  }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool:active:not(:disabled) { scale: .94; }
+  @media (hover: hover) {
+    #floatingTools .toolbar.nt-bar .tool-button.nt-tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  }
+
+  /* selected: tinted tile, the icon lifts and the tool's name appears under it */
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool.selected,
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); }
+  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool.selected .icon,
+  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool[aria-pressed="true"] .icon { translate: -50% calc(-50% - 6px); }
+  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool.selected > span:not(.ink-dot),
+  #floatingTools[data-labels="true"] .toolbar.nt-bar .tool-button.nt-tool[aria-pressed="true"] > span:not(.ink-dot) { opacity: 1; translate: 0 0; }
+  #floatingTools .toolbar.nt-bar .is-pinned .tool-button.nt-tool > span { display: none; }
+  #floatingTools .toolbar.nt-bar .is-pinned .tool-button.nt-tool .icon { translate: -50% -50%; }
+
+  /* a small caret marks tools that have options (also reachable by holding the tool) */
+  #floatingTools .toolbar.nt-bar .tool-button.nt-opts::after {
+    content: ''; position: absolute; top: 8px; right: 7px; left: auto; bottom: auto;
+    width: 4px; height: 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; border-radius: 0;
+    background: none; opacity: .5; transform: rotate(45deg); transition: opacity .15s ease-out, transform .18s ease-out;
+  }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-opts[aria-expanded="true"]::after,
+  #floatingTools .toolbar.nt-bar .tool-button.nt-opts.selected::after { opacity: .8; }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool .ink-dot { left: 8px; right: auto; top: 8px; }
+
+  /* ---- customise button ---- */
+  #floatingTools .toolbar.nt-bar .nt-customise {
+    flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0 0 0 2px; padding: 0;
+    border: 0; border-radius: 12px; background: transparent; color: var(--quiet); cursor: pointer;
+    font: 650 13px/1 var(--note-sans, Inter, system-ui, sans-serif);
+    transition: background-color .15s ease, color .15s ease, scale .12s ease-out;
+  }
+  #floatingTools .toolbar.nt-bar .nt-customise .icon { width: 19px; height: 19px; }
+  #floatingTools .toolbar.nt-bar .nt-customise:active { scale: .94; }
+  #floatingTools .toolbar.nt-bar .nt-customise:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+  @media (hover: hover) {
+    #floatingTools .toolbar.nt-bar .nt-customise:hover { background: var(--hover); color: var(--ink); }
+  }
+  #floatingTools .toolbar.nt-bar .nt-customise.is-done {
+    width: auto; height: 40px; padding: 0 16px; border-radius: 13px; background: var(--primary); color: var(--primary-ink);
+  }
+  @media (hover: hover) {
+    #floatingTools .toolbar.nt-bar .nt-customise.is-done:hover { background: var(--primary-hover); color: var(--primary-ink); }
+  }
+
+  /* ---- editing ---- */
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) { touch-action: none; cursor: grab; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned):not(.is-placeholder) { animation: nt-wiggle .52s ease-in-out infinite alternate; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned):nth-child(even) { animation-delay: -.26s; animation-direction: alternate-reverse; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-tool {
+    background: transparent; color: var(--ink); outline: 1.5px dashed var(--iris-line); outline-offset: -3px; pointer-events: auto;
+  }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-tool .icon { translate: -50% -50%; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-tool > span:not(.ink-dot) { opacity: 0; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-opts::after { opacity: 0; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell.is-placeholder { opacity: .4; }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell.is-placeholder .tool-button.nt-tool { outline: 2px dashed var(--iris); background: var(--iris-soft); }
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-tool:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+  @keyframes nt-wiggle { from { rotate: -1.1deg; } to { rotate: 1.1deg; } }
+
+  #floatingTools .toolbar.nt-bar .nt-remove {
+    position: absolute; z-index: 2; top: -6px; left: -6px; display: grid; place-items: center;
+    width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--ink); color: var(--panel); box-shadow: 0 0 0 2px var(--panel);
+    font: 700 14px/1 var(--note-sans, Inter, system-ui, sans-serif); cursor: pointer;
+  }
+  #floatingTools .toolbar.nt-bar .nt-remove::before { content: ''; position: absolute; inset: -6px; }
+  #floatingTools .toolbar.nt-bar .nt-remove:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+  /* ---- vertical toolbar (left or right edge) ---- */
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar {
+    flex-direction: column; max-width: none; max-height: calc(100% - 16px);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-tools,
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-pinned { flex-direction: column; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-sep { width: 22px; height: 1px; margin: 5px 0; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-sep-strong { width: 28px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-customise { margin: 2px 0 0; }
+
+  /* ---- drag ghost, tray and live region ---- */
+  body.nt-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+  body > .nt-ghost {
+    position: fixed; z-index: 70; left: 0; top: 0; width: 44px; height: 44px; margin: 0; pointer-events: none;
+    border-radius: 14px; background: var(--panel); color: var(--iris); scale: 1.1;
+    box-shadow: 0 0 0 1.5px var(--iris-line), 0 14px 26px -6px color-mix(in srgb, var(--ink) 35%, transparent);
+  }
+  body > .nt-ghost .nt-remove { display: none; }
+  body > .nt-ghost .tool-button { position: relative; display: block; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; }
+  body > .nt-ghost .tool-button .icon { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; }
+  body > .nt-ghost .tool-button > span { display: none; }
+  body > .nt-ghost.nt-chip { width: auto; height: 40px; }
+
+  .nt-tray {
+    position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 12px;
+    width: min(540px, calc(100vw - 24px)); max-height: min(60vh, 420px); padding: 14px 14px 12px; overflow: auto;
+    border-radius: 24px; background: var(--panel); color: var(--ink);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+      0 2px 4px color-mix(in srgb, var(--ink) 8%, transparent),
+      0 18px 40px -10px color-mix(in srgb, var(--ink) 30%, transparent);
+    opacity: 0; translate: 0 10px; transition: opacity .18s ease-out, translate .2s ease-out;
+  }
+  .nt-tray[hidden] { display: none; }
+  .nt-tray.is-open { opacity: 1; translate: 0 0; }
+  .nt-tray.is-drop { box-shadow: 0 0 0 2px var(--iris), 0 18px 40px -10px color-mix(in srgb, var(--ink) 30%, transparent); }
+  .nt-tray-head { display: flex; flex-direction: column; gap: 3px; }
+  .nt-tray-head strong { font: 500 1.3rem/1.15 var(--note-display, Georgia, serif); letter-spacing: -.03em; }
+  .nt-tray-head span { color: var(--quiet); font-size: .82rem; line-height: 1.4; text-wrap: pretty; }
+  .nt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nt-empty { margin: 0; color: var(--quiet); font-size: .9rem; }
+  .nt-chip {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 11px;
+    border: 0; border-radius: 12px; background: var(--surface-muted); color: var(--ink); cursor: grab; touch-action: none;
+    font: 600 .84rem/1 var(--note-sans, Inter, system-ui, sans-serif);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+    transition: background-color .15s ease, scale .12s ease-out;
+  }
+  .nt-chip .icon { width: 19px; height: 19px; color: var(--iris); }
+  .nt-chip:active { scale: .96; }
+  .nt-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  @media (hover: hover) { .nt-chip:hover { background: var(--hover); } }
+  .nt-tray-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .nt-beta { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .82rem; cursor: pointer; }
+  .nt-beta input { width: 16px; height: 16px; accent-color: var(--primary); }
+  .nt-reset {
+    min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--iris); cursor: pointer;
+    font: 650 .84rem/1 var(--note-sans, Inter, system-ui, sans-serif);
+  }
+  .nt-reset:disabled { color: var(--quiet); opacity: .6; cursor: default; }
+  .nt-reset:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+  @media (hover: hover) { .nt-reset:hover:not(:disabled) { background: var(--iris-soft); } }
+  .nt-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Small screens: keep every control at least 44px and let the tray use the full width. */
+  @media (max-width: 520px) {
+    #floatingTools .toolbar.nt-bar { --nt-size: 42px; }
+    #floatingTools .toolbar.nt-bar .nt-sep { margin-inline: 3px; }
+  }
+  @media (pointer: coarse) {
+    #floatingTools .toolbar.nt-bar .nt-customise { width: 44px; height: 44px; }
+    #floatingTools .toolbar.nt-bar .nt-remove::before { inset: -10px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #floatingTools .toolbar.nt-bar.is-editing .nt-cell { animation: none; }
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool, #floatingTools .toolbar.nt-bar .tool-button.nt-tool .icon,
+  #floatingTools .toolbar.nt-bar .tool-button.nt-tool > span, .nt-tray, .nt-chip { transition: none; }
+}

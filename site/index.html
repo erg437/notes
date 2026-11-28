@@ -31,17 +31,19 @@
   <script defer src="./paper-grid.js?v=25"></script>
   <script defer src="./graph-inspect.js?v=25"></script>
   <script defer src="./notebook.js?v=25"></script>
-  <script defer src="./workspace-tools.js?v=25"></script>
+  <script defer src="./workspace-tools.js?v=34"></script>
   <link rel="stylesheet" href="./fonts/fonts.css?v=25">
   <link rel="stylesheet" href="./themes.css?v=25">
   <link rel="stylesheet" href="./studio.css?v=25">
   <script defer src="./paper-geometry.js?v=25"></script>
   <script defer src="./ink-geometry.js?v=25"></script>
-  <script defer src="./studio.js?v=33"></script>
+  <script defer src="./toolbar.js?v=34"></script>
+  <script defer src="./studio.js?v=34"></script>
   <script defer src="./ink-studio.js?v=25"></script>
   <link rel="stylesheet" href="./notebook-editor.css?v=29">
+  <link rel="stylesheet" href="./toolbar.css?v=34">
   <script defer src="./book-turn.js?v=25"></script>
-  <script defer src="./app.js?v=33"></script>
+  <script defer src="./app.js?v=34"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -213,7 +215,7 @@
       </div>
 
       <div class="floating-tools" id="floatingTools" data-position="bottom">
-        <div class="active-tool-dock" id="activeToolDock" aria-label="Subdock" hidden>
+        <div class="active-tool-dock" id="activeToolDock" aria-label="Tool options" hidden>
         <div class="ink-menu tool-options" id="inkMenu" aria-label="Ink settings" hidden>
           <div class="ink-menu-heading"><strong id="inkHeading">Pen</strong><div class="ink-tools-switch" aria-label="Ink tool">
             <button type="button" data-ink-tool="pen" aria-label="Pen" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Pen</span></button><button type="button" data-ink-tool="highlighter" aria-label="Highlighter" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-highlight"/></svg><span>Highlighter</span></button>
@@ -277,9 +279,9 @@
             <button class="dock-command" id="toolbarDelete" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete</span></button>
           </div>
         </div>
-        <div id="laserOptions" class="tool-options" hidden><label class="laser-colour" title="Laser colour"><input type="color" id="laserColour" aria-label="Laser colour" value="#ef574a"></label><label><select id="laserQuickMode" aria-label="Laser mode"><option value="trail">Fading stroke</option><option value="pointer">Pointer</option></select></label><label>Fade <select id="laserQuickTime" aria-label="Laser fade time"><option value="500">Short</option><option value="1400">Medium</option><option value="3100">Long</option></select></label></div><button type="button" id="closeSubdock" class="icon-button" title="Close Subdock" aria-label="Close Subdock"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <div id="laserOptions" class="tool-options" hidden><label class="laser-colour" title="Laser colour"><input type="color" id="laserColour" aria-label="Laser colour" value="#ef574a"></label><label><select id="laserQuickMode" aria-label="Laser mode"><option value="trail">Fading stroke</option><option value="pointer">Pointer</option></select></label><label>Fade <select id="laserQuickTime" aria-label="Laser fade time"><option value="500">Short</option><option value="1400">Medium</option><option value="3100">Long</option></select></label></div><button type="button" id="closeSubdock" class="icon-button" title="Close tool options" aria-label="Close tool options"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
-        <section class="toolbar" aria-label="Main dock">
+        <section class="toolbar" aria-label="Toolbar">
           <div class="tool-group drawing-tools">
             <button class="tool-button has-dock" id="selectMenuToggle" type="button" aria-controls="selectMenu" aria-expanded="false" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-select"/></svg><span>Select</span></button>
             <button class="tool-button has-dock selected" id="inkMenuToggle" type="button" aria-controls="inkMenu" aria-expanded="false" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-pen" id="inkToolIcon"/></svg><span id="inkToolLabel">Pen</span><span class="ink-dot" aria-hidden="true"></span></button>
@@ -354,7 +356,7 @@
       <div class="menu-fields menu-view-fields"><label id="noteLayoutRow">Page layout<select id="pageLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option></select></label><div class="zoom-row"><span>Zoom</span><div class="canvas-zoom" id="canvasZoom">
             <button id="zoomCanvasOut" type="button" aria-label="Zoom out">−</button><button id="resetCanvas" type="button" aria-label="Reset zoom">100%</button><button id="zoomCanvasIn" type="button" aria-label="Zoom in">+</button><button id="fitPage" type="button" aria-label="Fit page"><svg class="icon" aria-hidden="true"><use href="#i-fit"/></svg></button>
           </div></div></div>
-      <button type="button" class="menu-action" id="openDoubleNote" aria-controls="doubleNotePane" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-split"/></svg><span>Open second notebook</span></button><button type="button" class="menu-action" id="writingFocusMode" ><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg><span>Focus on writing</span></button><button type="button" class="menu-action" id="foldTools" aria-controls="floatingTools" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Hide Main dock</span></button><button type="button" class="menu-action" id="viewArrange" ><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span>Arrange Main dock</span></button>
+      <button type="button" class="menu-action" id="openDoubleNote" aria-controls="doubleNotePane" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-split"/></svg><span>Open second notebook</span></button><button type="button" class="menu-action" id="writingFocusMode" ><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg><span>Focus on writing</span></button><button type="button" class="menu-action" id="foldTools" aria-controls="floatingTools" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Hide Main dock</span></button><button type="button" class="menu-action" id="viewArrange" ><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span>Customise toolbar</span></button>
     </div>
     <details class="notebook-details"><summary>Notebook details<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
       <div><button type="button" class="menu-action" id="changeCover" ><svg class="icon" aria-hidden="true"><use href="#i-cover"/></svg><span>Change cover</span></button><button type="button" class="menu-action" id="renameNote" ><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><span>Rename notebook</span></button><button type="button" class="menu-action" id="pinNote" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span>Pin notebook</span></button><div class="menu-fields">
@@ -476,13 +478,13 @@
         <label class="setting-row">Interface animations<input class="setting-switch" id="interfaceMotion" type="checkbox" role="switch"></label>
 
         <label class="setting-row">Page numbers<input class="setting-switch" id="visiblePageNumbers" type="checkbox" role="switch" checked></label>
-        <label class="setting-row">Main dock position<select id="toolbarPosition"><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
-        <label class="setting-row" data-setting-search="alignment dock swap flip centre center">Put Subdocks on the opposite edge<input class="setting-switch" id="dockOpposite" type="checkbox" role="switch"></label>
-        <label class="setting-row">Open Subdocks when switching tools<input class="setting-switch" id="dockAutoOpen" type="checkbox" role="switch"></label>
+        <label class="setting-row">Toolbar position<select id="toolbarPosition"><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label class="setting-row" data-setting-search="alignment dock swap flip centre center">Put tool options on the opposite edge<input class="setting-switch" id="dockOpposite" type="checkbox" role="switch"></label>
+        <label class="setting-row">Open tool options when switching tools<input class="setting-switch" id="dockAutoOpen" type="checkbox" role="switch"></label>
         <label class="setting-row">Show tool labels<input class="setting-switch" id="dockLabels" type="checkbox" role="switch"></label>
-        <label class="setting-row">Dock shortcut<select id="dockFavouriteSelect"><option value="openGraph">Graph</option><option value="insertEquation">Equation</option><option value="insertTable">Table</option><option value="openMathActions">Maths actions</option><option value="">None</option></select></label>
+        <label class="setting-row">Toolbar shortcut<select id="dockFavouriteSelect"><option value="openGraph">Graph</option><option value="insertEquation">Equation</option><option value="insertTable">Table</option><option value="openMathActions">Maths actions</option><option value="">None</option></select></label>
         <label class="setting-row">Action finder keyboard shortcut<input class="setting-switch" id="finderKeyEnabled" type="checkbox" role="switch"></label>
-        <button class="menu-action" type="button" id="arrangeDock">Arrange Main dock</button><button class="menu-action reset-action" id="resetWorkspace" type="button">Reset workspace controls</button>
+        <button class="menu-action" type="button" id="arrangeDock">Customise toolbar</button><button class="menu-action reset-action" id="resetWorkspace" type="button">Reset workspace controls</button>
       </fieldset>
       <fieldset data-settings-section="prompts" hidden><legend>Prompts</legend><label class="setting-row">Disable all prompts<input class="setting-switch" id="mutePrompts" type="checkbox" role="switch"></label><div id="promptChoices"><label class="setting-row">Blank page insert suggestions<input class="setting-switch" id="pageIntroEnabled" type="checkbox" role="switch"></label><label class="setting-row">Tool tips<input class="setting-switch" id="toolPrompts" type="checkbox" role="switch"></label><label class="setting-row">Action confirmations<input class="setting-switch" id="actionPrompts" type="checkbox" role="switch"></label></div></fieldset>
       <fieldset data-settings-section="notebook" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Notebook</legend>
@@ -533,7 +535,7 @@
       </fieldset>
       <fieldset data-settings-section="testing" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg>In testing</legend>
         <label class="setting-row" data-setting-search="beta experimental reveal data physics chemistry algebra">Show experimental tools<input class="setting-switch" id="showBetaTools" type="checkbox" role="switch"></label>
-        <p class="setting-note">Makes Algebra, Reveal working, Plot from data, Physics and Chemistry available in Arrange Main dock and Find an action.</p>
+        <p class="setting-note">Makes Algebra, Reveal working, Plot from data, Physics and Chemistry available in the toolbar and Find an action.</p>
         <label class="setting-row" data-setting-search="beta experimental handwriting ocr mixed latex writing">Automatic handwriting mode<input class="setting-switch" id="autoRecognition" type="checkbox" role="switch"></label>
         <p class="setting-note">Tries to choose between writing, maths and a mix of both. You can still choose Writing or LaTeX.</p>
         <label class="setting-row" data-setting-search="pdf text select convert scan ocr">Select and convert PDF text<input class="setting-switch" id="pdfTextSelect" type="checkbox" role="switch"></label>
@@ -601,7 +603,7 @@
       <section class="guide-section" id="guideWriting">
         <h3>Writing &amp; erasing</h3>
         <dl>
-          <div><dt>Floating docks</dt><dd>Open Settings → Display → Arrange Main dock to choose tools, their order and what goes into More. Open View or press F8 to hide and restore the Main dock. Tap Pen, Eraser or Select to show its dock. Tap the active tool again to hide its dock. Scroll the control strip sideways on narrow screens. Use the arrows to move it between edges. In Settings → Display, put the toolbar at the top or bottom.</dd></div>
+          <div><dt>Toolbar</dt><dd>Choose Customise toolbar (the sliders button at the end of the toolbar) to drag tools into the order you want, add more from the tray and remove the ones you do not use. Hold a tool to open its options. Open View or press F8 to hide and restore the Main dock. Tap Pen, Eraser or Select to show its dock. Tap the active tool again to hide its dock. Scroll the control strip sideways on narrow screens. Use the arrows to move it between edges. In Settings → Display, put the toolbar at the top or bottom.</dd></div>
           <div><dt>Pen &amp; highlighter</dt><dd>Select the active ink tool again to open its colour, width and style options. Highlighter also has opacity and is available under More.</dd></div>
           <div><dt>Eraser &amp; pen button</dt><dd>Whole stroke greys out items until you release. Precision cuts through ink. Its outline shows the area under the eraser. Both can remove inserted objects. In Settings → Pen, set your default eraser and choose what Button 1 does while held.</dd></div>
           <div><dt>Draw &amp; hold</dt><dd>Draw a shape in one stroke and pause with the tip down. Then drag to resize or flip it. Lift the pen to keep writing. Use the two switches in Shapes to align drawn polygons or lock lines and arrows to horizontal and vertical. Set the delay for Draw &amp; Hold in Settings → Pen.</dd></div>
@@ -1010,17 +1012,7 @@
       <button class="insert-button" id="insertGraph" type="button">Add graph</button>
     </div>
   </dialog>
-  <dialog class="folio-dialog" id="coverDialog" aria-labelledby="coverDialogTitle"><div class="dialog-heading"><h2 id="coverDialogTitle">New notebook</h2><button class="icon-button" data-close-dialog type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="editor-body"><form id="coverForm"><label class="folio-field">Notebook title<input id="coverTitle" maxlength="80" required autocomplete="off"></label><div id="coverProof" aria-hidden="true"></div><div class="cover-options" id="coverOptions"></div><div class="cover-modifiers"><label>Cover colour <input type="color" id="coverColour" value="#a55a44"></label><button type="button" class="cover-upload" id="chooseCoverImage" aria-label="Upload a cover image" title="Upload a cover image"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>Upload image</span></button><input id="coverUpload" type="file" accept="image/*" hidden></div><div class="cover-page-choices"><label>Page size<select id="coverPaper"></select></label><label>Paper<select id="coverGrid"><option value="grid">Squared</option><option value="lined">Ruled</option><option value="dots">Dotted</option><option value="blank">Blank</option><option value="cornell">Cornell</option></select></label><label>Layout<select id="coverLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option><option value="canvas">Infinite canvas</option></select></label></div><button type="submit" id="saveCover" class="insert-button">Create notebook</button></form></div></dialog><dialog class="folio-dialog" id="dockDialog" aria-labelledby="dockDialogTitle">
-    <div class="dialog-heading"><h2 id="dockDialogTitle">Arrange Main dock</h2><button class="icon-button" data-close-dialog type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-    <div class="editor-body">
-      <p class="setting-note">Drag a tool, or select it to move it.</p>
-      <div class="dock-arranger-controls">
-        <label class="dock-switch-label"><input type="checkbox" id="dockExperiments">Enable experimental tools</label>
-        <button type="button" class="quiet-button" id="restoreDefaultTools">Restore default tools</button>
-      </div>
-      <div id="dockArranger"></div>
-    </div>
-  </dialog>
+  <dialog class="folio-dialog" id="coverDialog" aria-labelledby="coverDialogTitle"><div class="dialog-heading"><h2 id="coverDialogTitle">New notebook</h2><button class="icon-button" data-close-dialog type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="editor-body"><form id="coverForm"><label class="folio-field">Notebook title<input id="coverTitle" maxlength="80" required autocomplete="off"></label><div id="coverProof" aria-hidden="true"></div><div class="cover-options" id="coverOptions"></div><div class="cover-modifiers"><label>Cover colour <input type="color" id="coverColour" value="#a55a44"></label><button type="button" class="cover-upload" id="chooseCoverImage" aria-label="Upload a cover image" title="Upload a cover image"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>Upload image</span></button><input id="coverUpload" type="file" accept="image/*" hidden></div><div class="cover-page-choices"><label>Page size<select id="coverPaper"></select></label><label>Paper<select id="coverGrid"><option value="grid">Squared</option><option value="lined">Ruled</option><option value="dots">Dotted</option><option value="blank">Blank</option><option value="cornell">Cornell</option></select></label><label>Layout<select id="coverLayout"><option value="vertical">Vertical</option><option value="book">Horizontal</option><option value="spread">Book · two pages</option><option value="canvas">Infinite canvas</option></select></label></div><button type="submit" id="saveCover" class="insert-button">Create notebook</button></form></div></dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="precisionCursor" class="precision-cursor" aria-hidden="true" hidden></div>
