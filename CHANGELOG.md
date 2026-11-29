@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.9 (29 Nov 2026): pinch settles where you pinched
+### Fixed
+- **Letting go of a pinch jumped the view elsewhere** (5.23.8). The live zoom was right, but the commit measured the page with `getBoundingClientRect` straight after removing the transform and changing the width; this browser kept reporting the old (still scaled) geometry for a few frames, so the pinched spot's fractions and the scroll target came out wrong and the scroll range, still the old one, clamped the rest.
+  - The fractions, the page's top offset (in scroller content coordinates), the scroller's padding and available width are now captured once, before the pinch starts, and the scroll target is computed from them and the known new width (`app.pagedWidthPx`) with the page's centring rule (validated against the measured left edge; the measured path remains for other layouts).
+  - The pin is repeated for 14 animation frames (and by the resize observer for 700 ms), re-applying the target until the browser has made room for it.
+  - X19 reports the page's pre-commit geometry for 120 ms after the touch ends: on 5.23.8 the pinched spot ended 2.8 page-widths away (fy 4.3 → 7.1); now within 3%.
+
 ## 5.23.8 (29 Nov 2026): pinch zoom shows while you pinch
 ### Fixed
 - **The zoom only appeared once the fingers lifted** (5.23.7 on the user's laptop). Every pinch step resized and redrew every visible page (canvas tiles, PDF page bitmaps, ink), so a long PDF could not keep up and the screen only caught up at the end. A 50-step pinch on a 24-page PDF at 4× CPU throttling took 53 s of main-thread time (5.23.5, 5.23.6); it now takes under 9 s.

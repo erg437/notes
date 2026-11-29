@@ -246,6 +246,30 @@ export default [
   const shownDuring = during.shown > before.shown * 1.8, settled = Math.abs(after.layout / before.layout / (during.shown / before.shown) - 1) < .12 && after.shown === after.layout, held = Math.abs(after.fy - before.fy) < .03 && Math.abs(after.fx - before.fx) < .03;
   return shownDuring && settled && held ? pass(`the page showed ${(during.shown / before.shown).toFixed(2)}× while the fingers moved (label ${during.label}), then settled at ${(after.layout / before.layout).toFixed(2)}× with the pinched spot in place`) : fail(JSON.stringify({ before, during, after }));
 }},
+{ id: 'X19', kind: 'B', area: PEN, name: 'When the pinch ends the page settles with the pinched spot in place even if the browser still reports the page as scaled for a few frames', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 9; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(80); await page.keyboard.press('Escape'); }
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 3000; }); await page.waitForTimeout(500);
+  // A real touchscreen kept reporting the page's old (here: still scaled) geometry for a few frames after a change. Simulate that for
+  // 120 ms after every touch end and after every change of the page's width setting.
+  await page.evaluate(() => {
+    const sheet = document.getElementById('pageSheet'), rectOf = sheet.getBoundingClientRect.bind(sheet), widthOf = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth').get;
+    let frozen = null, until = 0;
+    const last = { rect: rectOf(), w: widthOf.call(sheet) };
+    window.addEventListener('touchend', () => { until = performance.now() + 120; frozen = { rect: last.rect, w: last.w }; }, true);
+    sheet.getBoundingClientRect = () => { const f = rectOf(); if (performance.now() < until && frozen) return new DOMRect(frozen.rect.left, frozen.rect.top, frozen.rect.width, frozen.rect.height); last.rect = f; return f; };
+    Object.defineProperty(sheet, 'clientWidth', { get: () => (performance.now() < until && frozen ? frozen.w : (last.w = widthOf.call(sheet))) });
+  });
+  const true_ = ([x, y]) => page.evaluate(([x, y]) => { const r = Element.prototype.getBoundingClientRect.call(document.getElementById('pageSheet')); return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.width, w: r.width }; }, [x, y]);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .55, mid = [cx, cy];
+  const before = await true_(mid);
+  await send('touchStart', [{ x: cx - 50, y: cy, id: 1 }, { x: cx + 50, y: cy, id: 2 }]);
+  for (let i = 1; i <= 16; i++) { await send('touchMove', [{ x: cx - 50 - i * 8, y: cy, id: 1 }, { x: cx + 50 + i * 8, y: cy, id: 2 }]); await page.waitForTimeout(16); }
+  await send('touchEnd', []); await page.waitForTimeout(900);
+  const after = await true_(mid), off = Math.max(Math.abs(after.fx - before.fx), Math.abs(after.fy - before.fy));
+  return after.w > before.w * 1.8 && off < .03 ? pass(`settled at ${(after.w / before.w).toFixed(2)}× with the pinched spot off by ${(off * 100).toFixed(1)}%`) : fail(JSON.stringify({ before, after, off }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

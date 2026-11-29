@@ -8312,12 +8312,35 @@
   // The page's width as it is now, or is about to be: in the vertical layout it is exactly the width just set, which is known before the
   // browser has laid it out, so the first correction is right even while the browser's measurement still shows the old size.
   function sheetWidthNow(measured) { return displayMode() === 'vertical' && app.pagedWidthPx ? app.pagedWidthPx : measured; }
-  var pinFrame = 0;
-  function pinSoon() { if (!pinFrame) pinFrame = requestAnimationFrame(function () { pinFrame = 0; pinToAnchor(); }); }
+  var pinFrame = 0, pinFrames = 0;
+  function pinSoon() {
+    pinFrames = 14; // the browser can take several frames to lay the page out at its new size, so the pin is repeated until it has
+    if (pinFrame) return;
+    var step = function () {
+      pinFrame = 0;
+      pinToAnchor();
+      if (--pinFrames > 0) pinFrame = requestAnimationFrame(step);
+    };
+    pinFrame = requestAnimationFrame(step);
+  }
   function pinToAnchor() {
     if (!zoomPin || displayMode() === 'canvas') return;
+    var g = zoomPin.geo, width = app.pagedWidthPx;
+    if (g && g.modelOk && displayMode() === 'vertical' && width) {
+      // Worked out from the page's known size and the geometry measured before the pinch began, not measured again: a browser can still
+      // report the page at its old size, or even still scaled, for several frames after the change (5.23.9).
+      var left = width < g.avail ? g.padL + (g.avail - width) / 2 : g.padL;
+      var wantLeft = left + zoomPin.fx * width - zoomPin.sx, wantTop = g.top + zoomPin.fy * width - zoomPin.sy;
+      if (Math.abs(canvasScroller.scrollLeft - wantLeft) > .5 || Math.abs(canvasScroller.scrollTop - wantTop) > .5) {
+        canvasScroller.scrollTo({ left: wantLeft, top: wantTop, behavior: 'instant' });
+        lastScroll = canvasScroller.scrollTop;
+        lastHorizontalScroll = canvasScroller.scrollLeft;
+        if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin*', 'want ' + Math.round(wantLeft) + ',' + Math.round(wantTop) + ' got ' + Math.round(canvasScroller.scrollLeft) + ',' + Math.round(canvasScroller.scrollTop) + ' width ' + Math.round(width) + ' sh ' + canvasScroller.scrollHeight + ' ch ' + canvasScroller.clientHeight);
+      }
+      return;
+    }
     var r = pageSheet.getBoundingClientRect();
-    var width = sheetWidthNow(r.width);
+    width = sheetWidthNow(r.width);
     if (!width) return;
     var dx = r.left + zoomPin.fx * width - zoomPin.sx, dy = r.top + zoomPin.fy * width - zoomPin.sy;
     if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
@@ -8370,7 +8393,12 @@
     if (displayMode() === 'canvas') { zoomAtScreen(factor, screenX, screenY); return; }
     if (!liveZoom) {
       var rect = pageSheet.getBoundingClientRect();
-      liveZoom = { scale: 1, base: app.pageZoom, sx: screenX, sy: screenY, ox: screenX - rect.left, oy: screenY - rect.top, overflow: canvasScroller.style.overflow, timer: 0 };
+      liveZoom = { scale: 1, base: app.pageZoom, sx: screenX, sy: screenY, ox: screenX - rect.left, oy: screenY - rect.top, overflow: canvasScroller.style.overflow, timer: 0, geo: null };
+      if (displayMode() === 'vertical' && app.pagedWidthPx) {
+        var style = getComputedStyle(canvasScroller), w0 = app.pagedWidthPx, padL = parseFloat(style.paddingLeft) || 0, padR = parseFloat(style.paddingRight) || 0;
+        var avail = canvasScroller.clientWidth - padL - padR, left0 = rect.left + canvasScroller.scrollLeft, modelled = w0 < avail ? padL + (avail - w0) / 2 : padL;
+        liveZoom.geo = { fx: (screenX - rect.left) / w0, fy: (screenY - rect.top) / w0, top: rect.top + canvasScroller.scrollTop, padL: padL, avail: avail, modelOk: Math.abs(left0 - modelled) < 2 };
+      }
       pageSheet.style.transformOrigin = liveZoom.ox + 'px ' + liveZoom.oy + 'px';
       pageSheet.style.willChange = 'transform';
       canvasScroller.style.overflow = 'hidden'; // the scaled page must not add or remove scrollbars (and so resize the layout) mid-pinch
@@ -8390,6 +8418,7 @@
     pageSheet.style.transformOrigin = '';
     pageSheet.style.willChange = '';
     canvasScroller.style.overflow = z.overflow;
+    if (z.geo) zoomPin = { fx: z.geo.fx, fy: z.geo.fy, sx: z.sx, sy: z.sy, t: performance.now(), geo: z.geo };
     zoomAtScreen(1, z.sx, z.sy, z.base * z.scale);
     saveSoon();
   }
