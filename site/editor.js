@@ -8316,8 +8316,13 @@
     currentNote().pageZoom = app.pageZoom;
     ensureScrollRoom();
     var after = pageScale(), next = pageSheet.getBoundingClientRect();
-    canvasScroller.scrollLeft += next.left + x / after - screenX;
-    canvasScroller.scrollTop += next.top + y / after - screenY;
+    var wantLeft = canvasScroller.scrollLeft + next.left + x / after - screenX, wantTop = canvasScroller.scrollTop + next.top + y / after - screenY;
+    // Instant, not animated, and checked: the page must be where it should be before the next pinch step measures it.
+    canvasScroller.scrollTo({ left: wantLeft, top: wantTop, behavior: 'instant' });
+    var scrollMiss = Math.abs(canvasScroller.scrollTop - Math.min(wantTop, canvasScroller.scrollHeight - canvasScroller.clientHeight)) > 1.5 ||
+      Math.abs(canvasScroller.scrollLeft - Math.min(wantLeft, canvasScroller.scrollWidth - canvasScroller.clientWidth)) > 1.5;
+    if (scrollMiss) { canvasScroller.scrollLeft = wantLeft; canvasScroller.scrollTop = wantTop; }
+    if (debugFrom) window.NotesTouchDebug.detail({ rectTop: rect.top, nextTop: next.top, before: before, after: after, wantTop: wantTop, wantLeft: wantLeft, gotTop: canvasScroller.scrollTop, gotLeft: canvasScroller.scrollLeft, sh: canvasScroller.scrollHeight, ch: canvasScroller.clientHeight, sw: canvasScroller.scrollWidth, cw: canvasScroller.clientWidth, miss: scrollMiss, behaviour: getComputedStyle(canvasScroller).scrollBehavior, overflowY: getComputedStyle(canvasScroller).overflowY, touchAction: getComputedStyle(canvasScroller).touchAction });
     lastScroll = canvasScroller.scrollTop;
     lastHorizontalScroll = canvasScroller.scrollLeft;
     lastPageWidth = pageSheet.clientWidth;

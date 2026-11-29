@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.5 (29 Nov 2026): pinch scroll check
+### Fixed
+- A diagnostics log from the user's Windows touchscreen showed every zoom step changing the page size while `scrollTop` and `scrollLeft` stayed exactly where they were (`scrollTop 1395→1395`, 200 steps), so the point under the fingers drifted and a pinch at the end of a short document finished on another page. The cause on that machine is not yet known (the same pinch moves the scroll position correctly in headless Chromium at 1280×800 and 1000×600, DPR 1.5, 5 and 24 pages). Each step now scrolls with `scrollTo({behavior: 'instant'})`, checks the result against the clamped target and, if it missed, assigns the position directly. The diagnostics log gets a `zoom+` line per step with the measured rectangles, scales, wanted and reached scroll positions, scroll extents and the scroller's computed scroll-behavior, overflow and touch-action.
+- The 5.23.4 deploy failed on GitHub's side (the Pages artifact step); 5.23.5 supersedes it.
+
 ## 5.23.4 (29 Nov 2026): touch diagnostics switch
 ### Changed
 - The touch diagnostics panel can be turned on from **Settings → Labs → Touch diagnostics** (the page reloads), and `debug=touch` is also found after the `#` of a notebook's address, where it lands when typed on the end of that address. The 5.23.3 version only read the part before the `#`, so typing it on the end of an open notebook's address did nothing.

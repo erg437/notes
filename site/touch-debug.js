@@ -95,6 +95,10 @@
       lastZoom = 'x' + round(info.factor) + ' at (' + Math.round(info.x) + ',' + Math.round(info.y) + ') zoom ' + round(info.from) + '→' + round(info.to);
       add('ZOOM', 'factor ' + round(info.factor) + ' anchor (' + Math.round(info.x) + ',' + Math.round(info.y) + ') pageZoom ' + round(info.from) + '→' + round(info.to) + ' scrollTop ' + info.topFrom + '→' + info.topTo + ' left ' + info.leftFrom + '→' + info.leftTo);
     },
+    detail: function (d) {
+      var parts = []; Object.keys(d).forEach(function (k) { parts.push(k + ' ' + round(d[k])); });
+      add('zoom+', parts.join(' '));
+    },
     note: function (kind, text) { add(kind, text); }
   };
   function report() {
