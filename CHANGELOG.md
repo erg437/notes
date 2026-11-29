@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.4 (29 Nov 2026): touch diagnostics switch
+### Changed
+- The touch diagnostics panel can be turned on from **Settings → Labs → Touch diagnostics** (the page reloads), and `debug=touch` is also found after the `#` of a notebook's address, where it lands when typed on the end of that address. The 5.23.3 version only read the part before the `#`, so typing it on the end of an open notebook's address did nothing.
+
 ## 5.23.3 (29 Nov 2026): touch diagnostics
 ### Added
 - `?debug=touch` on the address shows a small panel (`touch-debug.js`) with the live touch state (pointers, touches, scroll, the browser's own zoom) and a rolling log of pointer, touch, wheel, scroll and zoom events with a Copy log button, to debug a pinch that misbehaves on a real device. Off unless asked for (remembered until `?debug=off`); records no notebook content. X16 checks it stays off by default.

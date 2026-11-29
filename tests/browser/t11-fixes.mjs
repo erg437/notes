@@ -189,8 +189,14 @@ export default [
   for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 500 - i * 10, y: 500, id: 1 }, { x: 700 + i * 10, y: 500, id: 2 }] }); await page.waitForTimeout(20); }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const shown = await page.evaluate(() => ({ api: !!window.NotesTouchDebug, text: [...document.querySelectorAll('div')].map(d => d.textContent).find(t => /ZOOM factor/.test(t) && /visualViewport/.test(t)) || '' }));
+  // typed on the end of an open notebook's address, it lands after the #
+  await page.goto(base + '?debug=off'); await page.waitForTimeout(600); await openFirst(page);
+  const url = await page.evaluate(() => location.href); await page.goto(url + '?debug=touch'); await page.reload(); await page.waitForTimeout(1200);
+  const viaHash = await page.evaluate(() => !!window.NotesTouchDebug);
+  await page.goto(base + '?debug=off'); await page.waitForTimeout(600); await settings(page); await page.locator('[data-settings-tab="labs"], #settingsDialog [role=tab]:has-text("Labs")').first().click().catch(() => {});
+  const viaSwitch = await page.evaluate(() => !!document.getElementById('touchDebug'));
   await page.goto(base + '?debug=off'); await page.waitForTimeout(600);
-  return hidden && shown.api && /ZOOM factor/.test(shown.text) ? pass('off by default; with ?debug=touch the panel lists pointers and zoom steps') : fail(JSON.stringify({ hidden, api: shown.api, text: shown.text.slice(0, 100) }));
+  return hidden && viaHash && viaSwitch && shown.api && /ZOOM factor/.test(shown.text) ? pass('off by default; ?debug=touch (also after the #) or the Labs switch turns on a panel listing pointers and zoom steps') : fail(JSON.stringify({ hidden, api: shown.api, viaHash, viaSwitch, text: shown.text.slice(0, 100) }));
 }},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);

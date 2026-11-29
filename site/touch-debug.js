@@ -2,8 +2,19 @@
    Shows a small panel with the live touch state and a rolling log of every pointer, touch, wheel, scroll and zoom event, with a
    Copy button, so a pinch that misbehaves on a real device can be read back exactly. It records no notebook content. */
 (function () {
-  var on = /[?&]debug=touch\b/.test(location.search);
-  try { if (on) localStorage.setItem('notes-touch-debug', '1'); else if (/[?&]debug=off\b/.test(location.search)) localStorage.removeItem('notes-touch-debug'); else on = localStorage.getItem('notes-touch-debug') === '1'; } catch (error) { /* storage blocked */ }
+  // ?debug=touch anywhere in the address (also after the #, where it lands when typed on the end of a notebook's address), or the
+  // Touch diagnostics switch in Settings → Labs, which needs no typing.
+  var on = /debug=touch\b/.test(location.href);
+  try { if (on) localStorage.setItem('notes-touch-debug', '1'); else if (/debug=off\b/.test(location.href)) localStorage.removeItem('notes-touch-debug'); else on = localStorage.getItem('notes-touch-debug') === '1'; } catch (error) { /* storage blocked */ }
+  function wireSwitch() {
+    var box = document.getElementById('touchDebug'); if (!box) return;
+    box.checked = on;
+    box.addEventListener('change', function () {
+      try { if (box.checked) localStorage.setItem('notes-touch-debug', '1'); else localStorage.removeItem('notes-touch-debug'); } catch (error) { /* storage blocked */ }
+      location.replace(location.pathname + location.hash); // reload without any ?debug in the address
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireSwitch); else wireSwitch();
   if (!on) return;
   var log = [], t0 = performance.now(), pointers = new Map(), touchesNow = 0, lastZoom = null;
   var panel = document.createElement('div');
