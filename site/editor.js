@@ -748,6 +748,7 @@
     var fit = boardFitWidth();
     var width = app.printing ? fit.width : Math.max(1, Math.round(fit.width * app.pageZoom));
     pageSheet.style.setProperty('--paged-width', width + 'px');
+    app.pagedWidthPx = width;
     if (mode === 'book') {
       var spread = (currentNote().pageHeight / PAGE_HEIGHT - 1) * (PAGE_WIDTH + PAGE_GAP) + PAGE_WIDTH;
       canvas.style.width = (spread / PAGE_WIDTH * 100) + 'cqw';
@@ -8308,11 +8309,17 @@
   // same size before and after, so the scroll never followed and the proportional scroll in the resize handler dragged the view to
   // another page); pinning after the layout that really happened cannot be fooled by that (5.23.6).
   var zoomPin = null;
+  // The page's width as it is now, or is about to be: in the vertical layout it is exactly the width just set, which is known before the
+  // browser has laid it out, so the first correction is right even while the browser's measurement still shows the old size.
+  function sheetWidthNow(measured) { return displayMode() === 'vertical' && app.pagedWidthPx ? app.pagedWidthPx : measured; }
+  var pinFrame = 0;
+  function pinSoon() { if (!pinFrame) pinFrame = requestAnimationFrame(function () { pinFrame = 0; pinToAnchor(); }); }
   function pinToAnchor() {
     if (!zoomPin || displayMode() === 'canvas') return;
     var r = pageSheet.getBoundingClientRect();
-    if (!r.width) return;
-    var dx = r.left + zoomPin.fx * r.width - zoomPin.sx, dy = r.top + zoomPin.fy * r.width - zoomPin.sy;
+    var width = sheetWidthNow(r.width);
+    if (!width) return;
+    var dx = r.left + zoomPin.fx * width - zoomPin.sx, dy = r.top + zoomPin.fy * width - zoomPin.sy;
     if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
     canvasScroller.scrollTo({ left: canvasScroller.scrollLeft + dx, top: canvasScroller.scrollTop + dy, behavior: 'instant' });
     lastScroll = canvasScroller.scrollTop;
@@ -8329,7 +8336,8 @@
     var oldZoom = app.pageZoom;
     var now = performance.now();
     if (!zoomPin || now - zoomPin.t > 350 || Math.abs(zoomPin.sx - screenX) > 2 || Math.abs(zoomPin.sy - screenY) > 2) {
-      zoomPin = { fx: (screenX - rect.left) / Math.max(1, rect.width), fy: (screenY - rect.top) / Math.max(1, rect.width), sx: screenX, sy: screenY, t: now };
+      var baseWidth = Math.max(1, sheetWidthNow(rect.width));
+      zoomPin = { fx: (screenX - rect.left) / baseWidth, fy: (screenY - rect.top) / baseWidth, sx: screenX, sy: screenY, t: now };
     }
     zoomPin.t = now;
     var debugFrom = window.NotesTouchDebug && { top: Math.round(canvasScroller.scrollTop), left: Math.round(canvasScroller.scrollLeft) };
@@ -8338,10 +8346,9 @@
     currentNote().pageZoom = app.pageZoom;
     ensureScrollRoom();
     pinToAnchor();
-    requestAnimationFrame(pinToAnchor);
+    pinSoon();
     lastScroll = canvasScroller.scrollTop;
     lastHorizontalScroll = canvasScroller.scrollLeft;
-    lastPageWidth = pageSheet.clientWidth;
     if (debugFrom) window.NotesTouchDebug.zoom({ factor: factor, x: screenX, y: screenY, from: oldZoom, to: app.pageZoom, topFrom: debugFrom.top, topTo: Math.round(canvasScroller.scrollTop), leftFrom: debugFrom.left, leftTo: Math.round(canvasScroller.scrollLeft) });
     updatePageZoomControls();
     updatePagePosition();

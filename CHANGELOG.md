@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.7 (29 Nov 2026): smoother pinch zoom
+### Improved
+- 5.23.6 held the pinched spot correctly but only after the browser had laid the page out, so the correction landed a frame late and the zoom looked less fluid. In the vertical layout the page's width is exactly the width just set (`app.pagedWidthPx`), known before layout, so the first correction in each step is exact; the follow-up pin is one animation frame at most (`pinSoon`, not one per step) and the resize observer only makes the small leftovers. X17 (laggy layout) and X6/X15 pass.
+- The diagnostics panel's slow parts (computed-style reads) are gone from the zoom step; the panel is still off unless switched on in Settings → Labs.
+
 ## 5.23.6 (29 Nov 2026): pinch zoom stays on the spot you pinch
 ### Fixed
 - **Pinch and trackpad zoom drifted to another page.** The user's 5.23.5 diagnostics log showed, at every zoom step, `rectTop` equal to `nextTop` and `before` equal to `after`: after the zoom changed the page's size, the browser still measured the old size (the layout lagged by several steps), so the scroll compensation computed zero and the scroll position never moved. The resize handler then caught up and scaled `scrollTop` proportionally (`scrollTop × newWidth / oldWidth`, about the top of the document), which is what dragged the view from the pinched page to a far-off one. Ctrl+wheel only worked because its steps are slow enough for the layout to settle; a trackpad pinch is a fast stream of the same events.
