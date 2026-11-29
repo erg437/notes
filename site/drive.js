@@ -4,7 +4,7 @@
      Signing in on a second device pulls what the first has, then sends what only this device has. If the same notebook
      changed on both devices, both versions are kept. Deleting a notebook moves it to Recently deleted on the others.
    - Snapshots: Back up writes the whole library as one file (the newest three are kept); Restore adds what is missing.
-   - Google's sign-in lasts about an hour and a website cannot renew it silently, so the app remembers who you are,
+   - The browser token expires, so the app remembers which account is connected,
      pauses, and shows Reconnect; one tap and it carries on.
    - Nothing contacts Google until you press Sign in. The access token is kept for this tab only (session storage), so a page
      reload does not sign you out; it is gone when the tab closes, and Google ends it after about an hour. */
@@ -20,79 +20,168 @@
   var STATE_KEY = '_notes-drive-v1';
   var POLL_MS = 120000, SAVE_DELAY_MS = 15000;
 
-  var token = '', tokenExpires = 0, gisReady = null, running = null, saveTimer = 0, pollTimer = 0, listeners = [];
-  var lastError = '', phase = '';
+  var token = '', tokenExpires = 0, tokenAccount = '', authRevision = 0;
+  var gisReady = null, signing = null, checkingAccount = null, running = null, saveTimer = 0, pollTimer = 0, listeners = [];
+  var lastError = '', phase = '', unsavedState = {};
 
-  function readState() { try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}') || {}; } catch (error) { return {}; } }
-  function writeState(patch) { try { localStorage.setItem(STATE_KEY, JSON.stringify(Object.assign(readState(), patch))); } catch (error) { /* private mode */ } }
+  function readState() {
+    try { return Object.assign({}, JSON.parse(localStorage.getItem(STATE_KEY) || '{}'), unsavedState); }
+    catch (error) { return Object.assign({}, unsavedState); }
+  }
+  function writeState(patch) {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(Object.assign(readState(), patch))); unsavedState = {}; }
+    catch (error) { Object.assign(unsavedState, patch); }
+  }
   function changed() { listeners.forEach(function (fn) { try { fn(); } catch (error) { /* a listener must not stop sync */ } }); }
 
+  function googleAuth() {
+    var auth = window.google?.accounts?.oauth2;
+    return typeof auth?.initTokenClient === 'function' ? auth : null;
+  }
+
   function loadGoogle() {
-    if (window.google?.accounts?.oauth2) return Promise.resolve();
     if (gisReady) return gisReady;
     gisReady = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
       script.async = true;
-      script.onload = resolve;
-      script.onerror = function () { gisReady = null; reject(new Error('offline')); };
+      var timer = setTimeout(failed, 12000);
+      function failed() {
+        clearTimeout(timer);
+        script.onload = script.onerror = null;
+        script.remove();
+        gisReady = null;
+        reject(new Error('google_unreachable'));
+      }
+      script.onload = function () {
+        var auth = googleAuth();
+        if (!auth) { failed(); return; }
+        clearTimeout(timer);
+        resolve(auth);
+      };
+      script.onerror = failed;
       document.head.appendChild(script);
     });
     return gisReady;
   }
 
   var TOKEN_KEY = '_notes-drive-token';
-  function keepToken() { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token, expires: tokenExpires })); } catch (error) { /* it just will not survive a reload */ } }
-  function forgetToken() { token = ''; tokenExpires = 0; try { sessionStorage.removeItem(TOKEN_KEY); } catch (error) { /* nothing kept */ } }
+  function keepToken() {
+    try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token, expires: tokenExpires, account: tokenAccount })); }
+    catch (error) { /* A browser that blocks session storage needs a fresh sign-in on reload. */ }
+  }
+  function forgetToken() {
+    token = ''; tokenExpires = 0; tokenAccount = ''; authRevision++;
+    clearInterval(pollTimer); clearTimeout(saveTimer);
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch (error) { /* nothing kept */ }
+  }
   (function restoreToken() {
     try {
       var saved = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
-      if (saved?.token && saved.expires > Date.now() + 60000) { token = saved.token; tokenExpires = saved.expires; }
+      if (saved?.token && saved.expires > Date.now() + 30000) {
+        token = saved.token; tokenExpires = saved.expires; tokenAccount = saved.account || '';
+      }
     } catch (error) { /* no kept sign-in */ }
   })();
-  function signedIn() { return !!token && Date.now() < tokenExpires - 30000; }
+  function signedIn() {
+    if (!token || Date.now() >= tokenExpires - 30000) return false;
+    var state = readState();
+    return !!state.connected && (!tokenAccount || tokenAccount === state.account);
+  }
   function connected() { return !!readState().connected; }
 
-  // prompt: '' reuses the earlier consent without asking again; 'consent' asks (first time).
-  function getToken(prompt) {
-    if (signedIn()) return Promise.resolve(token);
-    return loadGoogle().then(function () {
-      return new Promise(function (resolve, reject) {
-        var client = window.google.accounts.oauth2.initTokenClient({
+  function askGoogle(auth) {
+    var state = readState();
+    var email = state.connected ? state.profile?.email : '';
+    return new Promise(function (resolve, reject) {
+      function fail(code) { clearTimeout(timer); reject(new Error(code)); }
+      var timer = setTimeout(function () { fail('sign_in_timeout'); }, 120000);
+      try {
+        var client = auth.initTokenClient({
           client_id: CLIENT_ID,
           scope: SCOPE,
+          include_granted_scopes: false,
           callback: function (response) {
-            if (response.error || !response.access_token) { reject(new Error(response.error || 'denied')); return; }
-            token = response.access_token;
-            tokenExpires = Date.now() + (Number(response.expires_in) || 3600) * 1000;
-            keepToken();
-            writeState({ connected: true });
-            changed();
-            resolve(token);
+            clearTimeout(timer);
+            if (response?.error || !response?.access_token) { fail(response?.error || 'access_denied'); return; }
+            if (!(response.scope || '').split(/\s+/).includes(SCOPE)) { fail('missing_drive_permission'); return; }
+            var lifetime = Number(response.expires_in);
+            if (!Number.isFinite(lifetime) || lifetime <= 30) { fail('expired'); return; }
+            resolve({ token: response.access_token, expires: Date.now() + lifetime * 1000 });
           },
-          error_callback: function (error) { reject(new Error(error?.type || 'closed')); }
+          error_callback: function (error) { fail(error?.type || 'popup_closed'); }
         });
-        client.requestAccessToken({ prompt: prompt === undefined ? (connected() ? '' : 'consent') : prompt });
-      });
+        client.requestAccessToken(email ? { prompt: '', login_hint: email } : { prompt: 'select_account' });
+      } catch (error) { fail('google_client'); }
     });
   }
 
-  async function call(url, options) {
-    if (!signedIn()) { var expired = new Error('expired'); expired.status = 401; changed(); throw expired; }
-    var response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + token }) }));
-    if (response.status === 401) {
-      // Google rejected the sign-in. Keep what it said, so the Account tab can show the reason instead of just "signed out".
-      var error = new Error('expired'); error.status = 401;
-      try { error.detail = (await response.clone().json()).error?.message || ''; } catch (parseError) { /* no detail */ }
-      lastError = 'Google rejected the sign-in' + (error.detail ? ': ' + error.detail : '') + ' (' + new URL(url).pathname.replace('/drive/v3', '') + ')';
-      forgetToken(); changed(); throw error;
+  function getToken() {
+    var auth = googleAuth();
+    if (auth) return askGoogle(auth);
+    return loadGoogle().then(function (loaded) {
+      // A popup opened after a slow script load can lose the original click's permission.
+      if (!navigator.userActivation?.isActive) throw new Error('continue_sign_in');
+      return askGoogle(loaded);
+    });
+  }
+
+  function expired() { return Object.assign(new Error('expired'), { status: 401 }); }
+  function assertSession(revision) { if (revision !== authRevision || !signedIn()) throw expired(); }
+
+  async function driveRequest(bearer, url, options) {
+    var response;
+    try {
+      response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + bearer }) }));
+    } catch (error) {
+      throw new Error(error?.name === 'TimeoutError' ? 'google_timeout' : 'google_unreachable');
     }
     if (!response.ok) {
-      var failure = new Error('drive ' + response.status); failure.status = response.status;
-      try { failure.detail = (await response.clone().json()).error?.message || ''; } catch (error) { /* no detail */ }
+      var failure = response.status === 401 ? expired() : new Error('drive ' + response.status);
+      failure.status = response.status;
+      try {
+        var detail = (await response.json()).error;
+        failure.detail = typeof detail?.message === 'string' ? detail.message.slice(0, 260) : '';
+        failure.reason = detail?.errors?.[0]?.reason || detail?.details?.find(function (item) { return item.reason; })?.reason || detail?.status;
+      } catch (error) { /* no detail */ }
       throw failure;
     }
     return response;
+  }
+
+  async function call(url, options) {
+    if (!tokenAccount) await verifySession();
+    var revision = authRevision;
+    assertSession(revision);
+    try {
+      var response = await driveRequest(token, url, options);
+      assertSession(revision);
+      return response;
+    } catch (error) {
+      if (error.status === 401 && revision === authRevision) {
+        lastError = explain(error);
+        forgetToken();
+        changed();
+      }
+      throw error;
+    }
+  }
+
+  function verifySession() {
+    if (!signedIn()) return Promise.reject(expired());
+    if (tokenAccount) return Promise.resolve();
+    if (!checkingAccount) {
+      var revision = authRevision;
+      checkingAccount = connect({ token: token, expires: tokenExpires }, revision).catch(function (error) {
+        if (revision === authRevision) {
+          lastError = explain(error);
+          forgetToken();
+          changed();
+        }
+        throw error;
+      }).finally(function () { checkingAccount = null; });
+    }
+    return checkingAccount;
   }
 
   async function listFiles() {
@@ -148,8 +237,11 @@
   // ---- sync ----
   async function runSync() {
     var NB = window.NotesBackup.sync;
-    NB.flush();
+    var revision = authRevision;
+    if (await NB.flush() === false) throw new Error('library_unavailable');
+    assertSession(revision);
     var remoteFiles = await listFiles();
+    assertSession(revision);
     var remote = new Map(), assets = new Map();
     remoteFiles.forEach(function (file) {
       if (/^nb-/.test(file.name) && file.appProperties?.nid) {
@@ -162,6 +254,7 @@
     var stats = { pulled: 0, pushed: 0, kept: 0, trashed: 0, removed: 0, errors: 0 }, touched = false;
 
     async function assetText(asset) {
+      assertSession(revision);
       var id = assets.get(asset.name);
       return id ? downloadText(id) : null;
     }
@@ -170,6 +263,7 @@
       for (var asset of NB.assets(exported.note)) {
         if (assets.has(asset.name)) continue;
         var text = await asset.load();
+        assertSession(revision);
         if (text == null) continue;
         var saved = await upload(asset.name, text);
         assets.set(asset.name, saved.id);
@@ -186,6 +280,7 @@
         var text = await assetText(asset);
         if (text != null) await asset.put(text);
       }
+      assertSession(revision);
       var hash = NB.apply(payload);
       next[id] = { l: hash, r: entry.hash };
       stats.pulled += 1; touched = true;
@@ -193,6 +288,7 @@
     async function keepBoth(id, entry) {
       var payload = JSON.parse(await downloadText(entry.fileId));
       var copy = await NB.copy(payload, assetText, 'from another device');
+      assertSession(revision);
       touched = true; stats.kept += 1;
       await push(id, entry);       // this device's version goes up over the other
       await push(copy.id, null);   // and the other device's version is kept as its own notebook
@@ -200,6 +296,7 @@
 
     for (var id of new Set([].concat(Array.from(local.keys()), Array.from(remote.keys())))) {
       try {
+        assertSession(revision);
         var l = local.get(id), r = remote.get(id), b = base[id];
         if (l && r) {
           if (l.hash === r.hash) { next[id] = { l: l.hash, r: r.hash }; continue; }
@@ -224,17 +321,28 @@
         stats.errors += 1; lastError = String(error.message || error) + (error.detail ? ': ' + error.detail : '') + (l?.title ? ' (' + l.title + ')' : '');
       }
     }
-    if (touched) NB.commit();
+    if (touched && await NB.commit() === false) throw new Error('library_unavailable');
+    assertSession(revision);
     writeState({ base: next, lastSyncedAt: new Date().toISOString() });
     return stats;
   }
 
   function sync() {
     if (running) return running;
-    if (!signedIn()) return Promise.reject(Object.assign(new Error('expired'), { status: 401 }));
+    if (!signedIn()) return Promise.reject(expired());
     phase = 'syncing'; changed();
-    running = runSync().then(function (stats) { lastError = stats.errors ? lastError : ''; return stats; })
-      .finally(function () { running = null; phase = ''; changed(); });
+    var revision = authRevision;
+    running = Promise.resolve().then(async function () {
+      // Existing tabs from before account verification may still have a valid access token.
+      await verifySession();
+      var stats = await runSync();
+      if (!stats.errors) lastError = '';
+      return stats;
+    }).catch(function (error) {
+      if (revision === authRevision || signedIn()) lastError = explain(error);
+      if (revision === authRevision && error.status === 401) forgetToken();
+      throw error;
+    }).finally(function () { running = null; phase = ''; changed(); });
     return running;
   }
 
@@ -246,6 +354,34 @@
     if (stats.trashed) parts.push(stats.trashed + ' moved to Recently deleted, as on your other device');
     var problems = stats.errors ? ' ' + stats.errors + (stats.errors === 1 ? ' notebook' : ' notebooks') + ' could not sync: ' + lastError + '.' : '';
     return (parts.length ? 'Synced: ' + parts.join(', ') + '.' : stats.errors ? 'Sync had a problem.' : 'Everything is up to date.') + problems;
+  }
+
+  function explain(error) {
+    var code = String(error?.message || error);
+    var detail = error?.detail ? ' (' + error.detail + ')' : '';
+    var reason = String(error?.reason || '').toLowerCase();
+    var messages = {
+      continue_sign_in: 'Google is ready. Choose Continue with Google to open sign-in.',
+      google_unreachable: 'Could not reach Google. Check your connection and try again.',
+      google_timeout: 'Google took too long to reply. Try again in a moment.',
+      popup_failed_to_open: 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
+      popup_closed: 'The Google window was closed. Choose Sign in to try again.',
+      sign_in_timeout: 'Google did not finish signing in. Close the sign-in window and try again.',
+      sign_in_cancelled: 'Sign-in was cancelled. You can try again.',
+      missing_drive_permission: 'Google Drive access was not granted. Try again and allow _notes access to its own Drive folder.',
+      wrong_account: 'That is a different Google account. Reconnect to the original account, or sign out here before switching.',
+      unidentified_account: 'Google Drive did not return an account identity. Try signing in again.',
+      origin_mismatch: 'Google has not allowed sign-in from this address. Open _notes on GitHub Pages.',
+      access_denied: 'Google did not grant access. Try again with an approved test user account.',
+      admin_policy_enforced: 'Your Google account administrator has blocked access to _notes.',
+      library_unavailable: 'Could not save your library on this device. Sync is paused. Download a backup of unsaved changes before reloading.'
+    };
+    if (Object.hasOwn(messages, code)) return messages[code];
+    if (code === 'expired' || error?.status === 401) return 'Google ended the Drive session' + detail + '. Reconnect to carry on syncing.';
+    if (reason === 'storagequotaexceeded') return 'This Google Drive is full. Notebook changes can still be saved on this device.';
+    if (['service_disabled', 'accessnotconfigured'].includes(reason)) return 'The Google Drive API is disabled for this app' + detail + '.';
+    if (error?.status === 403) return 'Google Drive refused access' + detail + '. Check that your Google account is an approved test user.';
+    return 'Google Drive could not finish' + detail + '. Your notebooks are still on this device.';
   }
 
   // Automatic sync while signed in: shortly after you save, when you come back to the tab, and every couple of minutes.
@@ -266,24 +402,38 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) auto(); });
 
   function signOut() {
-    var old = token;
-    forgetToken(); clearInterval(pollTimer); clearTimeout(saveTimer); lastError = '';
-    writeState({ connected: false, base: {}, lastSyncedAt: '', profile: null });
-    try { if (old && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(old, function () {}); } catch (error) { /* nothing to revoke */ }
+    var old = signedIn() ? token : '';
+    forgetToken(); lastError = '';
+    writeState({ connected: false, account: '', base: {}, lastSyncedAt: '', lastBackup: '', profile: null });
+    try { if (old) googleAuth()?.revoke(old, function () {}); } catch (error) { /* nothing to revoke */ }
     changed();
   }
 
-  // Name, email and photo come from the Drive API itself (about.get), which the drive.appdata scope allows, so no extra
-  // permission is asked for. They are kept for display while the sign-in is paused.
-  async function loadProfile() {
-    try {
-      // Plain fetch, not call(): a problem with the photo must never sign you out.
-      var reply = await fetch(API + '/about?fields=user(displayName,emailAddress,photoLink)', { headers: { Authorization: 'Bearer ' + token } });
-      if (!reply.ok) return;
-      var user = (await reply.json()).user || {};
-      writeState({ profile: { name: user.displayName || '', email: user.emailAddress || '', photo: user.photoLink || '' } });
-      changed();
-    } catch (error) { /* the account still works without a photo */ }
+  async function connect(credential, revision) {
+    // This uses the same Drive permission as sync. Confirm the account before using any saved sync history.
+    if (revision !== authRevision) throw new Error('sign_in_cancelled');
+    var url = API + '/about?' + new URLSearchParams({ fields: 'user(permissionId,displayName,emailAddress,photoLink)' });
+    var user = (await (await driveRequest(credential.token, url, { signal: AbortSignal.timeout?.(15000) })).json()).user;
+    if (revision !== authRevision) throw new Error('sign_in_cancelled');
+    if (credential.expires <= Date.now() + 30000) throw expired();
+    var email = user?.emailAddress?.trim() || '';
+    var account = user?.permissionId ? 'drive:' + user.permissionId : email ? 'email:' + email.toLowerCase() : '';
+    if (!account) throw new Error('unidentified_account');
+    var state = readState(), rememberedEmail = state.profile?.email?.toLowerCase();
+    var sameAccount = state.account === account || (!state.account || state.account === 'email:' + rememberedEmail) &&
+      rememberedEmail && rememberedEmail === email.toLowerCase();
+    if (state.connected && (state.account || rememberedEmail) && !sameAccount) throw new Error('wrong_account');
+    writeState(Object.assign(sameAccount ? {} : { base: {}, lastSyncedAt: '', lastBackup: '' }, {
+      connected: true, account: account, profile: { name: user.displayName || '', email: email, photo: user.photoLink || '' }
+    }));
+    token = credential.token;
+    tokenExpires = credential.expires;
+    tokenAccount = account;
+    authRevision++;
+    keepToken();
+    lastError = '';
+    startAuto();
+    changed();
   }
   async function deleteAll() {
     var files = await listFiles();
@@ -293,20 +443,26 @@
     return files.length;
   }
 
-  async function signInAndSync() {
-    await getToken(connected() ? '' : 'consent');
-    startAuto();
-    loadProfile();
-    return sync();
+  function signInAndSync() {
+    if (signing) return signing;
+    if (signedIn()) return sync();
+    var revision = authRevision;
+    signing = getToken().then(function (credential) { return connect(credential, revision); }).then(sync)
+      .finally(function () { signing = null; });
+    return signing;
   }
 
-  if (signedIn()) startAuto();
+  window.addEventListener('storage', function (event) {
+    if (event.key !== STATE_KEY) return;
+    if (token && tokenAccount && readState().account !== tokenAccount) forgetToken();
+    changed();
+  });
 
   window.NotesDrive = {
     signIn: signInAndSync, signOut: signOut, signedIn: signedIn, connected: connected, sync: sync, describe: describe,
     backup: backup, list: snapshots, download: function (id) { return downloadText(id).then(JSON.parse); },
     clientId: CLIENT_ID, multipartLimit: 0, onChange: function (fn) { listeners.push(fn); },
-    setAuto: function (on) { writeState({ auto: !!on }); changed(); }, deleteAll: deleteAll, loadProfile: loadProfile,
+    setAuto: function (on) { writeState({ auto: !!on }); changed(); if (on) auto(); }, deleteAll: deleteAll,
     state: function () {
       var s = readState();
       return { connected: !!s.connected, signedIn: signedIn(), syncing: phase === 'syncing', lastSyncedAt: s.lastSyncedAt || '', lastBackup: s.lastBackup || '',
@@ -321,20 +477,13 @@
     var status = $('driveStatus');
     var when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     var buttons = ['driveSignIn', 'driveSync', 'driveBackup', 'driveRestore', 'driveSignOut', 'driveDelete'];
-    var busy = false, message = '', dismissed = false;
+    var busy = false, message = '', dismissed = false, continueSignIn = false, previouslySignedIn = signedIn();
 
     function ago(iso) {
       var seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
       return seconds < 45 ? 'just now' : seconds < 3600 ? Math.round(seconds / 60) + ' min ago' : when.format(new Date(iso));
     }
-    function explain(error) {
-      var text = String(error?.message || error);
-      if (text === 'offline') return 'Could not reach Google. Check your connection and try again.';
-      if (text === 'expired' || error?.status === 401) return 'Your sign-in ended' + (error.detail ? ' (Google said: ' + error.detail + ')' : '') + '. Sign in again to carry on syncing.';
-      if (/denied|access_denied|closed|popup/.test(text)) return 'Sign-in was cancelled or blocked. Allow the pop-up and try again.';
-      if (error?.status === 403) return 'Google refused' + (error.detail ? ' (' + error.detail + ')' : '') + '. Make sure your account is added as a test user for this app.';
-      return 'Something went wrong with Google Drive' + (error?.status ? ' (' + error.status + (error.detail ? ': ' + error.detail : '') + ')' : '') + '. Your notebooks here are unchanged.';
-    }
+    $('driveOriginHelp').hidden = !location.hostname.endsWith('.chatgpt.site');
 
     // The "Sync paused" prompt
     var pill = document.createElement('div');
@@ -365,17 +514,17 @@
     function closeMenu() { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); }
     function openSettings() {
       if (!$('settingsDialog').open) { ($('topSettings').offsetParent ? $('topSettings') : $('gallerySettings')).click(); }
-      setTimeout(function () { document.querySelector('[data-settings="account"]')?.click(); }, 60);
+      document.querySelector('[data-settings="account"]')?.click();
     }
     function renderMenu(state) {
       menu.replaceChildren();
       var head = document.createElement('div'); head.className = 'account-menu-head';
       var who = document.createElement('div'); who.className = 'account-who';
       var name = document.createElement('strong'), email = document.createElement('span');
-      if (state.connected) { name.textContent = state.profile?.name || 'Signed in with Google'; email.textContent = state.profile?.email || ''; }
+      if (state.connected) { name.textContent = state.profile?.name || 'Google account'; email.textContent = state.profile?.email || ''; }
       else { name.textContent = 'Not signed in'; email.textContent = 'Keep your notebooks the same on every device.'; }
       who.append(name, email); head.append(who); menu.append(head);
-      if (!state.connected) menu.append(item('Sign in with Google', reconnect));
+      if (!state.connected) menu.append(item(continueSignIn ? 'Continue with Google' : 'Sign in with Google', reconnect));
       else if (!state.signedIn) menu.append(item('Reconnect to carry on syncing', reconnect));
       else menu.append(item('Sync now', function () { syncOnce(); }));
       menu.append(item('Account settings', openSettings, true));
@@ -390,9 +539,12 @@
 
     function render() {
       var state = window.NotesDrive.state(), on = state.signedIn, profile = state.profile;
+      if (previouslySignedIn && !on && /^Synced|^Everything is up to date/.test(message)) message = '';
+      previouslySignedIn = on;
       $('driveSignedOut').hidden = on;
-      ['driveSignedIn', 'driveSignOutGroup', 'driveSnapshots', 'driveData'].forEach(function (id) { $(id).hidden = !on; });
-      $('driveSignIn').textContent = state.connected ? 'Sign in again' : 'Sign in';
+      ['driveSignedIn', 'driveSnapshots', 'driveData'].forEach(function (id) { $(id).hidden = !on; });
+      $('driveSignOutGroup').hidden = !state.connected;
+      $('driveSignIn').textContent = continueSignIn ? 'Continue with Google' : state.connected ? 'Reconnect' : 'Sign in';
       $('driveAuto').checked = state.auto;
       $('accountName').textContent = state.connected ? (profile?.name || 'Signed in with Google') : 'Not signed in';
       $('accountEmail').textContent = state.connected ? (profile?.email || '') : '';
@@ -402,31 +554,39 @@
       button.classList.toggle('is-signed-in', state.connected);
       button.querySelector('.account-dot').hidden = !(state.connected && !on);
       if (!busy) {
-        status.textContent = message || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
-          (state.error ? ' Problem: ' + state.error + '.' : '') + (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? (state.error ? state.error + '. ' : 'Sync is paused because Google signed you out after a while. ') + 'Sign in again to carry on.' : 'Not signed in.');
-      }
+        status.textContent = message || state.error || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
+          (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? 'Sync is paused. Reconnect to Google Drive.' : 'Not signed in.');
+      } else if (busy === 'Signing in…' && on && state.syncing) status.textContent = 'Connected. Syncing notebooks…';
       pill.hidden = !(state.connected && !on) || dismissed;
       if (!menu.hidden) renderMenu(state);
     }
-    async function run(label, work) {
+    async function run(label, work, isSignIn) {
       if (busy) return;
-      busy = true; message = ''; buttons.forEach(function (id) { $(id).disabled = true; }); status.textContent = label;
-      try { message = (await work()) || ''; } catch (error) { message = explain(error); window.NotesBackup?.toast(message); }
+      busy = label; message = ''; buttons.forEach(function (id) { $(id).disabled = true; }); status.textContent = label;
+      try {
+        message = (await work()) || '';
+      } catch (error) {
+        message = explain(error);
+        continueSignIn = error?.message === 'continue_sign_in';
+        if (isSignIn && !$('settingsDialog').open) openSettings();
+        if (!continueSignIn) window.NotesBackup?.toast(message);
+      }
       busy = false; buttons.forEach(function (id) { $(id).disabled = false; }); render();
     }
     function reconnect() {
       dismissed = false;
+      continueSignIn = false;
       run('Signing in…', async function () {
         var stats = await window.NotesDrive.signIn();
         var text = window.NotesDrive.describe(stats);
         window.NotesBackup.toast(text, 'action');
         return text;
-      });
+      }, true);
     }
     function syncOnce() {
       run('Syncing…', async function () { var text = window.NotesDrive.describe(await window.NotesDrive.sync()); window.NotesBackup.toast(text, 'action'); return text; });
     }
-    function doSignOut() { signOut(); message = ''; dismissed = true; render(); window.NotesBackup?.toast('Signed out of Google Drive. Notebooks here and in Drive stay as they are.'); }
+    function doSignOut() { signOut(); message = ''; dismissed = true; continueSignIn = false; render(); window.NotesBackup?.toast('Signed out of Google Drive. Notebooks here and in Drive stay as they are.'); }
 
     pill.querySelector('.sync-pill-go').addEventListener('click', reconnect);
     pill.querySelector('.sync-pill-close').addEventListener('click', function () { dismissed = true; render(); });
@@ -455,10 +615,13 @@
       if (!await window.NotesBackup.confirm('Delete everything _notes keeps in Drive?', 'This removes the synced notebooks and snapshots from your Google Drive. Notebooks on this device stay, and syncing will upload them again.', 'Delete from Drive')) return;
       run('Deleting…', async function () { var n = await window.NotesDrive.deleteAll(); return n ? 'Deleted ' + n + (n === 1 ? ' file' : ' files') + ' from Drive.' : 'There was nothing in Drive to delete.'; });
     });
-    window.NotesDrive.onChange(function () { if (!busy) render(); });
+    window.NotesDrive.onChange(function () { if (!busy) message = ''; render(); });
     setInterval(function () { if (!busy) render(); }, 30000);
     render();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  Promise.resolve(window.NotesReady).then(function () {
+    wire();
+    if (signedIn()) verifySession().then(function () { startAuto(); auto(); }, function () {});
+  });
 })();

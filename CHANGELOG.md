@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.24 (30 Nov 2026): more room for notes and clearer Google sign-in
+### Improved
+- Larger libraries use IndexedDB on this device. The notebook collection moves as one transaction and the existing copy stays in place until that write succeeds. Account shows browser storage use and offers a downloadable backup.
+- Google sign-in handles slow loading and popup errors, checks Drive permission, and verifies that Reconnect uses the original account. Sync waits for the local library to save and reports session expiry separately from Google setup errors.
+
 ## 5.23.11 (30 Nov 2026): smoother pinch release
 ### Fixed
 - The notebook holds the last painted pinch frame until the new zoom and scroll position settle and the visible ink and PDF tiles are ready. The final view replaces it without a fade.

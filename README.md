@@ -4,7 +4,7 @@ _notes is a maths notebook that runs in the browser. You write by hand with a pe
 
 **Live site:** https://erg437.github.io/notes/
 
-Your notebooks are saved in your own browser on your own device. Nothing is uploaded, and nothing in this repository contains anyone's notes.
+Your notebooks are saved in your browser, with a larger local store for bigger libraries. Connecting Google Drive is optional and syncs them to its private app folder.
 
 ## Features at a glance
 - **Library:** covers, folders, tags, pinning, search, a Continue writing row and Recently deleted.

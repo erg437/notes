@@ -1,14 +1,14 @@
-(function () {
+window.NotesReady = (async function () {
   'use strict';
   var { readLatexBound, declaredFunction, inferMathAction, mathAnswerNumber, fractionLatex, calculateMath, definiteMathIntegral, actionTex, trigSolutions, angleInput, simplifyMath, simplifyMathNode, isolatedExactRoots } = window.MathpadCalculate;
   var { inkEndsWithCross, inkEndsWithUpright, integralSideLimits, inkHasTheta, inkEndsWithBang, inkProofSymbol, cleanHandwrittenLog, cleanRecognisedMath, writingChoices } = window.MathpadInkReading;
   var { graphFormulaLatex, evaluateCompiled, niceStep, findRoots, unwrappedGraphNode, graphConstant, scaledGraphNode, graphWave, estimateIntegral, graphAreaBounds, estimateGraphArea, traceRelation, nearestRelationPoint, validGraphRange, graphDefaults, legacyAutoRange, fitGraphRanges, panGraphSpec, zoomGraphSpec } = window.MathpadGraphMaths;
   var { strokePaintWidth, applyStrokePattern, paintInkPath, shapeFromDrag, scaleShape, shapePaths, polygonPoints, sweepBounds, eraserHitsBox, pointSegmentDistance, strokeBounds, boxesIntersect, selectionRect, pointInLasso, lassoHitsPolyline, rectangleOutline, insideSelection, segmentsIntersect, segmentDistance, strokeHitsSweep, pathHitsSweep, angleShape } = window.MathpadStrokeGeometry;
 
-  var STORAGE_KEY = 'mathpad-notes-v1';
   var PREFS_KEY = 'mathpad-preferences-v1';
-  var FOLDERS_KEY = 'mathpad-folders-v1';
   var FOLDER_REVISION_KEY = 'mathpad-default-folder-v2';
+  var notebookStorage = window.NotesNotebookStorage;
+  document.body.inert = true;
   var migrateInbox = true;
   var PAGE_WIDTH = 840;
   var studio, bookTurn, emptyDesk, archivedNotes = [], inkFilter = {};
@@ -365,18 +365,6 @@
     return note;
   }
 
-  function readNotes() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (Array.isArray(saved)) {
-        return saved.map(normalizeNote);
-      }
-    } catch (error) {
-      showToast('Could not read your saved notebooks. You can still write in this tab.');
-    }
-    return [makeNote('Untitled notebook')];
-  }
-
   function currentNote() {
     return app.notes.find(function (note) { return note.id === app.currentId; }) || app.notes[0] || (emptyDesk ||= makeNote());
   }
@@ -385,21 +373,18 @@
     return (note.title || '').trim() || 'Untitled notebook';
   }
 
-  function readFolders() {
+  function readFolders(saved) {
     var folders = new Map([[DEFAULT_FOLDER, { name: DEFAULT_FOLDER, colour: 'iris' }]]);
-    try {
-      var saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]');
-      if (Array.isArray(saved)) saved.forEach(function (folder) {
-        if (folder && typeof folder.name === 'string' && folder.name) {
-          var name = migrateInbox && folder.name === 'Inbox' ? DEFAULT_FOLDER : folder.name;
-          if (migrateInbox && folder.name === 'Inbox' && saved.some(function (item) { return item?.name === DEFAULT_FOLDER; })) return;
-          folders.set(name, {
-            name: name,
-            colour: Object.hasOwn(NOTE_COLOURS, folder.colour) ? folder.colour : 'iris'
-          });
-        }
-      });
-    } catch (error) {}
+    if (Array.isArray(saved)) saved.forEach(function (folder) {
+      if (folder && typeof folder.name === 'string' && folder.name) {
+        var name = migrateInbox && folder.name === 'Inbox' ? DEFAULT_FOLDER : folder.name;
+        if (migrateInbox && folder.name === 'Inbox' && saved.some(function (item) { return item?.name === DEFAULT_FOLDER; })) return;
+        folders.set(name, {
+          name: name,
+          colour: Object.hasOwn(NOTE_COLOURS, folder.colour) ? folder.colour : 'iris'
+        });
+      }
+    });
     app.notes.forEach(function (note) {
       if (!folders.has(note.folder)) folders.set(note.folder, { name: note.folder, colour: 'iris' });
     });
@@ -410,6 +395,30 @@
     statusText.textContent = text;
     var dot = document.querySelector('.save-dot');
     dot.style.background = saving ? '#d9a544' : '#45b595';
+  }
+
+  var lastLibrarySave = Promise.resolve(true), archiveWrite = null, saveAttempt = 0, saveProblem = '', libraryUnavailable = false;
+  function saveLibrary() {
+    return notebookStorage.save(app.notes.concat(archivedNotes), app.folders);
+  }
+  function flushLibrary() {
+    if (archiveWrite) return archiveWrite.then(flushLibrary, function () { return false; });
+    return app.saveTimer ? saveNow() : lastLibrarySave;
+  }
+
+  async function updateStorageInfo() {
+    var info = document.getElementById('notebookStorageInfo');
+    var description = notebookStorage.expanded() ? 'Expanded storage is active.' : 'Storage expands automatically as your notebooks grow.';
+    if (libraryUnavailable) description = 'The saved library could not be opened. Reload to try again.';
+    try {
+      var estimate = await navigator.storage?.estimate();
+      if (estimate?.usage) {
+        var size = estimate.usage;
+        description += ' This site uses about ' + (size < 1048576 ? Math.max(1, Math.round(size / 1024)) + ' KB' :
+          size < 1073741824 ? (size / 1048576).toFixed(1) + ' MB' : (size / 1073741824).toFixed(1) + ' GB') + ' in this browser.';
+      }
+    } catch (error) { /* An estimate is optional. */ }
+    info.textContent = description;
   }
 
   function saveSoon(note) {
@@ -425,8 +434,11 @@
   }
 
   function saveNow() {
+    if (archiveWrite) return archiveWrite.catch(function () {}).then(saveNow);
     clearTimeout(app.saveTimer);
     app.saveTimer = null;
+    var attempt = ++saveAttempt;
+    var writing;
     try {
       app.notes.forEach(function (note) {
         if (note.layout === 'canvas') return;
@@ -439,20 +451,33 @@
           queueInkFrame();
         } else note.pageHeight = height;
       });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(app.notes.concat(archivedNotes)));
-      localStorage.setItem(FOLDERS_KEY, JSON.stringify(app.folders));
-      if (migrateInbox) {
-        localStorage.setItem(FOLDER_REVISION_KEY, 'true');
-        migrateInbox = false;
-      }
-      setStatus('Saved locally', false);
-      window.dispatchEvent(new Event('notes:saved'));
+      writing = saveLibrary();
     } catch (error) {
-      setStatus('Storage is full', true);
-      showToast('This browser is running low on storage. Use Back up to save a copy.');
+      writing = Promise.reject(error);
     }
+    lastLibrarySave = writing.then(function () {
+      if (migrateInbox) {
+        try { localStorage.setItem(FOLDER_REVISION_KEY, 'true'); migrateInbox = false; } catch (error) { /* this marker is optional */ }
+      }
+      if (attempt === saveAttempt) {
+        saveProblem = '';
+        if (!app.saveTimer) setStatus('Saved locally', false);
+      }
+      window.dispatchEvent(new Event('notes:saved'));
+      return true;
+    }, function (error) {
+      if (attempt === saveAttempt) {
+        var conflict = error?.name === 'LibraryChangedError';
+        saveProblem = conflict ? 'Changed in another tab' : error?.name === 'QuotaExceededError' ? 'Storage is full' : 'Not saved';
+        setStatus(saveProblem, true);
+        showToast(conflict ? 'Your library changed in another tab. Download a backup of your changes here, then reload.' :
+          'Could not save your notebooks on this device. Use Account → Back up notebooks to save a copy.');
+      }
+      return false;
+    });
     renderNotes();
     if (!doublePane.hidden) updateDoublePicker(app.notes.find(function (item) { return item.id === doubleNoteId && item.id !== app.currentId; }));
+    return lastLibrarySave;
   }
 
   var listDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -637,7 +662,7 @@
     renderReviewMasks();
     renderNotes();
     updateHistory();
-    setStatus('Saved locally', false);
+    setStatus(saveProblem || (app.saveTimer ? 'Saving…' : 'Saved locally'), Boolean(saveProblem || app.saveTimer));
     restoreDoubleNote(note);
     refreshInkIndicator();
   }
@@ -6297,7 +6322,7 @@
       }
     });
     app.folders = readFoldersFrom(app.folders);
-    saveNow();
+    if (!await saveNow()) throw new Error('library_unavailable');
     return { added: added, kept: kept };
   }
 
@@ -6314,7 +6339,8 @@
       var result = await restoreBackup(JSON.parse(await file.text()));
       showToast(restoreMessage(result), 'action');
     } catch (error) {
-      showToast('That file is not a _notes backup, so nothing was changed.');
+      showToast(error.message === 'library_unavailable' ? 'Could not save the restored notebooks on this device. Keep the backup file.' :
+        'That file is not a _notes backup, so nothing was changed.');
     }
   }
 
@@ -6400,7 +6426,7 @@
     snapshot: function () {
       return syncAllNotes().map(function (note) { return { id: note.id, hash: noteFingerprint(note), untouched: untouchedNote(note), deleted: !!note.deletedAt, title: note.title }; });
     },
-    flush: function () { if (app.saveTimer) saveNow(); },
+    flush: flushLibrary,
     fingerprint: noteFingerprint,
     openId: syncOpenNoteId,
     export: function (id) {
@@ -6443,7 +6469,7 @@
       app.notes = app.notes.filter(function (item) { return item.id !== id; });
       archivedNotes = archivedNotes.filter(function (item) { return item.id !== id; });
     },
-    commit: function () { app.folders = readFoldersFrom(app.folders); saveNow(); }
+    commit: function () { app.folders = readFoldersFrom(app.folders); return saveNow(); }
   };
 
   window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage, sync: syncApi, confirm: confirmAction };
@@ -9517,6 +9543,7 @@
   function openSettings() {
     closePanel();
     refreshSettings();
+    updateStorageInfo();
     document.getElementById('defaultLayout').value = app.defaultLayout;
     document.getElementById('defaultFont').value = app.font;
     document.getElementById('defaultTextSize').value = app.textSize;
@@ -9757,6 +9784,7 @@
     placePanel(); updatePlacement(); placeSideDock();
   });
   window.addEventListener('pagehide', function () { finishTextEdit(); rememberNoteView(currentNote()); if (app.saveTimer) saveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && app.saveTimer) saveNow(); });
   pageSheet.addEventListener('click', function (event) {
     if (app.tool !== 'text' || event.target !== canvas || event.pointerType === 'touch' && app.penOnly) return;
     var point = getPoint(event, null, true);
@@ -10291,10 +10319,20 @@
   });
 
   try { migrateInbox = localStorage.getItem(FOLDER_REVISION_KEY) !== 'true'; } catch (error) {}
-  app.notes = readNotes();
+  var savedLibrary;
+  try {
+    savedLibrary = await notebookStorage.load();
+    app.notes = savedLibrary.notes?.map(normalizeNote) ?? [makeNote('Untitled notebook')];
+  } catch (error) {
+    libraryUnavailable = true;
+    notebookStorage.block();
+    saveProblem = 'Saved notebooks unavailable';
+    lastLibrarySave = Promise.resolve(false);
+    showToast('Could not open your saved notebooks. Reload before making changes.');
+  }
   archivedNotes = app.notes.filter(function (item) { return item.deletedAt; });
   app.notes = app.notes.filter(function (item) { return !item.deletedAt; });
-  app.folders = readFolders();
+  app.folders = readFolders(savedLibrary?.folders);
   app.currentId = app.notes[0]?.id || '';
   readPreferences();
   refreshSettings();
@@ -10377,10 +10415,11 @@
     // restore list and its files intact.
     try {
       var next = app.notes.map(note => updates.has(note) ? Object.assign({},note,{deletedPages:updates.get(note)}) : note);
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(next.concat(kept)));
+      archiveWrite = notebookStorage.save(next.concat(kept), app.folders);
+      await archiveWrite;
     } catch {
       showToast('Could not save this change. Your deleted items are still available.');return false;
-    }
+    } finally { archiveWrite = null; }
     var pages = new Set(), images = new Set();
     function collect(note, page, removing) {
       var keys = page ? [page.pdf] : Object.values(note.pdfPages || {});
@@ -10398,6 +10437,7 @@
       if (owner===currentNote()) {app.undoStack=[];app.redoStack=[];updateHistory();}
     }
     archivedNotes=kept;
+    window.dispatchEvent(new Event('notes:saved'));
     // Imported files can be shared between a restored page and another entry.
     app.notes.concat(kept).forEach(note => {
       collect(note,null,false);(note.deletedPages || []).forEach(page => collect(note,page,false));
@@ -10601,4 +10641,5 @@
   setTool('pen');
   renderCurrentNote();
   restorePageView(MathpadNotebook.readView(app.currentId));
+  document.body.inert = false;
 })();

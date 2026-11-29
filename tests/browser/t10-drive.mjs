@@ -12,9 +12,16 @@ const titles = async page => (await note(page)).filter(n => !n.deletedAt).map(n 
 const syncNow = async page => { await click(page, 'driveSync'); await page.waitForFunction(() => /Synced|up to date/.test(document.getElementById('driveStatus').textContent) && !document.getElementById('driveSync').disabled, null, { timeout: 10000 }); };
 const edit = async (page, from, to) => { await page.evaluate(([f, t]) => { const n = JSON.parse(localStorage.getItem('mathpad-notes-v1')); const x = n.find(y => y.title === f); x.title = t; localStorage.setItem('mathpad-notes-v1', JSON.stringify(n)); }, [from, to]); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(800); };
 
-const GSI = `window.__gsi = { revoked: 0, prompts: [] };
+const GSI = `window.__gsi = { revoked: 0, prompts: [], attempts: [] };
 window.google = { accounts: { oauth2: {
-  initTokenClient: cfg => ({ requestAccessToken: o => { window.__gsi.prompts.push(o.prompt); setTimeout(() => cfg.callback({ access_token: 'fake-token', expires_in: 3600 }), 10); } }),
+  initTokenClient: cfg => ({ requestAccessToken: o => {
+    window.__gsi.prompts.push(o.prompt);
+    window.__gsi.attempts.push({ active: navigator.userActivation.isActive, hint: o.login_hint, scope: cfg.scope });
+    setTimeout(() => {
+      if (window.__gsi.error) cfg.error_callback({ type: window.__gsi.error });
+      else cfg.callback({ access_token: 'fake-token', expires_in: 3600, scope: window.__gsi.scope ?? cfg.scope });
+    }, 10);
+  } }),
   revoke: (t, cb) => { window.__gsi.revoked++; cb && cb(); } } } };`;
 
 // A tiny in-memory Drive. `store.files` is [{ id, name, createdTime, modifiedTime, props, text }].
@@ -33,7 +40,13 @@ async function fakeGoogle(ctx, store = { files: [], seq: 0, contacted: 0, posts:
     const parse = body => { const parts = body.split(/--notes[a-z0-9]+/).filter(p => /Content-Type/.test(p)); return { meta: JSON.parse(parts[0].split('\r\n\r\n')[1].trim()), text: parts[1].split('\r\n\r\n').slice(1).join('\r\n\r\n').replace(/\r\n$/, '') }; };
     const create = (meta, text) => { const t = tick(); const f = { id: 'f' + store.seq, name: meta.name, createdTime: t, modifiedTime: t, props: meta.appProperties || {}, text }; store.files.push(f); return f; };
     const update = (id, meta, text) => { const f = store.files.find(x => x.id === id); if (!f) return null; f.text = text; f.modifiedTime = tick(); if (meta.appProperties) f.props = { ...f.props, ...meta.appProperties }; return f; };
-    if (method === 'GET' && path === '/drive/v3/files') return json({ files: [...store.files].sort((a, b) => b.createdTime.localeCompare(a.createdTime)).map(pub) });
+    if (method === 'GET' && path === '/drive/v3/about') return json({ user: store.user || {
+      permissionId: 'test-account', displayName: 'Drive tester', emailAddress: 'test@example.com'
+    } });
+    if (method === 'GET' && path === '/drive/v3/files') {
+      store.listings = (store.listings || 0) + 1;
+      return json({ files: [...store.files].sort((a, b) => b.createdTime.localeCompare(a.createdTime)).map(pub) });
+    }
     if (method === 'POST' && path === '/upload/drive/v3/files' && mode === 'multipart') {
       const { meta, text } = parse(req.postData() || ''); store.posts++;
       if (!meta.parents?.includes('appDataFolder')) return json({ error: 'wrong folder' }, 400);
@@ -80,7 +93,7 @@ export default [
   await signIn(page);
   const shown = await page.evaluate(() => !document.getElementById('driveSignedIn').hidden && document.getElementById('driveSignedOut').hidden);
   const prompt = await page.evaluate(() => window.__gsi.prompts[0]);
-  return before === 0 && hidden && shown && prompt === 'consent' ? pass('no contact before sign-in, then the Drive actions appear (first sign-in asks for consent)') : fail(JSON.stringify({ before, hidden, shown, prompt }));
+  return before === 0 && hidden && shown && prompt === 'select_account' ? pass('no contact before sign-in, then Google asks you to choose an account') : fail(JSON.stringify({ before, hidden, shown, prompt }));
 }},
 { id: 'G2', area: A, name: 'Save a snapshot stores the full backup file in the app folder', run: async (page, { base }) => {
   const store = await start(page, base, 'Backed up notebook');
@@ -303,5 +316,59 @@ export default [
   await page.waitForFunction(() => /Invalid Credentials/.test(document.getElementById('driveStatus').textContent), null, { timeout: 8000 });
   const text = (await status(page)).trim(), stays = (await note(page)).some(n => n.title === 'Rejected');
   return stays ? pass('"' + text.slice(0, 120) + '"') : fail('notebook missing');
+}},
+{ id: 'G10', kind: 'B', area: A, name: 'A delayed Google script can continue from a fresh click', matrix: 'once', run: async (page, { base }) => {
+  await page.addInitScript(() => {
+    const activation = navigator.userActivation;
+    window.__waitingForGoogle = true;
+    Object.defineProperty(navigator, 'userActivation', {
+      get: () => window.__waitingForGoogle ? { isActive: false } : activation
+    });
+  });
+  const store = await start(page, base);
+  await open(page); await click(page, 'driveSignIn');
+  await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
+  const before = await page.evaluate(() => { window.__waitingForGoogle = false; return window.__gsi.attempts.length; });
+  await signIn(page);
+  const attempt = await page.evaluate(() => window.__gsi.attempts[0]);
+  return before === 0 && store.contacted === 1 && attempt?.active && attempt.scope.endsWith('/drive.appdata') ?
+    pass('one script load and a fresh click opens the Drive consent window') : fail(JSON.stringify({ before, loads: store.contacted, attempt }));
+}},
+{ id: 'G11', kind: 'B', area: A, name: 'A blocked popup explains what happened and can be retried', run: async (page, { base }) => {
+  await start(page, base);
+  await page.addScriptTag({ content: GSI + "\nwindow.__gsi.error = 'popup_failed_to_open';" });
+  await open(page); await click(page, 'driveSignIn');
+  await page.waitForFunction(() => /blocked the Google window/.test(document.getElementById('driveStatus').textContent));
+  await page.evaluate(() => { delete window.__gsi.error; });
+  await signIn(page);
+  const attempts = await page.evaluate(() => window.__gsi.attempts);
+  return attempts.length === 2 && attempts.every(x => x.active) ? pass('blocked popup was explained, and the next click signed in') : fail(JSON.stringify(attempts));
+}},
+{ id: 'G12', kind: 'B', area: A, name: 'Incomplete consent leaves Google Drive disconnected until Drive access is granted', run: async (page, { base }) => {
+  const store = await start(page, base);
+  await page.addScriptTag({ content: GSI + "\nwindow.__gsi.scope = '';" });
+  await open(page); await click(page, 'driveSignIn');
+  await page.waitForFunction(() => /Drive access was not granted/.test(document.getElementById('driveStatus').textContent));
+  const before = await page.evaluate(() => window.NotesDrive.state());
+  const uploaded = store.posts;
+  await page.evaluate(() => { delete window.__gsi.scope; });
+  await signIn(page);
+  return !before.connected && uploaded === 0 && store.posts > 0 ? pass('nothing synced until consent included the requested Drive scope') : fail(JSON.stringify({ before, uploaded }));
+}},
+{ id: 'D12', kind: 'B', area: A, name: 'Reconnect verifies the original account before syncing any notebooks', run: async (page, { base }) => {
+  const store = await start(page, base, 'Private notebook');
+  await open(page); await signIn(page);
+  const listings = store.listings;
+  store.user = { permissionId: 'different-google-account', emailAddress: 'other@example.com' };
+  await page.evaluate(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 2 * 3600 * 1000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await click(page, 'driveSignIn');
+  await page.waitForFunction(() => /different Google account/.test(document.getElementById('driveStatus').textContent));
+  const state = await page.evaluate(() => ({ profile: window.NotesDrive.state().profile, hint: window.__gsi.attempts.at(-1).hint }));
+  return store.listings === listings && state.profile.email === 'test@example.com' && state.hint === 'test@example.com' &&
+    (await titles(page)).includes('Private notebook') ? pass('account mismatch stopped before listing or syncing and kept the original connection') : fail(JSON.stringify({ listings, now: store.listings, state }));
 }},
 ];
