@@ -2467,7 +2467,7 @@
       if (anglePointer === event.pointerId) return;
     }
     if (app.tool === 'select' && app.activePointerId === null && event.target === canvas) {
-      canvas.style.cursor = pdfWordAt(getPoint(event, null, true)) ? 'text' : 'crosshair';
+      canvas.style.cursor = pdfWordAt(getPoint(event, null, true)) ? 'text' : 'var(--page-cursor, crosshair)';
     }
     if (app.selectionDrawing && event.pointerId === app.activePointerId) {
       if (app.buttonSelecting && !isPenButtonHeld(event)) {
@@ -2741,7 +2741,7 @@
     canvasScroller.classList.toggle('placing-angle', isAngleTool());
     updateToolButtons(name);
     studio?.toolChanged(name);
-    canvas.style.cursor = name === 'eraser' ? 'none' : name === 'stroke-eraser' ? 'cell' : name === 'text' ? 'text' : name === 'scroll' ? 'grab' : name === 'select' ? 'crosshair' : 'crosshair';
+    canvas.style.cursor = name === 'eraser' ? 'none' : name === 'stroke-eraser' ? 'cell' : name === 'text' ? 'text' : name === 'scroll' ? 'grab' : name === 'select' ? 'var(--page-cursor, crosshair)' : 'var(--page-cursor, crosshair)';
     canvas.style.touchAction = 'none';
     var hints = {
       pen: 'Pen',
@@ -8414,13 +8414,19 @@
     var dx = event.clientX - before.x, dy = event.clientY - before.y;
     var other = Array.from(gesturePointers.values()).find(function (point) { return point !== before; });
     if (other) {
+      // A pinch only zooms, around where the fingers started. The page does not follow the fingers
+      // as well (that made it scroll while you zoomed), and nothing glides when they lift.
       var span = Math.max(10, Math.hypot(other.x - before.x, other.y - before.y));
       var next = Math.max(10, Math.hypot(other.x - event.clientX, other.y - event.clientY));
-      zoomAtScreen(next / span, (other.x + before.x) / 2, (other.y + before.y) / 2);
-      dx /= 2;
-      dy /= 2;
+      // The point between the fingers when the pinch began stays still under them for the whole pinch.
+      if (!other.anchor) other.anchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
+      zoomAtScreen(next / span, other.anchor.x, other.anchor.y);
+      before.pinched = other.pinched = true;
+      before.x = event.clientX; before.y = event.clientY;
+      return;
     }
-    panBoard(dx, dy, Boolean(other));
+    if (before.pinched) { before.x = event.clientX; before.y = event.clientY; return; } // the finger left after a pinch does not scroll
+    panBoard(dx, dy, false);
     if (event.pointerType === 'touch' && !other) trackFlick(before, dx, dy, event.timeStamp);
     before.x = event.clientX;
     before.y = event.clientY;
@@ -8456,7 +8462,7 @@
     if (!position) return;
     gesturePointers.delete(event.pointerId);
     if (position.temporary) showPenButtonState(false);
-    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && position.t && event.timeStamp - position.t < 140) startGlide(position);
+    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.t && event.timeStamp - position.t < 140) startGlide(position);
     if (gesturePointers.size) return;
     canvasScroller.classList.remove('paper-panning');
     if (displayMode() === 'canvas') saveCamera();

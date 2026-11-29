@@ -2,7 +2,7 @@
 // while customising the toolbar.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { pass, fail, openApp, openFirst, newNotebook, tool } from './lib.mjs';
+import { pass, fail, openApp, openFirst, newNotebook, tool, settings } from './lib.mjs';
 const require = createRequire(import.meta.url);
 const NAVDOC = 'Navigation and organisation', PEN = 'Pen, text, colour, laser and shapes', EDITOR = 'Notebook editor and pages', TOOLBAR = 'Toolbar', MATHS = 'Maths, graphs, handwriting and PDF';
 const fixture = fileURLToPath(new URL('./fixtures/three-pages.pdf', import.meta.url));
@@ -97,6 +97,44 @@ export default [
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(600);
   const moved = await scrollTop(page);
   return !state.labs && !state.lab && state.inLabs && state.strictInLabs && !state.inPen && moved > 100 ? pass(`off by default; its switch and strictness live in Labs, not Pen; a ${radius * 2}px contact scrolled ${Math.round(moved)}px`) : fail(JSON.stringify({ state, moved }));
+}},
+{ id: 'X6', kind: 'B', area: PEN, name: 'Pinching only zooms: the page does not scroll along with your fingers, and does not glide after they lift', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 3; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 300; }); await page.waitForTimeout(300);
+  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .6, drift = 90;
+  const scroller = () => page.evaluate(() => { const s = document.querySelector('.canvas-scroller'); return [Math.round(s.scrollTop), Math.round(s.scrollLeft)]; });
+  const fraction = ([x, y]) => page.evaluate(([x, y]) => { const r = document.getElementById('pageSheet').getBoundingClientRect(); return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.width, w: r.width }; }, [x, y]);
+  // The fingers spread apart while their midpoint drifts upward, as a real pinch does. A pinch should only change the zoom.
+  const startMid = [cx, cy], before = await fraction(startMid);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx - 40, y: cy, id: 1 }, { x: cx + 40, y: cy, id: 2 }] });
+  for (let i = 1; i <= 14; i++) {
+    const up = drift * i / 14, spread = i * 9;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - 40 - spread, y: cy - up, id: 1 }, { x: cx + 40, y: cy, id: 2 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - 40 - spread, y: cy - up, id: 1 }, { x: cx + 40 + spread, y: cy - up, id: 2 }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: cx + 166, y: cy - drift, id: 2 }] });
+  for (let i = 1; i <= 5; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 166 + i * 10, y: cy - drift - i * 22, id: 2 }] }); await page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const atLift = await scroller(); await page.waitForTimeout(900); const later = await scroller();
+  const after = await fraction(startMid);
+  const grew = after.w > before.w * 1.3, followed = Math.max(Math.abs(after.fx - before.fx), Math.abs(after.fy - before.fy)), glided = Math.abs(later[0] - atLift[0]) + Math.abs(later[1] - atLift[1]);
+  return grew && followed < .03 && glided <= 3 ? pass(`zoomed ${(after.w / before.w).toFixed(2)}×; the point where the fingers started stayed under them (off by ${(followed * 100).toFixed(1)}%) and did not glide (${glided}px)`) : fail(JSON.stringify({ grew, followed, glided, before, after }));
+}},
+{ id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);
+  return /^url\(/.test(c) && !/^crosshair/.test(c) ? pass('a custom 15px cross with a halo (' + c.slice(0, 40) + '…)') : fail(c.slice(0, 120));
+}},
+{ id: 'X8', kind: 'B', area: TOOLBAR, name: 'With the toolbar on a side, tool options are a column; with it at the bottom they stay a strip', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page); await tool(page, 'pen'); await page.waitForTimeout(400);
+  const read = () => page.evaluate(() => { const d = document.getElementById('activeToolDock').getBoundingClientRect(), o = document.getElementById('inkMenu'); const items = ['strokeSize', 'penStyle'].map(id => document.getElementById(id).getBoundingClientRect()); const pos = document.getElementById('floatingTools').dataset.position; return { pos, w: Math.round(d.width), h: Math.round(d.height), stacked: items[1].top > items[0].bottom - 2, column: getComputedStyle(o).flexDirection }; });
+  const side = await read();
+  await settings(page); await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'bottom'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  const bottom = await read();
+  const ok = side.pos !== 'bottom' && side.column === 'column' && side.stacked && side.w < 300 && bottom.pos === 'bottom' && bottom.column !== 'column' && !bottom.stacked && bottom.w > 300;
+  return ok ? pass(`beside a side toolbar: a ${side.w}×${side.h}px column; at the bottom: a ${bottom.w}px strip`) : fail(JSON.stringify({ side, bottom }));
 }},
 { id: 'N7', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
   await openApp(page, base);

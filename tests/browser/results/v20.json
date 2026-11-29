@@ -1,0 +1,17 @@
+{
+ "label": "v20",
+ "base": "http://localhost:8110/notes/",
+ "date": "2026-11-29T08:23:28.827Z",
+ "results": [
+  {
+   "id": "X7",
+   "area": "Pen, text, colour, laser and shapes",
+   "name": "The hover cursor over the page is a small custom cross, not the large system crosshair",
+   "kind": "B",
+   "w": 1440,
+   "pal": "paper",
+   "status": "pass",
+   "note": "a custom 15px cross with a halo (url(\"data:image/svg+xml,%3Csvg xmlns='ht…)"
+  }
+ ]
+}

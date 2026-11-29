@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.20 (29 Nov 2026): calmer pinch, smaller cross, vertical options
+### Fixed
+- **Pinching scrolled the page.** Each finger's movement was applied as a pan as well as the zoom, so the page followed the fingers (the point under them drifted by 13% of the page width in a test). A pinch now only zooms, around the point between the fingers when it began, and the finger left on the screen afterwards does not scroll or glide (X6).
+### Changed
+- **Hover cursor**: the page cursor is a small thin cross with a light halo (a data-URI cursor, set through `--page-cursor` because the editor sets the cursor per tool), not the system crosshair, which is large when a pen hovers (X7).
+- **Tool options beside a side toolbar are a column.** For Pen/Highlighter, Eraser, Select and Laser: blocks stack, colours form a grid, sliders and dropdowns fill the width with their labels above, the close button moves to the top right, and the panel scrolls if the screen is short. Top and bottom toolbars keep the horizontal strip (X8).
+
 ## 5.19.2 (29 Nov 2026): stay signed in through a reload
 ### Fixed
 - Signing in to Google looked like being signed out straight away: the access token was kept in memory only, so any page reload (a refresh, or the page reloading for an update) dropped it. It is now kept in session storage for the tab (gone when the tab closes, and Google ends it after about an hour), and automatic sync resumes after a reload (D10).

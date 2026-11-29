@@ -223,3 +223,43 @@
 #floatingTools .toolbar.nt-bar.is-editing .nt-tools { gap: 4px; }
 #floatingTools .toolbar.nt-bar .nt-customise,
 #floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-customise { margin: 0; }
+
+/* Tool options beside a side toolbar are a column, not a strip (5.20). Each block (heading, colours, sliders, dropdowns,
+   switches) stacks and fills the panel's width; the panel scrolls when the screen is short. Top and bottom toolbars keep the
+   horizontal strip. */
+@media screen {
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock {
+    display: block; width: 244px; max-width: calc(100% - var(--side-dock-x, 80px) - 12px);
+    max-height: calc(100dvh - 120px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding: var(--sp-2); border-radius: var(--r-lg); touch-action: pan-y;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options {
+    display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: var(--sp-3);
+    overflow: visible; padding: var(--sp-1) var(--sp-2); white-space: normal; touch-action: auto;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options[hidden] { display: none; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options > * { flex: none; max-width: 100%; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .ink-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .color-tools {
+    display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; gap: var(--sp-1); border: 0; padding: 0;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options :is(.color-swatch, .custom-color) { width: 30px; height: 30px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .ink-signature { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--sp-2); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penSample { width: 100%; height: auto; max-height: 56px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size {
+    display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label value" "range range"; row-gap: var(--sp-1); align-items: center;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size > span { grid-area: label; color: var(--muted); font-size: var(--fs-xs); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size output { grid-area: value; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size input { grid-area: range; width: 100%; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .menu-fields { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .menu-fields label { display: grid; gap: var(--sp-1); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .menu-fields label > span { color: var(--muted); font-size: var(--fs-xs); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options :is(select, #penStyle, #eraserBrush) { width: 100%; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #closeSubdock { position: absolute; top: var(--sp-2); right: var(--sp-2); order: 0; z-index: 1; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options > :first-child { margin-right: 28px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions label { display: grid; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-xs); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions .laser-colour { display: block; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions .laser-width { grid-template-columns: auto 1fr; align-items: center; gap: var(--sp-2); }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions :is(select, input[type="range"]) { width: 100%; font-size: var(--fs-sm); color: var(--ink); }
+}
