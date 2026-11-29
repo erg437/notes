@@ -8302,27 +8302,43 @@
     requestCameraUpdate();
   }
 
+  // The point of the page under the zoom's centre. It is kept as a fraction of the page's width and height, so it means the same
+  // thing at every zoom, and it is pinned back under the fingers after every layout. Measuring the page straight after changing its
+  // size is not enough: on a real touchscreen the browser's layout lagged behind the change by a few steps (the page measured the
+  // same size before and after, so the scroll never followed and the proportional scroll in the resize handler dragged the view to
+  // another page); pinning after the layout that really happened cannot be fooled by that (5.23.6).
+  var zoomPin = null;
+  function pinToAnchor() {
+    if (!zoomPin || displayMode() === 'canvas') return;
+    var r = pageSheet.getBoundingClientRect();
+    if (!r.width) return;
+    var dx = r.left + zoomPin.fx * r.width - zoomPin.sx, dy = r.top + zoomPin.fy * r.width - zoomPin.sy;
+    if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
+    canvasScroller.scrollTo({ left: canvasScroller.scrollLeft + dx, top: canvasScroller.scrollTop + dy, behavior: 'instant' });
+    lastScroll = canvasScroller.scrollTop;
+    lastHorizontalScroll = canvasScroller.scrollLeft;
+    if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin', 'dx ' + Math.round(dx) + ' dy ' + Math.round(dy) + ' → top ' + Math.round(canvasScroller.scrollTop) + ' left ' + Math.round(canvasScroller.scrollLeft) + ' width ' + Math.round(r.width));
+  }
+  function zoomPinActive() { return zoomPin && performance.now() - zoomPin.t < 700; }
   function zoomAtScreen(factor, screenX, screenY, targetZoom) {
     var rect = pageSheet.getBoundingClientRect();
     if (displayMode() === 'canvas') {
       zoomPaper(factor, screenX - rect.left, screenY - rect.top);
       return;
     }
-    var oldZoom = app.pageZoom, before = pageScale();
-    var x = (screenX - rect.left) * before, y = (screenY - rect.top) * before;
+    var oldZoom = app.pageZoom;
+    var now = performance.now();
+    if (!zoomPin || now - zoomPin.t > 350 || Math.abs(zoomPin.sx - screenX) > 2 || Math.abs(zoomPin.sy - screenY) > 2) {
+      zoomPin = { fx: (screenX - rect.left) / Math.max(1, rect.width), fy: (screenY - rect.top) / Math.max(1, rect.width), sx: screenX, sy: screenY, t: now };
+    }
+    zoomPin.t = now;
     var debugFrom = window.NotesTouchDebug && { top: Math.round(canvasScroller.scrollTop), left: Math.round(canvasScroller.scrollLeft) };
     app.pageZoom = boundedNumber(targetZoom ?? oldZoom * factor, .3, 4, oldZoom);
     if (app.pageZoom === oldZoom) return;
     currentNote().pageZoom = app.pageZoom;
     ensureScrollRoom();
-    var after = pageScale(), next = pageSheet.getBoundingClientRect();
-    var wantLeft = canvasScroller.scrollLeft + next.left + x / after - screenX, wantTop = canvasScroller.scrollTop + next.top + y / after - screenY;
-    // Instant, not animated, and checked: the page must be where it should be before the next pinch step measures it.
-    canvasScroller.scrollTo({ left: wantLeft, top: wantTop, behavior: 'instant' });
-    var scrollMiss = Math.abs(canvasScroller.scrollTop - Math.min(wantTop, canvasScroller.scrollHeight - canvasScroller.clientHeight)) > 1.5 ||
-      Math.abs(canvasScroller.scrollLeft - Math.min(wantLeft, canvasScroller.scrollWidth - canvasScroller.clientWidth)) > 1.5;
-    if (scrollMiss) { canvasScroller.scrollLeft = wantLeft; canvasScroller.scrollTop = wantTop; }
-    if (debugFrom) window.NotesTouchDebug.detail({ rectTop: rect.top, nextTop: next.top, before: before, after: after, wantTop: wantTop, wantLeft: wantLeft, gotTop: canvasScroller.scrollTop, gotLeft: canvasScroller.scrollLeft, sh: canvasScroller.scrollHeight, ch: canvasScroller.clientHeight, sw: canvasScroller.scrollWidth, cw: canvasScroller.clientWidth, miss: scrollMiss, behaviour: getComputedStyle(canvasScroller).scrollBehavior, overflowY: getComputedStyle(canvasScroller).overflowY, touchAction: getComputedStyle(canvasScroller).touchAction });
+    pinToAnchor();
+    requestAnimationFrame(pinToAnchor);
     lastScroll = canvasScroller.scrollTop;
     lastHorizontalScroll = canvasScroller.scrollLeft;
     lastPageWidth = pageSheet.clientWidth;
@@ -9333,7 +9349,10 @@
     ensureScrollRoom();
     var width = pageSheet.clientWidth;
     if (!width) return;
-    if (lastPageWidth && !app.printing && width !== lastPageWidth) {
+    if (zoomPinActive()) {
+      // A zoom in progress: keep the point under the fingers, not the proportional scroll below (5.23.6).
+      pinToAnchor();
+    } else if (lastPageWidth && !app.printing && width !== lastPageWidth) {
       bookTurn?.cancel();
       if (displayMode() === 'book') {
         canvasScroller.scrollTop = 0;

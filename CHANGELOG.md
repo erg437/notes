@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.6 (29 Nov 2026): pinch zoom stays on the spot you pinch
+### Fixed
+- **Pinch and trackpad zoom drifted to another page.** The user's 5.23.5 diagnostics log showed, at every zoom step, `rectTop` equal to `nextTop` and `before` equal to `after`: after the zoom changed the page's size, the browser still measured the old size (the layout lagged by several steps), so the scroll compensation computed zero and the scroll position never moved. The resize handler then caught up and scaled `scrollTop` proportionally (`scrollTop × newWidth / oldWidth`, about the top of the document), which is what dragged the view from the pinched page to a far-off one. Ctrl+wheel only worked because its steps are slow enough for the layout to settle; a trackpad pinch is a fast stream of the same events.
+  - The point under the zoom's centre is now stored once as a fraction of the page (`zoomPin`), and put back under the fingers or pointer by `pinToAnchor` straight after the zoom step, on the next animation frame and in the resize observer, which runs after the layout that really happened.
+  - While a zoom pin is active (700 ms after the last step) the proportional scroll in the resize handler is skipped.
+  - X17 simulates the lag (the page reports its previous width until the next animation frame) for a two-finger pinch and a ctrl+wheel pinch: on 5.23.4 the point drifted 35% (touch) and 83% (trackpad), now under 0.1% / vertical-exact.
+
 ## 5.23.5 (29 Nov 2026): pinch scroll check
 ### Fixed
 - A diagnostics log from the user's Windows touchscreen showed every zoom step changing the page size while `scrollTop` and `scrollLeft` stayed exactly where they were (`scrollTop 1395→1395`, 200 steps), so the point under the fingers drifted and a pinch at the end of a short document finished on another page. The cause on that machine is not yet known (the same pinch moves the scroll position correctly in headless Chromium at 1280×800 and 1000×600, DPR 1.5, 5 and 24 pages). Each step now scrolls with `scrollTo({behavior: 'instant'})`, checks the result against the clamped target and, if it missed, assigns the position directly. The diagnostics log gets a `zoom+` line per step with the measured rectangles, scales, wanted and reached scroll positions, scroll extents and the scroller's computed scroll-behavior, overflow and touch-action.

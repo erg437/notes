@@ -198,6 +198,38 @@ export default [
   await page.goto(base + '?debug=off'); await page.waitForTimeout(600);
   return hidden && viaHash && viaSwitch && shown.api && /ZOOM factor/.test(shown.text) ? pass('off by default; ?debug=touch (also after the #) or the Labs switch turns on a panel listing pointers and zoom steps') : fail(JSON.stringify({ hidden, api: shown.api, viaHash, viaSwitch, text: shown.text.slice(0, 100) }));
 }},
+{ id: 'X17', kind: 'B', area: PEN, name: 'Zoom keeps the point under the fingers (touch) and the pointer (trackpad pinch) even when the browser\'s layout lags behind the zoom', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 4; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(80); await page.keyboard.press('Escape'); }
+  // A real touchscreen measured the page at its old size for a few zoom steps after each change. Simulate it: the page's width and
+  // height are only reported fresh once an animation frame has passed since the last change (the position follows the scroll).
+  await page.evaluate(() => {
+    const sheet = document.getElementById('pageSheet'), rectOf = sheet.getBoundingClientRect.bind(sheet), widthOf = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth').get;
+    let seen = rectOf(), seenW = widthOf.call(sheet);
+    const refresh = () => { seen = rectOf(); seenW = widthOf.call(sheet); requestAnimationFrame(refresh); };
+    requestAnimationFrame(refresh);
+    sheet.getBoundingClientRect = () => { const f = rectOf(); return new DOMRect(f.left, f.top, seen.width, seen.height); };
+    Object.defineProperty(sheet, 'clientWidth', { get: () => seenW });
+  });
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 2400; }); await page.waitForTimeout(400);
+  const fraction = ([x, y]) => page.evaluate(([x, y]) => { const s = document.getElementById('pageSheet'), r = s.getBoundingClientRect.call ? Element.prototype.getBoundingClientRect.call(s) : s.getBoundingClientRect(); return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.width, w: r.width }; }, [x, y]);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .6, mid = [cx, cy];
+  const b1 = await fraction(mid);
+  await send('touchStart', [{ x: cx - 60, y: cy, id: 1 }, { x: cx + 60, y: cy, id: 2 }]);
+  for (let i = 1; i <= 24; i++) { await send('touchMove', [{ x: cx - 60 - i * 6, y: cy, id: 1 }, { x: cx + 60 + i * 6, y: cy, id: 2 }]); await page.waitForTimeout(16); }
+  await send('touchEnd', []); await page.waitForTimeout(700);
+  const a1 = await fraction(mid), touchOff = Math.max(Math.abs(a1.fx - b1.fx), Math.abs(a1.fy - b1.fy));
+  // Trackpad pinch arrives as ctrl+wheel events at one point.
+  const zoomWheel = (x, y, dy, n) => page.evaluate(([x, y, dy, n]) => { const s = document.querySelector('.canvas-scroller'); let k = 0; return new Promise(done => { const tick = () => { s.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true })); if (++k < n) setTimeout(tick, 16); else done(); }; tick(); }); }, [x, y, dy, n]);
+  await zoomWheel(cx, cy, 80, 30); await page.waitForTimeout(700); // back to a small zoom first
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 900; }); await page.waitForTimeout(400);
+  const pt = [cx, cy - 80], b2 = await fraction(pt);
+  await zoomWheel(pt[0], pt[1], -20, 24);
+  await page.waitForTimeout(700);
+  const a2 = await fraction(pt), wheelOff = Math.max(Math.abs(a2.fx - b2.fx), Math.abs(a2.fy - b2.fy));
+  return a1.w > b1.w * 1.3 && a2.w > b2.w * 1.2 && touchOff < .04 && wheelOff < .04 ? pass(`with a laggy layout the point stayed under the fingers (off ${(touchOff * 100).toFixed(1)}%) and under the pointer for a trackpad pinch (off ${(wheelOff * 100).toFixed(1)}%)`) : fail(JSON.stringify({ touchOff, wheelOff, w: [b1.w, a1.w, b2.w, a2.w] }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);
