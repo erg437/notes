@@ -2,6 +2,12 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.8 (29 Nov 2026): pinch zoom shows while you pinch
+### Fixed
+- **The zoom only appeared once the fingers lifted** (5.23.7 on the user's laptop). Every pinch step resized and redrew every visible page (canvas tiles, PDF page bitmaps, ink), so a long PDF could not keep up and the screen only caught up at the end. A 50-step pinch on a 24-page PDF at 4× CPU throttling took 53 s of main-thread time (5.23.5, 5.23.6); it now takes under 9 s.
+- While the fingers move (or a trackpad pinch continues) the page is only scaled on screen: a CSS `transform: scale()` on `#pageSheet` with the pinched spot as its fixed point (`liveZoomBy`), the scroller's overflow held at `hidden` so the scaled page cannot add or remove scrollbars, and the zoom label updating live. The real zoom is applied once by `commitLiveZoom` when the pinch ends (fewer than two fingers), when a trackpad pinch has been quiet for 140 ms, or before any other zoom or scroll, with the 5.23.6/5.23.7 pin keeping the pinched spot in place. The infinite canvas keeps its own camera zoom.
+- X18 checks the page shows ≥1.8× while the fingers are still moving and settles to the same zoom, with the spot in place, after they lift.
+
 ## 5.23.7 (29 Nov 2026): smoother pinch zoom
 ### Improved
 - 5.23.6 held the pinched spot correctly but only after the browser had laid the page out, so the correction landed a frame late and the zoom looked less fluid. In the vertical layout the page's width is exactly the width just set (`app.pagedWidthPx`), known before layout, so the first correction in each step is exact; the follow-up pin is one animation frame at most (`pinSoon`, not one per step) and the resize observer only makes the small leftovers. X17 (laggy layout) and X6/X15 pass.

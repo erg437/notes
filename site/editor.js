@@ -8328,6 +8328,7 @@
   }
   function zoomPinActive() { return zoomPin && performance.now() - zoomPin.t < 700; }
   function zoomAtScreen(factor, screenX, screenY, targetZoom) {
+    commitLiveZoom();
     var rect = pageSheet.getBoundingClientRect();
     if (displayMode() === 'canvas') {
       zoomPaper(factor, screenX - rect.left, screenY - rect.top);
@@ -8358,6 +8359,39 @@
     renderPdfTextSelection();
     if (isAngleTool()) drawAnglePreview(angleHover);
     updatePlacement();
+  }
+
+  // Pinching changes the page's size, which means laying out and redrawing every visible page for each step: on a long PDF that was
+  // slow enough that the zoom only showed once the fingers lifted. While the fingers (or a trackpad pinch) are moving, the page is
+  // only scaled on the screen (a CSS transform, which costs next to nothing and cannot disturb the layout or the scroll position) with
+  // the spot you pinched as its fixed point; the real zoom is applied once, when the pinch ends (5.23.8).
+  var liveZoom = null;
+  function liveZoomBy(factor, screenX, screenY, idleMs) {
+    if (displayMode() === 'canvas') { zoomAtScreen(factor, screenX, screenY); return; }
+    if (!liveZoom) {
+      var rect = pageSheet.getBoundingClientRect();
+      liveZoom = { scale: 1, base: app.pageZoom, sx: screenX, sy: screenY, ox: screenX - rect.left, oy: screenY - rect.top, overflow: canvasScroller.style.overflow, timer: 0 };
+      pageSheet.style.transformOrigin = liveZoom.ox + 'px ' + liveZoom.oy + 'px';
+      pageSheet.style.willChange = 'transform';
+      canvasScroller.style.overflow = 'hidden'; // the scaled page must not add or remove scrollbars (and so resize the layout) mid-pinch
+    }
+    liveZoom.scale = Math.min(4 / liveZoom.base, Math.max(.3 / liveZoom.base, liveZoom.scale * factor));
+    pageSheet.style.transform = 'scale(' + liveZoom.scale.toFixed(4) + ')';
+    document.getElementById('resetCanvas').textContent = Math.round(liveZoom.base * liveZoom.scale * 100) + '%';
+    clearTimeout(liveZoom.timer);
+    if (idleMs) liveZoom.timer = setTimeout(commitLiveZoom, idleMs);
+  }
+  function commitLiveZoom() {
+    if (!liveZoom) return;
+    var z = liveZoom;
+    liveZoom = null;
+    clearTimeout(z.timer);
+    pageSheet.style.transform = '';
+    pageSheet.style.transformOrigin = '';
+    pageSheet.style.willChange = '';
+    canvasScroller.style.overflow = z.overflow;
+    zoomAtScreen(1, z.sx, z.sy, z.base * z.scale);
+    saveSoon();
   }
 
   function zoomFromCentre(factor, target) {
@@ -8412,7 +8446,7 @@
     var empty = !interactive && (app.readOnly || !objectTakesPointer || app.tool === 'scroll' && !movable);
     // The first finger of a touch is the primary pointer: no other finger is down, so anything still remembered from an earlier
     // touch (a finger lifted somewhere the page never heard about) is stale and must not pair with this finger as a pinch (5.23.2).
-    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
+    if (touch && event.isPrimary) { commitLiveZoom(); touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
     if (touch && !interactive) {
       touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (touchPointers.size === 2 && !app.drag && !app.selectionGesture && !movable) {
@@ -8479,7 +8513,7 @@
       // whole, not on either finger: when it lived on one finger, the other finger's moves made a fresh anchor from wherever the
       // fingers had drifted to, and the page jumped about (zooming into a different page from the one pinched).
       if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
-      zoomAtScreen(next / span, pinchAnchor.x, pinchAnchor.y);
+      liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
       before.pinched = other.pinched = true;
       before.x = event.clientX; before.y = event.clientY;
       return;
@@ -8520,7 +8554,7 @@
     var position = gesturePointers.get(event.pointerId);
     if (!position) return;
     gesturePointers.delete(event.pointerId);
-    if (gesturePointers.size < 2) pinchAnchor = null;
+    if (gesturePointers.size < 2) { pinchAnchor = null; commitLiveZoom(); }
     if (position.temporary) showPenButtonState(false);
     // A finger tap on empty page deselects, as a click does with a mouse or pen. A finger that moved is a scroll, not a tap.
     if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.startT !== undefined &&
@@ -8558,10 +8592,11 @@
   canvasScroller.addEventListener('wheel', function (event) {
     if (event.defaultPrevented) return;
     var mode = displayMode(), unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 240 : 1;
+    if (!(event.ctrlKey || event.metaKey)) commitLiveZoom();
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
       var factor = Math.exp(-Math.max(-480, Math.min(480, event.deltaY * unit)) * .002);
-      zoomAtScreen(factor, event.clientX, event.clientY);
+      liveZoomBy(factor, event.clientX, event.clientY, 140);
       clearTimeout(app.cameraTimer);
       app.cameraTimer = setTimeout(displayMode() === 'canvas' ? saveCamera : saveSoon, 240);
     } else if (mode === 'canvas') {

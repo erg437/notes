@@ -230,6 +230,22 @@ export default [
   const a2 = await fraction(pt), wheelOff = Math.max(Math.abs(a2.fx - b2.fx), Math.abs(a2.fy - b2.fy));
   return a1.w > b1.w * 1.3 && a2.w > b2.w * 1.2 && touchOff < .04 && wheelOff < .04 ? pass(`with a laggy layout the point stayed under the fingers (off ${(touchOff * 100).toFixed(1)}%) and under the pointer for a trackpad pinch (off ${(wheelOff * 100).toFixed(1)}%)`) : fail(JSON.stringify({ touchOff, wheelOff, w: [b1.w, a1.w, b2.w, a2.w] }));
 }},
+{ id: 'X18', kind: 'B', area: PEN, name: 'A pinch shows the zoom while the fingers are still moving, and settles to the real zoom when they lift', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 4; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(80); await page.keyboard.press('Escape'); }
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 1500; }); await page.waitForTimeout(400);
+  const read = ([x, y]) => page.evaluate(([x, y]) => { const s = document.getElementById('pageSheet'), r = s.getBoundingClientRect(); return { shown: r.width, layout: s.clientWidth, fy: (y - r.top) / r.width, fx: (x - r.left) / r.width, label: document.getElementById('resetCanvas').textContent }; }, [x, y]);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .6, mid = [cx, cy];
+  const before = await read(mid);
+  await send('touchStart', [{ x: cx - 50, y: cy, id: 1 }, { x: cx + 50, y: cy, id: 2 }]);
+  for (let i = 1; i <= 16; i++) { await send('touchMove', [{ x: cx - 50 - i * 8, y: cy, id: 1 }, { x: cx + 50 + i * 8, y: cy, id: 2 }]); await page.waitForTimeout(16); }
+  const during = await read(mid);
+  await send('touchEnd', []); await page.waitForTimeout(700);
+  const after = await read(mid);
+  const shownDuring = during.shown > before.shown * 1.8, settled = Math.abs(after.layout / before.layout - during.shown / before.shown) < .06 && after.shown === after.layout, held = Math.abs(after.fy - before.fy) < .03 && Math.abs(after.fx - before.fx) < .03;
+  return shownDuring && settled && held ? pass(`the page showed ${(during.shown / before.shown).toFixed(2)}× while the fingers moved (label ${during.label}), then settled at ${(after.layout / before.layout).toFixed(2)}× with the pinched spot in place`) : fail(JSON.stringify({ before, during, after }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);
