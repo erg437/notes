@@ -898,7 +898,9 @@
     // Printing draws every page at once, so the resolution steps down for long notebooks to stay within memory.
     var pages = currentNote().pageHeight / PAGE_HEIGHT;
     // Printed pages get about 2400px across for short notebooks (about 300 dpi on A4), stepping down for long ones to stay in memory.
-    var printWidth = pages <= 8 ? 2400 : pages <= 16 ? 1800 : pages <= 30 ? 1300 : 900;
+    // The width also respects a memory budget (about 45 million pixels across all the pages' ink and PDF layers), because a browser
+    // quietly leaves canvases blank once there are too many large ones.
+    var printWidth = Math.max(700, Math.min(2400, Math.sqrt(45e6 / Math.max(1, pages) / (PAGE_HEIGHT / PAGE_WIDTH))));
     var density = app.printing ? Math.max(1, printWidth / Math.max(1, PAGE_WIDTH * scale)) : Math.min(2, window.devicePixelRatio || 1);
     return indices.map(function (index) {
       var tile = layer.querySelector('[data-tile="' + index + '"]');
@@ -9521,7 +9523,11 @@
     if (document.body.classList.contains('gallery-open')) studio.enter();
     if (app.drawerOpen) setDrawerOpen(false);
     // PDF pages load on demand as you scroll; printing needs all of them ready first, or they print blank.
-    if (lastPdfPage(note)) { showToast('Preparing the PDF pages…'); await loadAllPdfPages(note); }
+    if (lastPdfPage(note)) {
+      showToast('Preparing the PDF pages…');
+      var notReady = await loadAllPdfPages(note);
+      if (notReady) showToast(notReady + (notReady === 1 ? ' page' : ' pages') + ' of this PDF could not be prepared and may print blank. Close other tabs and try again.');
+    }
     window.print();
   });
   // Ctrl+P and ⌘P go through the same preparation as the menu item, so PDF pages are never left out.
@@ -9555,17 +9561,33 @@
   }
   function removePrintStyle() { if (printStyle) { printStyle.remove(); printStyle = null; } }
 
+  // Every page of a PDF notebook, loaded and ready to draw. A page that fails to decode falls back to the plainly loaded
+  // image, and a page that still cannot be prepared is reported instead of printing blank without a word (5.21).
   function loadAllPdfPages(note) {
-    var keys = Object.values(note.pdfPages || {});
-    return Promise.all(keys.map(function (key) {
-      var cached = app.pdfCache[key];
-      if (cached && cached.complete && cached.naturalWidth) return null;
+    var keys = Object.values(note.pdfPages || {}), failed = [];
+    var ready = function (key) { var cached = app.pdfCache[key]; return cached && cached.complete && cached.naturalWidth; };
+    var loadOne = function (key) {
+      if (ready(key)) return null;
       return loadPdfRaster(key).then(function (dataUrl) {
-        if (!dataUrl) return null;
+        if (!dataUrl) { failed.push(key); return null; }
         var image = new Image(); image.src = dataUrl;
-        return image.decode().then(function () { app.pdfCache[key] = image; }, function () {});
-      }).catch(function () {});
-    }));
+        return image.decode().catch(function () {
+          return new Promise(function (resolve) { if (image.complete) resolve(); else { image.onload = resolve; image.onerror = resolve; } });
+        }).then(function () {
+          if (image.complete && image.naturalWidth) app.pdfCache[key] = image; else failed.push(key);
+        });
+      }).catch(function () { failed.push(key); });
+    };
+    // A few at a time, so a long PDF does not decode everything at once.
+    var queue = keys.slice(), workers = [];
+    var work = function () { var key = queue.shift(); return key === undefined ? null : Promise.resolve(loadOne(key)).then(work); };
+    for (var i = 0; i < 3; i += 1) workers.push(work());
+    return Promise.all(workers).then(function () {
+      var missing = keys.filter(function (key) { return !ready(key); });
+      if (!missing.length) return 0;
+      failed.length = 0; // one more try for the stragglers
+      return Promise.all(missing.map(loadOne)).then(function () { return keys.filter(function (key) { return !ready(key); }).length; });
+    });
   }
 
   var titleAtStart='';

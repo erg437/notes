@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.22 (29 Nov 2026): smarter graph fit, steadier pinch, vertical strip fixes
+### Fixed
+- **Pen and finger could not drag the vertical sliders** in the tool strip (5.21 regression, caught by P19): the slider driver followed only sideways movement. It now follows y for vertical sliders (`pen-touch.js`).
+- **Pinching moved the whole document.** Only the canvas had `touch-action: none`; the infinite canvas allowed `pan-y` and the areas around the paper allowed the browser's own pinch-zoom, which slid the entire page, header and toolbar included. While editing, `body` is `pan-x pan-y` (no pinch-zoom) and every page area is `none`; the Library keeps the browser's zoom (X13).
+- **Graph auto-scaling.** `fitGraphRanges` kept a fixed x window of −6 to 6. It now also looks for roots (real sign changes only) and turning points within ±300 and, when there are a few outside the usual window, frames them (x² − 4000, (x − 30)², x² − 40x + 300); a function defined only for positive x (ln x, √x) fills the view; the narrow-to-key-points step no longer squeezes a gentle curve (0.01x²) into a line; a wave keeps the usual window (X12).
+- **PDF export:** page preparation retries a page whose image fails to decode, falls back to the plainly loaded image, reports pages that still cannot be prepared, loads three at a time, and the print canvases stay within a memory budget (about 45 million pixels across all pages) so a long PDF does not come out with later pages blank.
+### Improved
+- Vertical strip: the pen style picker is centred (the labelled controls' two-column grid left it off-centre and overflowing), the Select strip's *Quick convert* has an icon, and the divider above selection commands is a line above them rather than beside.
+
 ## 5.21 (29 Nov 2026): a real vertical tool strip, taps deselect, higher derivatives
 ### Changed
 - **Vertical tool strip** (replaces 5.20's stacked block). Beside a side toolbar the options are a slim strip designed for a column: Pen/Highlighter, Whole stroke/Precision and Object/Lasso as icon-only stacked switches (the words stay for screen readers); colours in two columns with the wheel below; sliders stand up (`writing-mode: vertical-lr`) with the value beneath; the pen style picker shows only its stroke sample; Auto-lock and Snap to grid are a box with a short label under it; selection commands are icon-only; the close button is a small × at the top. The pen strip is 66px wide, the eraser 70px. Markup gained icons in the eraser switch and wrapped labels so they can be hidden (X10, X8, T6).

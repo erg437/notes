@@ -40,9 +40,12 @@ export default [
   const drag = async (sel, kind) => {
     const r = await page.locator(sel).boundingBox(); if (!r) return 'hidden';
     await page.evaluate(sel => { const s = document.querySelector(sel); s.value = s.min; s.dispatchEvent(new Event('input', { bubbles: true })); }, sel);
-    const y = r.y + r.height / 2, x0 = r.x + 3, x1 = r.x + r.width - 3;
-    if (kind === 'touch') await fingerDrag(page, cdp, [x0, y], [x1 - x0, 0]);
-    else await penPath(page, cdp, Array.from({ length: 11 }, (_, i) => [x0 + (x1 - x0) * i / 10, y]));
+    // Sliders beside a side toolbar are vertical (since 5.21): drag along the slider, from its minimum end to its maximum end.
+    const vertical = await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).writingMode.startsWith('vertical'), sel);
+    const rtl = await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).direction === 'rtl', sel);
+    const from = vertical ? [r.x + r.width / 2, rtl ? r.y + r.height - 3 : r.y + 3] : [r.x + 3, r.y + r.height / 2], to = vertical ? [r.x + r.width / 2, rtl ? r.y + 3 : r.y + r.height - 3] : [r.x + r.width - 3, r.y + r.height / 2];
+    if (kind === 'touch') await fingerDrag(page, cdp, from, [to[0] - from[0], to[1] - from[1]]);
+    else await penPath(page, cdp, Array.from({ length: 11 }, (_, i) => [from[0] + (to[0] - from[0]) * i / 10, from[1] + (to[1] - from[1]) * i / 10]));
     const v = await page.locator(sel).inputValue(), max = await page.locator(sel).getAttribute('max');
     return +v >= +max * .8 ? 'ok' : `stuck at ${v}`;
   };

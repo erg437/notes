@@ -15,12 +15,15 @@
   'use strict';
   var active = null;
 
-  function valueAt(slider, clientX) {
+  // Horizontal sliders follow the pointer's x; vertical ones (the tool strip beside a side toolbar) follow its y.
+  function valueAt(slider, event) {
     var rect = slider.getBoundingClientRect();
     var min = Number(slider.min || 0), max = Number(slider.max || 100);
     var step = slider.step === 'any' ? 0 : Number(slider.step || 1);
-    var ratio = rect.width ? Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) : 0;
-    if (getComputedStyle(slider).direction === 'rtl') ratio = 1 - ratio;
+    var style = getComputedStyle(slider), vertical = style.writingMode.indexOf('vertical') === 0;
+    var span = vertical ? rect.height : rect.width;
+    var ratio = span ? Math.min(1, Math.max(0, ((vertical ? event.clientY - rect.top : event.clientX - rect.left)) / span)) : 0;
+    if (style.direction === 'rtl') ratio = 1 - ratio;
     var value = min + ratio * (max - min);
     if (step) value = min + Math.round((value - min) / step) * step;
     var decimals = String(step).split('.')[1]?.length || 0;
@@ -40,13 +43,13 @@
     active = { slider: slider, id: event.pointerId, start: slider.value };
     try { slider.setPointerCapture(event.pointerId); } catch (error) { /* Capture is optional; window listeners still follow. */ }
     slider.focus({ preventScroll: true });
-    setValue(slider, valueAt(slider, event.clientX));
+    setValue(slider, valueAt(slider, event));
   }, true);
 
   window.addEventListener('pointermove', function (event) {
     if (!active || event.pointerId !== active.id) return;
     event.preventDefault();
-    setValue(active.slider, valueAt(active.slider, event.clientX));
+    setValue(active.slider, valueAt(active.slider, event));
   }, { capture: true, passive: false });
 
   function finish(event) {

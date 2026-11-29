@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.21"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.21">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.22"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.22">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.21"></script>
+  <script src="./palette.js?v=5.22"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -21,35 +21,35 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.21">
+  <link rel="stylesheet" href="./legacy.css?v=5.22">
   <script async src="./vendor/mathjax/tex-chtml.js"></script>
-  <script defer src="./engine.js?v=5.21"></script>
+  <script defer src="./engine.js?v=5.22"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="./vendor/pdfjs/pdf.min.js"></script>
-  <script defer src="./pen-touch.js?v=5.21"></script>
-  <script defer src="./study.js?v=5.21"></script>
-  <script defer src="./math-actions.js?v=5.21"></script>
-  <script defer src="./handwriting.js?v=5.21"></script>
-  <script defer src="./pdf-text.js?v=5.21"></script>
-  <script defer src="./paper-grid.js?v=5.21"></script>
-  <script defer src="./graph-inspect.js?v=5.21"></script>
-  <script defer src="./notebook.js?v=5.21"></script>
-  <script defer src="./workspace-tools.js?v=5.21"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.21">
-  <script defer src="./paper-geometry.js?v=5.21"></script>
-  <script defer src="./ink-geometry.js?v=5.21"></script>
-  <script defer src="./stroke-geometry.js?v=5.21"></script>
-  <script defer src="./graph-maths.js?v=5.21"></script>
-  <script defer src="./math-calculate.js?v=5.21"></script>
-  <script defer src="./ink-reading.js?v=5.21"></script>
-  <script defer src="./toolbar.js?v=5.21"></script>
-  <script defer src="./library.js?v=5.21"></script>
-  <script defer src="./studio.js?v=5.21"></script>
-  <script defer src="./ink-studio.js?v=5.21"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.21">
-  <link rel="stylesheet" href="./ui.css?v=5.21">
-  <script defer src="./book-turn.js?v=5.21"></script>
-  <script defer src="./editor.js?v=5.21"></script>
-  <script defer src="./drive.js?v=5.21"></script>
+  <script defer src="./pen-touch.js?v=5.22"></script>
+  <script defer src="./study.js?v=5.22"></script>
+  <script defer src="./math-actions.js?v=5.22"></script>
+  <script defer src="./handwriting.js?v=5.22"></script>
+  <script defer src="./pdf-text.js?v=5.22"></script>
+  <script defer src="./paper-grid.js?v=5.22"></script>
+  <script defer src="./graph-inspect.js?v=5.22"></script>
+  <script defer src="./notebook.js?v=5.22"></script>
+  <script defer src="./workspace-tools.js?v=5.22"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.22">
+  <script defer src="./paper-geometry.js?v=5.22"></script>
+  <script defer src="./ink-geometry.js?v=5.22"></script>
+  <script defer src="./stroke-geometry.js?v=5.22"></script>
+  <script defer src="./graph-maths.js?v=5.22"></script>
+  <script defer src="./math-calculate.js?v=5.22"></script>
+  <script defer src="./ink-reading.js?v=5.22"></script>
+  <script defer src="./toolbar.js?v=5.22"></script>
+  <script defer src="./library.js?v=5.22"></script>
+  <script defer src="./studio.js?v=5.22"></script>
+  <script defer src="./ink-studio.js?v=5.22"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.22">
+  <link rel="stylesheet" href="./ui.css?v=5.22">
+  <script defer src="./book-turn.js?v=5.22"></script>
+  <script defer src="./editor.js?v=5.22"></script>
+  <script defer src="./drive.js?v=5.22"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -275,7 +275,7 @@
           </div>
           <label class="dock-switch-label" title="Select whole strokes when enabled"><input type="checkbox" id="selectAutoLock"><span>Auto-lock</span></label>
           <label class="dock-switch-label" title="Moving and resizing line up with the paper grid"><input type="checkbox" id="selectGridSnap"><span>Snap to grid</span></label>
-          <div class="dock-actions" id="selectionCommands"><button type="button" class="dock-command" id="quickInk" hidden>Quick convert</button>
+          <div class="dock-actions" id="selectionCommands"><button type="button" class="dock-command" id="quickInk" title="Quick convert" hidden><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Quick convert</span></button>
             <button class="dock-command" id="toolbarConvert" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-convert"/></svg><span>Convert</span></button>
             <button class="dock-command" id="toolbarMath" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-calculator"/></svg><span>Maths actions</span></button>
             <button class="dock-command" id="selectionPlot" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg><span>Plot</span></button>
@@ -692,7 +692,8 @@
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.21</strong><span>A real vertical tool strip, taps deselect, higher derivatives</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The pen’s options become a slim strip beside a vertical toolbar, a finger tap deselects, and Differentiate goes up to the 10th derivative.</p><div class="release-topics"><details class="release-topic"><summary>Vertical tool strip</summary><p>Beside a vertical toolbar, the options for the pen, eraser, select and laser are now a narrow strip made for a column instead of a block: icon-only switches, colours in two columns, sliders that stand up with their value underneath, and a pen style picker that shows only its sample. The pen strip is about 66px wide. Above or below the toolbar they stay a horizontal strip.</p></details><details class="release-topic"><summary>Tap to deselect</summary><p>Tapping an empty part of the page with a finger now clears the selection, as clicking does. Dragging with a finger still scrolls and keeps the selection.</p></details><details class="release-topic"><summary>Higher derivatives</summary><p>In Maths actions, Differentiate has an Order choice from 1st to 10th derivative, and the result says which one it is.</p></details><details class="release-topic"><summary>Printing</summary><p>The print view is kept until you use the page again, so changing the paper size or margins in the print preview no longer leaves pages out, and pages are drawn at a higher resolution so ink prints sharper.</p></details><details class="release-topic"><summary>Pinch, cursor and laser</summary><p>Pinching only zooms, around where your fingers started. The pen’s hover cross is small and thin. The laser writes with a finger even when Fingers is set to Scroll.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.22</strong><span>Smarter graph fit, steadier pinch, vertical strip fixes</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Graphs frame the interesting part automatically, pinching no longer moves the whole page, and the vertical tool strip is tidied.</p><div class="release-topics"><details class="release-topic"><summary>Graph auto-fit</summary><p>A graph whose roots or turning points sit far from the origin, such as x² − 4000, (x − 30)² or x² − 40x + 300, is now framed around them so you see the whole shape instead of an unlabelled slope. Functions that only exist for positive x, like ln x and √x, fill the view. Very flat curves such as 0.01x² are no longer squeezed into a line, and eˣ no longer frames a false root.</p></details><details class="release-topic"><summary>Pinch</summary><p>While editing, the browser’s own pinch-zoom is switched off, so pinching can no longer slide the whole page, toolbar and header included, especially on the infinite canvas. The Library keeps the browser’s zoom.</p></details><details class="release-topic"><summary>Vertical tool strip</summary><p>Pen and finger can drag the vertical sliders again (they only followed sideways movement). The pen style picker is centred, the Select strip’s Quick convert button has an icon, and its divider sits above the commands instead of beside them.</p></details><details class="release-topic"><summary>PDF export</summary><p>A PDF page that fails to prepare is retried and reported instead of printing blank, and printing uses less memory on long PDFs, which can otherwise leave later pages blank.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.21</strong><span>A real vertical tool strip, taps deselect, higher derivatives</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">The pen’s options become a slim strip beside a vertical toolbar, a finger tap deselects, and Differentiate goes up to the 10th derivative.</p><div class="release-topics"><details class="release-topic"><summary>Vertical tool strip</summary><p>Beside a vertical toolbar, the options for the pen, eraser, select and laser are now a narrow strip made for a column instead of a block: icon-only switches, colours in two columns, sliders that stand up with their value underneath, and a pen style picker that shows only its sample. The pen strip is about 66px wide. Above or below the toolbar they stay a horizontal strip.</p></details><details class="release-topic"><summary>Tap to deselect</summary><p>Tapping an empty part of the page with a finger now clears the selection, as clicking does. Dragging with a finger still scrolls and keeps the selection.</p></details><details class="release-topic"><summary>Higher derivatives</summary><p>In Maths actions, Differentiate has an Order choice from 1st to 10th derivative, and the result says which one it is.</p></details><details class="release-topic"><summary>Printing</summary><p>The print view is kept until you use the page again, so changing the paper size or margins in the print preview no longer leaves pages out, and pages are drawn at a higher resolution so ink prints sharper.</p></details><details class="release-topic"><summary>Pinch, cursor and laser</summary><p>Pinching only zooms, around where your fingers started. The pen’s hover cross is small and thin. The laser writes with a finger even when Fingers is set to Scroll.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.20</strong><span>Calmer pinch, smaller cross, vertical options</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Pinching only zooms, the pen’s hover cross is small, and tool options stand up beside a vertical toolbar.</p><div class="release-topics"><details class="release-topic"><summary>Pinch to zoom</summary><p>The page no longer follows your fingers while you pinch, which felt like scrolling. A pinch now only zooms, around the spot where your fingers started, and the finger left on the screen afterwards does not scroll the page.</p></details><details class="release-topic"><summary>Hover cross</summary><p>While the pen hovers over the page, the cursor is a small thin cross with a light halo instead of the large system crosshair, so it is easy to see on any paper without being distracting.</p></details><details class="release-topic"><summary>Vertical tool options</summary><p>When the toolbar is on the left or right, the options for the pen, eraser, select and laser are a vertical panel beside it: colours in a small grid, sliders and dropdowns full width, and a close button at the top. With the toolbar at the top or bottom they stay a horizontal strip.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.19.2</strong><span>Stay signed in through a reload</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Signing in to Google no longer disappears when the page reloads, and if Google rejects the sign-in the Account tab says why.</p><div class="release-topics"><details class="release-topic"><summary>Staying signed in</summary><p>The sign-in was kept only until the page reloaded, so an update or refresh looked like being signed out straight after signing in. It is now kept for the tab, so a reload carries on syncing. It still ends when you close the tab or after about an hour, which is Google’s limit.</p></details><details class="release-topic"><summary>If Google says no</summary><p>When Google rejects the sign-in, Settings → Account shows what it replied instead of only asking you to sign in again. A problem loading your photo can no longer sign you out.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.19.1</strong><span>Palm rejection moves to Labs</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Palm rejection is now an experimental feature, off by default, so fingers always scroll and zoom unless you turn it on.</p><div class="release-topics"><details class="release-topic"><summary>Where it went</summary><p>Settings → Labs now has a Palm rejection switch, with how strong it is and the touch guard delay beneath it; they left the Pen section. Switch Labs on, then Palm rejection, if your palm leaves marks while you write. Turning Labs off pauses it and remembers your choice.</p></details></div></div></details>

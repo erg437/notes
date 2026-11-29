@@ -200,6 +200,36 @@ export default [
   const after = await scrollTop(page);
   return mode === 'scroll' && lit > 200 && Math.abs(after - before) <= 2 ? pass(`Fingers: Scroll; a finger drag lit ${lit} laser pixels and the page stayed put`) : fail(JSON.stringify({ mode, lit, before, after }));
 }},
+{ id: 'X12', kind: 'B', area: MATHS, name: 'Graph auto-fit frames roots and turning points far from the origin, fills one-sided domains, and keeps waves and flat curves readable', matrix: 'once', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  await page.evaluate(() => window.MathpadEngine.load()); await page.waitForTimeout(500);
+  const fit = expr => page.evaluate(e => { const code = math.compile(e); const fn = x => { try { const v = code.evaluate({ x }); return typeof v === 'number' ? v : NaN; } catch (error) { return NaN; } }; const h = 1e-5; const derivative = x => (fn(x + h) - fn(x - h)) / (2 * h); const r = window.MathpadGraphMaths.fitGraphRanges({ roots: true, turning: true, yIntercept: true }, { fn, derivative }, false); return { x0: r.xMin, x1: r.xMax, y0: r.yMin, y1: r.yMax }; }, expr);
+  const r = {}; for (const e of ['x^2 - 4000', '(x - 30)^2', 'x^2 - 40*x + 300', 'log(x)', 'sqrt(x)', 'e^x', '0.01*x^2', 'sin(x)', 'x^2 - 4']) r[e] = await fit(e);
+  const checks = {
+    'x^2 - 4000 shows both roots (about ±63)': r['x^2 - 4000'].x0 < -63 && r['x^2 - 4000'].x1 > 63,
+    '(x - 30)^2 shows its vertex at 30 and the y-axis': r['(x - 30)^2'].x0 < 0 && r['(x - 30)^2'].x1 > 30,
+    'x^2 - 40x + 300 shows both roots (10 and 30)': r['x^2 - 40*x + 300'].x0 < 10 && r['x^2 - 40*x + 300'].x1 > 30,
+    'log(x) (ln) fills the view (starts near 0, runs past 6)': r['log(x)'].x0 > -5 && r['log(x)'].x1 > 6,
+    'sqrt(x) fills the view': r['sqrt(x)'].x0 > -5 && r['sqrt(x)'].x1 > 6,
+    'e^x keeps the usual window (no false root)': r['e^x'].x0 > -8,
+    '0.01x^2 keeps a wide window, not a flat sliver': r['0.01*x^2'].x1 - r['0.01*x^2'].x0 >= 10,
+    'a wave keeps the usual window': r['sin(x)'].x0 >= -7 && r['sin(x)'].x1 <= 7,
+    'x^2 - 4 is unchanged': r['x^2 - 4'].x1 - r['x^2 - 4'].x0 <= 14
+  };
+  const bad = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+  return bad.length ? fail(JSON.stringify({ bad, r })) : pass(Object.keys(checks).length + ' auto-fit cases hold: x^2-4000 spans ' + r['x^2 - 4000'].x0.toFixed(0) + '…' + r['x^2 - 4000'].x1.toFixed(0) + ', ln(x) ' + r['log(x)'].x0 + '…' + r['log(x)'].x1);
+}},
+{ id: 'X13', kind: 'B', area: PEN, name: 'While editing, the browser cannot pinch-zoom the whole document (including the infinite canvas); the Library keeps it', context: touchCtx, run: async (page, { base }) => {
+  await openApp(page, base);
+  const lib = await page.evaluate(() => getComputedStyle(document.body).touchAction);
+  await newNotebook(page, 'Canvas one', { layout: 'canvas' }); await page.waitForTimeout(500);
+  const canvas = await page.evaluate(() => ({ body: getComputedStyle(document.body).touchAction, scroller: getComputedStyle(document.querySelector('.canvas-scroller')).touchAction, layout: document.querySelector('.canvas-scroller').dataset.layout }));
+  await page.locator('#returnGallery').click(); await page.waitForFunction(() => document.body.classList.contains('gallery-open'));
+  await newNotebook(page, 'Paged one'); await page.waitForTimeout(400);
+  const paged = await page.evaluate(() => ({ body: getComputedStyle(document.body).touchAction, scroller: getComputedStyle(document.querySelector('.canvas-scroller')).touchAction }));
+  const noPinch = v => !/pinch-zoom/.test(v) && v !== 'auto';
+  return lib === 'auto' && canvas.layout === 'canvas' && noPinch(canvas.body) && canvas.scroller === 'none' && noPinch(paged.body) && paged.scroller === 'none' ? pass(`Library: ${lib}; canvas notebook: body "${canvas.body}", page area "${canvas.scroller}"; paged notebook the same`) : fail(JSON.stringify({ lib, canvas, paged }));
+}},
 { id: 'N7', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
   await openApp(page, base);
   const make = async () => { await page.locator('#galleryNew').click(); await page.waitForSelector('#coverDialog[open]'); await page.locator('#coverTitle').fill(''); await page.locator('#saveCover').click(); await page.waitForFunction(() => !document.body.classList.contains('gallery-open')); await page.waitForTimeout(400); await page.locator('#returnGallery').click(); await page.waitForFunction(() => document.body.classList.contains('gallery-open')); await page.waitForTimeout(300); };

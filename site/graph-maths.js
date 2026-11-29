@@ -287,6 +287,32 @@
     });
   }
 
+  // Where a graph's roots, turning points and y-intercept are, even far from the origin, within +-300. A graph with a few of them
+  // outside the usual -6 to 6 window (x^2 - 4000, (x - 30)^2, x^2 - 40x + 300) is framed around them, so the interesting part is on
+  // screen instead of an unlabelled slope; one with many (a wave) keeps the usual window. A function defined only for positive x
+  // (ln x, sqrt x) is framed so its curve fills the view instead of half of it.
+  function frameInterestingPoints(fitted, model) {
+    var keys = [];
+    try {
+      // Only real crossings count: e^x gets very close to zero on the left but never crosses it.
+      keys = findRoots(model.fn, -300, 300, 3000).filter(function (x) { var d = Math.max(1e-3, Math.abs(x) * 1e-4); return model.fn(x - d) * model.fn(x + d) < 0; });
+      if (model.derivative) keys = keys.concat(findRoots(model.derivative, -300, 300, 3000).filter(function (x) { return model.derivative(x - .001) * model.derivative(x + .001) < 0; }));
+    } catch (error) { keys = []; }
+    keys = keys.filter(Number.isFinite);
+    if (keys.length && keys.length <= 10 && keys.some(function (x) { return Math.abs(x) > 6; })) {
+      var near = Math.max.apply(null, keys.map(Math.abs)) <= 150 ? keys.concat([0]) : keys;
+      var lo = Math.min.apply(null, near), hi = Math.max.apply(null, near), pad = Math.max(2, (hi - lo) * .3);
+      fitted.xMin = lo - pad; fitted.xMax = hi + pad;
+      return;
+    }
+    var left = 0, right = 0;
+    for (var i = 1; i <= 60; i += 1) {
+      if (Number.isFinite(model.fn(-6 * i / 60 - 1e-9))) left += 1;
+      if (Number.isFinite(model.fn(6 * i / 60))) right += 1;
+    }
+    if (left === 0 && right > 30) { fitted.xMin = -2; fitted.xMax = 10; }
+  }
+
   function fitGraphRanges(spec, model, full) {
     var fitted = Object.assign({}, spec, spec.timeAxis ? { xMin: 0, xMax: 10 } : { xMin: -6, xMax: 6 }, { viewFitVersion: 2 });
     if (model.relation) {
@@ -303,6 +329,7 @@
       if (!spec.timeAxis) fitted.xMin = Math.min(fitted.xMin, x - 1);
       fitted.xMax = Math.max(fitted.xMax, x + 1);
     });
+    if (!full && !spec.timeAxis && !anchors.length) frameInterestingPoints(fitted, model);
     var functions = [model.fn];
     if (spec.derivative && model.derivative) functions.push(model.derivative);
     if (spec.secondDerivative && model.secondDerivative) functions.push(model.secondDerivative);
@@ -338,7 +365,7 @@
       if (turns.length && key.length > 1 && heights.length > 1) {
         var keyLow = Math.min(...heights), keyHigh = Math.max(...heights);
         var keySpan = Math.max(keyHigh - keyLow, Math.abs(keyHigh) * .02, .04);
-        if (high - low > keySpan * 6) {
+        if (high - low > keySpan * 6 && high - low > 1) {
           var first = Math.min(...key), last = Math.max(...key), span = Math.max(.8, last - first);
           var space = Math.max(.4, span * .32);
           fitted.xMin = Math.max(left, first - space);

@@ -680,3 +680,17 @@ body:not(.gallery-open) .account-button, body:not(.gallery-open) .account-menu {
    which is large and distracting when a pen hovers above the screen (5.20). editor.js sets it per tool as var(--page-cursor). */
 :root { --page-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 2.5v10M2.5 7.5h10' stroke='%23fff' stroke-opacity='.85' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M7.5 2.5v10M2.5 7.5h10' stroke='%23000' stroke-opacity='.75' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") 7 7, crosshair }
 #inkCanvas { cursor: var(--page-cursor); }
+
+/* Pinching zooms the page inside the app (handled by the editor), never the whole document. Without this the browser's own
+   pinch-zoom moved the entire page, header and toolbar included, on the infinite canvas and anywhere outside the paper (5.21.1).
+   The Library keeps the browser's zoom. */
+body:not(.gallery-open) { touch-action: pan-x pan-y; }
+.canvas-scroller { touch-action: none; }
+
+/* Pen style picker in the vertical strip: its sample and arrow are centred together */
+@media screen {
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding-inline: 4px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle > button { flex: 0 1 auto; display: grid; place-items: center; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle::picker-icon { margin-inline-start: 0; flex: none; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle selectedcontent { display: grid; place-items: center; }
+}

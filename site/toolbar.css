@@ -277,3 +277,20 @@
   #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions input[type="range"] { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 96px; margin: 0; }
   #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions select { width: 96px; font-size: var(--fs-xs); }
 }
+
+/* Selection commands in the vertical strip: a hairline above them (not beside), Quick convert with its icon, short status text */
+#quickInk > .icon { display: none; }
+@media screen {
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .dock-actions { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: var(--sp-2); width: 100%; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #quickInk > .icon { display: block; width: 18px; height: 18px; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #quickInk > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .pdf-scan-status { max-width: 56px; font-size: 10px; line-height: 1.2; text-align: center; white-space: normal; color: var(--muted); }
+}
+
+/* Inside the vertical strip every labelled control is a single centred column (the horizontal layout's two-column label grid
+   left the pen style picker off-centre and overflowing) */
+@media screen {
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock :is(.menu-fields label, .ink-size, #laserOptions label) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size { grid-template-areas: none; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size > * { grid-area: auto; }
+}
