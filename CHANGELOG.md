@@ -2,6 +2,14 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23 (29 Nov 2026): steadier pinch, quieter laser, lighter PDF export
+### Fixed
+- **Pinch jumped to another page.** Each finger kept its own zoom anchor, so when one finger moved first the anchor shifted and the view ended up elsewhere. The two fingers now share one anchor taken at the start of the pinch and it is cleared once fewer than two fingers remain (X6 moves one finger at a time).
+- **The laser drew with a finger while Fingers was set to Scroll.** It now ignores touch unless Fingers is Draw (P27).
+- **PDF export all white.** Print canvases are now sized to a total memory budget (about 28 million pixels across all pages, width capped at 1900px) and the empty ink layer on PDF pages is not drawn at all. This is a hypothesis about browser canvas limits; it could not be reproduced in headless Chromium.
+### Improved
+- The laser's glow is softer (outer layers fainter, white core thinner) and the hover dot is smaller.
+
 ## 5.22 (29 Nov 2026): smarter graph fit, steadier pinch, vertical strip fixes
 ### Fixed
 - **Pen and finger could not drag the vertical sliders** in the tool strip (5.21 regression, caught by P19): the slider driver followed only sideways movement. It now follows y for vertical sliders (`pen-touch.js`).

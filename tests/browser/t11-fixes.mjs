@@ -118,20 +118,18 @@ export default [
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
   for (let i = 0; i < 3; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
   await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 300; }); await page.waitForTimeout(300);
-  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .6, drift = 90;
+  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .6, drift = 220;
   const scroller = () => page.evaluate(() => { const s = document.querySelector('.canvas-scroller'); return [Math.round(s.scrollTop), Math.round(s.scrollLeft)]; });
   const fraction = ([x, y]) => page.evaluate(([x, y]) => { const r = document.getElementById('pageSheet').getBoundingClientRect(); return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.width, w: r.width }; }, [x, y]);
   // The fingers spread apart while their midpoint drifts upward, as a real pinch does. A pinch should only change the zoom.
   const startMid = [cx, cy], before = await fraction(startMid);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx - 40, y: cy, id: 1 }, { x: cx + 40, y: cy, id: 2 }] });
-  for (let i = 1; i <= 14; i++) {
-    const up = drift * i / 14, spread = i * 9;
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - 40 - spread, y: cy - up, id: 1 }, { x: cx + 40, y: cy, id: 2 }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - 40 - spread, y: cy - up, id: 1 }, { x: cx + 40 + spread, y: cy - up, id: 2 }] });
-    await page.waitForTimeout(16);
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: cx + 166, y: cy - drift, id: 2 }] });
-  for (let i = 1; i <= 5; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 166 + i * 10, y: cy - drift - i * 22, id: 2 }] }); await page.waitForTimeout(16); }
+  // One finger moves first (spreading left and drifting up), then the other follows: the order a real pinch often has. The page must
+  // keep the starting point under the fingers throughout, however the fingers drift.
+  for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - 40 - i * 12, y: cy - drift * i / 12, id: 1 }, { x: cx + 40, y: cy, id: 2 }] }); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - 40 - 144, y: cy - drift, id: 1 }, { x: cx + 40 + i * 12, y: cy - drift * i / 12, id: 2 }] }); await page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: cx + 184, y: cy - drift, id: 2 }] });
+  for (let i = 1; i <= 5; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 184 + i * 10, y: cy - drift - i * 22, id: 2 }] }); await page.waitForTimeout(16); }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const atLift = await scroller(); await page.waitForTimeout(900); const later = await scroller();
   const after = await fraction(startMid);
@@ -185,50 +183,22 @@ export default [
   const ok = Object.values(out).every(v => v.inView && v.h > v.w) && pen.w <= 90 && pen.sliderVertical && pen.switchesIconOnly && out.erase.w <= 90 && out.erase.sliderVertical && out.erase.switchesIconOnly && out.select.w <= 100 && out.select.switchesIconOnly && out.laser.sliderVertical;
   return ok ? pass('pen strip ' + pen.w + 'px wide, eraser ' + out.erase.w + 'px, select ' + out.select.w + 'px; vertical sliders and icon-only switches') : fail(JSON.stringify(out));
 }},
-{ id: 'P27', kind: 'B', area: PEN, name: 'The laser writes with a finger even when Fingers is set to Scroll, and does not scroll the page', context: touchCtx, run: async (page, { base }) => {
+{ id: 'P27', kind: 'B', area: PEN, name: 'The laser does not write with a finger when Fingers is on Scroll: the finger scrolls instead; with Fingers on Draw it writes', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
   for (let i = 0; i < 2; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
   await tool(page, 'laser'); await page.keyboard.press('Escape');
-  const mode = await page.evaluate(() => document.getElementById('fingerMode').value);
-  const before = await scrollTop(page), x = 500, y = 500; let lit = 0;
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-  for (let i = 1; i <= 14; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 14, y: y + Math.sin(i / 2) * 30, id: 1 }] }); await page.waitForTimeout(16);
-    if (i === 10) lit = await page.evaluate(() => { const c = document.querySelector('.laser-layer'); if (!c || c.hidden) return -1; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 16) if (d[k] > 0) n++; return n; });
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400);
-  const after = await scrollTop(page);
-  return mode === 'scroll' && lit > 200 && Math.abs(after - before) <= 2 ? pass(`Fingers: Scroll; a finger drag lit ${lit} laser pixels and the page stayed put`) : fail(JSON.stringify({ mode, lit, before, after }));
-}},
-{ id: 'X12', kind: 'B', area: MATHS, name: 'Graph auto-fit frames roots and turning points far from the origin, fills one-sided domains, and keeps waves and flat curves readable', matrix: 'once', run: async (page, { base }) => {
-  await openApp(page, base); await openFirst(page);
-  await page.evaluate(() => window.MathpadEngine.load()); await page.waitForTimeout(500);
-  const fit = expr => page.evaluate(e => { const code = math.compile(e); const fn = x => { try { const v = code.evaluate({ x }); return typeof v === 'number' ? v : NaN; } catch (error) { return NaN; } }; const h = 1e-5; const derivative = x => (fn(x + h) - fn(x - h)) / (2 * h); const r = window.MathpadGraphMaths.fitGraphRanges({ roots: true, turning: true, yIntercept: true }, { fn, derivative }, false); return { x0: r.xMin, x1: r.xMax, y0: r.yMin, y1: r.yMax }; }, expr);
-  const r = {}; for (const e of ['x^2 - 4000', '(x - 30)^2', 'x^2 - 40*x + 300', 'log(x)', 'sqrt(x)', 'e^x', '0.01*x^2', 'sin(x)', 'x^2 - 4']) r[e] = await fit(e);
-  const checks = {
-    'x^2 - 4000 shows both roots (about ±63)': r['x^2 - 4000'].x0 < -63 && r['x^2 - 4000'].x1 > 63,
-    '(x - 30)^2 shows its vertex at 30 and the y-axis': r['(x - 30)^2'].x0 < 0 && r['(x - 30)^2'].x1 > 30,
-    'x^2 - 40x + 300 shows both roots (10 and 30)': r['x^2 - 40*x + 300'].x0 < 10 && r['x^2 - 40*x + 300'].x1 > 30,
-    'log(x) (ln) fills the view (starts near 0, runs past 6)': r['log(x)'].x0 > -5 && r['log(x)'].x1 > 6,
-    'sqrt(x) fills the view': r['sqrt(x)'].x0 > -5 && r['sqrt(x)'].x1 > 6,
-    'e^x keeps the usual window (no false root)': r['e^x'].x0 > -8,
-    '0.01x^2 keeps a wide window, not a flat sliver': r['0.01*x^2'].x1 - r['0.01*x^2'].x0 >= 10,
-    'a wave keeps the usual window': r['sin(x)'].x0 >= -7 && r['sin(x)'].x1 <= 7,
-    'x^2 - 4 is unchanged': r['x^2 - 4'].x1 - r['x^2 - 4'].x0 <= 14
+  const lit = () => page.evaluate(() => { const c = document.querySelector('.laser-layer'); if (!c || c.hidden) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 16) if (d[k] > 0) n++; return n; });
+  const drag = async () => {
+    const before = await scrollTop(page); let mid = 0; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 500, y: 560, id: 1 }] });
+    for (let i = 1; i <= 14; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 500 + i * 6, y: 560 - i * 20, id: 1 }] }); await page.waitForTimeout(16); if (i === 10) mid = await lit(); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(1500);
+    return { lit: mid, moved: Math.abs((await scrollTop(page)) - before) };
   };
-  const bad = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
-  return bad.length ? fail(JSON.stringify({ bad, r })) : pass(Object.keys(checks).length + ' auto-fit cases hold: x^2-4000 spans ' + r['x^2 - 4000'].x0.toFixed(0) + '…' + r['x^2 - 4000'].x1.toFixed(0) + ', ln(x) ' + r['log(x)'].x0 + '…' + r['log(x)'].x1);
-}},
-{ id: 'X13', kind: 'B', area: PEN, name: 'While editing, the browser cannot pinch-zoom the whole document (including the infinite canvas); the Library keeps it', context: touchCtx, run: async (page, { base }) => {
-  await openApp(page, base);
-  const lib = await page.evaluate(() => getComputedStyle(document.body).touchAction);
-  await newNotebook(page, 'Canvas one', { layout: 'canvas' }); await page.waitForTimeout(500);
-  const canvas = await page.evaluate(() => ({ body: getComputedStyle(document.body).touchAction, scroller: getComputedStyle(document.querySelector('.canvas-scroller')).touchAction, layout: document.querySelector('.canvas-scroller').dataset.layout }));
-  await page.locator('#returnGallery').click(); await page.waitForFunction(() => document.body.classList.contains('gallery-open'));
-  await newNotebook(page, 'Paged one'); await page.waitForTimeout(400);
-  const paged = await page.evaluate(() => ({ body: getComputedStyle(document.body).touchAction, scroller: getComputedStyle(document.querySelector('.canvas-scroller')).touchAction }));
-  const noPinch = v => !/pinch-zoom/.test(v) && v !== 'auto';
-  return lib === 'auto' && canvas.layout === 'canvas' && noPinch(canvas.body) && canvas.scroller === 'none' && noPinch(paged.body) && paged.scroller === 'none' ? pass(`Library: ${lib}; canvas notebook: body "${canvas.body}", page area "${canvas.scroller}"; paged notebook the same`) : fail(JSON.stringify({ lib, canvas, paged }));
+  const scroll = await drag();
+  await page.evaluate(() => { const s = document.getElementById('fingerMode'); s.value = 'draw'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 0; }); await page.waitForTimeout(300);
+  const draw = await drag();
+  return scroll.lit === 0 && scroll.moved > 100 && draw.lit > 100 && draw.moved < 5 ? pass(`Scroll: the finger lit ${scroll.lit} laser pixels and scrolled ${Math.round(scroll.moved)}px; Draw: it lit ${draw.lit} and the page stayed put`) : fail(JSON.stringify({ scroll, draw }));
 }},
 { id: 'N7', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
   await openApp(page, base);

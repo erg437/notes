@@ -898,9 +898,10 @@
     // Printing draws every page at once, so the resolution steps down for long notebooks to stay within memory.
     var pages = currentNote().pageHeight / PAGE_HEIGHT;
     // Printed pages get about 2400px across for short notebooks (about 300 dpi on A4), stepping down for long ones to stay in memory.
-    // The width also respects a memory budget (about 45 million pixels across all the pages' ink and PDF layers), because a browser
-    // quietly leaves canvases blank once there are too many large ones.
-    var printWidth = Math.max(700, Math.min(2400, Math.sqrt(45e6 / Math.max(1, pages) / (PAGE_HEIGHT / PAGE_WIDTH))));
+    // The width respects a memory budget of about 28 million pixels across every page's ink and PDF canvases (about 110 MB), because a
+    // browser quietly leaves canvases blank once there are too many large ones; the 5.21 resolution (up to 2400px) did exactly that and
+    // printed all-white pages. About 1900px across (about 230 dpi on A4) for a few pages, less for many.
+    var printWidth = Math.max(700, Math.min(1900, Math.sqrt(28e6 / (2 * Math.max(1, pages)) / (PAGE_HEIGHT / PAGE_WIDTH))));
     var density = app.printing ? Math.max(1, printWidth / Math.max(1, PAGE_WIDTH * scale)) : Math.min(2, window.devicePixelRatio || 1);
     return indices.map(function (index) {
       var tile = layer.querySelector('[data-tile="' + index + '"]');
@@ -1407,7 +1408,9 @@
     function drawLayer(layer, channel, live) {
       var layerIndices = indices.filter(function (index) {
         if (live) return boxesIntersect(activeBounds, tileView(index));
-        if (channel === 'ink') return true;
+        // Printing: an imported PDF page with nothing written on it needs no ink canvas at all (the PDF layer is the page), which
+        // halves the canvas memory, and large canvases are what a browser quietly leaves blank (5.23).
+        if (channel === 'ink') return !(app.printing && !infinite && pdfPageKey(note, index) && !(inkScene.pages[index] || []).length);
         return infinite ? inkScene.canvasMarkers || highlight : inkScene.markerPages[index] || highlight && boxesIntersect(activeBounds, tileView(index));
       });
       canvasTiles(layer, layerIndices).forEach(function (tile, position) {
@@ -8417,6 +8420,7 @@
     }
   }
 
+  var pinchAnchor = null;
   function movePaperGesture(event) {
     var touch = touchPointers.get(event.pointerId);
     if (touch && !gesturePointers.has(event.pointerId)) Object.assign(touch, { x: event.clientX, y: event.clientY });
@@ -8431,9 +8435,11 @@
       // as well (that made it scroll while you zoomed), and nothing glides when they lift.
       var span = Math.max(10, Math.hypot(other.x - before.x, other.y - before.y));
       var next = Math.max(10, Math.hypot(other.x - event.clientX, other.y - event.clientY));
-      // The point between the fingers when the pinch began stays still under them for the whole pinch.
-      if (!other.anchor) other.anchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
-      zoomAtScreen(next / span, other.anchor.x, other.anchor.y);
+      // The point between the fingers when the pinch began stays still under them for the whole pinch. It is kept for the pinch as a
+      // whole, not on either finger: when it lived on one finger, the other finger's moves made a fresh anchor from wherever the
+      // fingers had drifted to, and the page jumped about (zooming into a different page from the one pinched).
+      if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
+      zoomAtScreen(next / span, pinchAnchor.x, pinchAnchor.y);
       before.pinched = other.pinched = true;
       before.x = event.clientX; before.y = event.clientY;
       return;
@@ -8474,6 +8480,7 @@
     var position = gesturePointers.get(event.pointerId);
     if (!position) return;
     gesturePointers.delete(event.pointerId);
+    if (gesturePointers.size < 2) pinchAnchor = null;
     if (position.temporary) showPenButtonState(false);
     // A finger tap on empty page deselects, as a click does with a mouse or pen. A finger that moved is a scroll, not a tap.
     if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.startT !== undefined &&

@@ -129,7 +129,7 @@
         // coloured core, and a white-hot centre. The trail is a curve through the midpoints of the smoothed samples.
         ctx.lineJoin=ctx.lineCap='round';
         const points=stroke.points.map(([x,y])=>[x-rect.left,y-rect.top]), last=points.at(-1), w=stroke.width;
-        const layers=[[w*6,.09,stroke.colour],[w*3.6,.17,stroke.colour],[w*1.9,.34,stroke.colour],[w,1,stroke.colour],[w*.38,.85,'#fff']];
+        const layers=[[w*4.2,.05,stroke.colour],[w*2.6,.11,stroke.colour],[w*1.5,.24,stroke.colour],[w,.92,stroke.colour],[w*.34,.42,'#fff']];
         if(stroke.mode==='trail'&&points.length>1){
           const path=new Path2D();path.moveTo(points[0][0],points[0][1]);
           for(let i=1;i<points.length-1;i++)path.quadraticCurveTo(points[i][0],points[i][1],(points[i][0]+points[i+1][0])/2,(points[i][1]+points[i+1][1])/2);
@@ -157,6 +157,8 @@
     window.addEventListener('blur',()=>{laserDot.hidden=true;});
     function laser(e){
       if(app.tool!=='laser'||app.readOnly||!e.target.closest?.('.canvas-scroller')&&!active)return;
+      // With Fingers on Scroll (the default) a finger scrolls and zooms; only the pen and the mouse write with the laser.
+      if(e.pointerType==='touch'&&app.penOnly&&!active)return;
       if(e.target.closest('button,input,select')&&!active)return;
       if(e.type==='pointerdown'&&e.button===0){
         e.preventDefault();e.stopImmediatePropagation();overlay.hidden=false;laserDot.hidden=true;active={id:e.pointerId,mode:prefs.laserMode,points:[[e.clientX,e.clientY]],colour:prefs.laserColour,ended:0};
