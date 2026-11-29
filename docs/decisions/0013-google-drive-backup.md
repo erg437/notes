@@ -25,3 +25,4 @@ Notebooks live only in the browser (local storage and IndexedDB). A backup file 
 ## Addendum (5.19)
 - The Account tab and the Library's account button show the Google name, email and photo from `GET /drive/v3/about?fields=user(...)`, which the `drive.appdata` scope allows, so no profile scope is needed. They are kept in `_notes-drive-v1` for display while sign-in is paused; Sign out removes them.
 - Sync failures are reported with Google's reply instead of being counted as success.
+- (5.19.2) The access token is kept in `sessionStorage` (key `_notes-drive-token`) so a reload does not sign you out; it is removed on Sign out and when Google rejects it, and it is never written to local storage.

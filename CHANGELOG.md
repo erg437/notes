@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.19.2 (29 Nov 2026): stay signed in through a reload
+### Fixed
+- Signing in to Google looked like being signed out straight away: the access token was kept in memory only, so any page reload (a refresh, or the page reloading for an update) dropped it. It is now kept in session storage for the tab (gone when the tab closes, and Google ends it after about an hour), and automatic sync resumes after a reload (D10).
+- When Google rejected a request (HTTP 401) the app only said "your sign-in ended". It now keeps and shows what Google replied and which request it was, in Settings → Account (D11). Loading the photo and name uses a plain request, so a problem there can never end the sign-in.
+### Changed
+- The Drive module's note about the token ("memory only") now says it is kept for the tab (decision 0013).
+
 ## 5.19.1 (29 Nov 2026): palm rejection moves to Labs
 ### Changed
 - **Palm rejection is a Labs feature, off by default.** Settings → Labs has a *Palm rejection* switch with *Palm rejection strength* and *Touch guard after pen lifts* beneath it; they left the Pen section. Fingers always scroll and zoom unless you turn it on, so a touchscreen that reports wide fingertips can no longer lose scrolling to it (P26, P25). Switching Labs off pauses it and remembers the choice, like the other Labs features.

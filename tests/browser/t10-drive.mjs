@@ -285,4 +285,23 @@ export default [
   const state = await page.evaluate(() => window.NotesDrive.state());
   return /Sync paused/.test(paused) && state.signedIn && !!state.lastSyncedAt ? pass('prompt "' + paused.replace(/\s+/g, ' ').trim() + '" appeared, then Reconnect signed in and synced') : fail(JSON.stringify({ paused, state }));
 }},
+{ id: 'D10', area: A, name: 'A page reload does not sign you out: the sign-in is kept for the tab, and automatic sync carries on', run: async (page, { base }) => {
+  const store = await start(page, base, 'Reload me');
+  await open(page); await signIn(page);
+  await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(900);
+  const state = await page.evaluate(() => window.NotesDrive.state());
+  await open(page);
+  const shown = await page.evaluate(() => !document.getElementById('driveSignedIn').hidden && document.getElementById('driveSignedOut').hidden);
+  const pill = await page.locator('.sync-pill').isVisible();
+  await syncNow(page);
+  return state.signedIn && shown && !pill && nbs(store).length >= 1 ? pass('still signed in after a reload (no pill, Sync now works)') : fail(JSON.stringify({ state, shown, pill }));
+}},
+{ id: 'D11', area: A, name: 'If Google rejects the sign-in, the Account tab says why instead of just signing out', run: async (page, { base }) => {
+  const store = await start(page, base, 'Rejected');
+  await page.context().route('https://www.googleapis.com/drive/v3/files*', r => r.request().method() === 'GET' ? r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: { message: 'Invalid Credentials' } }) }) : r.fallback());
+  await open(page); await click(page, 'driveSignIn');
+  await page.waitForFunction(() => /Invalid Credentials/.test(document.getElementById('driveStatus').textContent), null, { timeout: 8000 });
+  const text = (await status(page)).trim(), stays = (await note(page)).some(n => n.title === 'Rejected');
+  return stays ? pass('"' + text.slice(0, 120) + '"') : fail('notebook missing');
+}},
 ];

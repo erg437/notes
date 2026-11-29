@@ -6,7 +6,8 @@
    - Snapshots: Back up writes the whole library as one file (the newest three are kept); Restore adds what is missing.
    - Google's sign-in lasts about an hour and a website cannot renew it silently, so the app remembers who you are,
      pauses, and shows Reconnect; one tap and it carries on.
-   - Nothing contacts Google until you press Sign in, and the access token lives in memory only. */
+   - Nothing contacts Google until you press Sign in. The access token is kept for this tab only (session storage), so a page
+     reload does not sign you out; it is gone when the tab closes, and Google ends it after about an hour. */
 (function () {
   'use strict';
   // The OAuth client ID is public by design. It only works from the origins registered in Google Cloud.
@@ -40,6 +41,15 @@
     return gisReady;
   }
 
+  var TOKEN_KEY = '_notes-drive-token';
+  function keepToken() { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token, expires: tokenExpires })); } catch (error) { /* it just will not survive a reload */ } }
+  function forgetToken() { token = ''; tokenExpires = 0; try { sessionStorage.removeItem(TOKEN_KEY); } catch (error) { /* nothing kept */ } }
+  (function restoreToken() {
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
+      if (saved?.token && saved.expires > Date.now() + 60000) { token = saved.token; tokenExpires = saved.expires; }
+    } catch (error) { /* no kept sign-in */ }
+  })();
   function signedIn() { return !!token && Date.now() < tokenExpires - 30000; }
   function connected() { return !!readState().connected; }
 
@@ -55,6 +65,7 @@
             if (response.error || !response.access_token) { reject(new Error(response.error || 'denied')); return; }
             token = response.access_token;
             tokenExpires = Date.now() + (Number(response.expires_in) || 3600) * 1000;
+            keepToken();
             writeState({ connected: true });
             changed();
             resolve(token);
@@ -69,7 +80,13 @@
   async function call(url, options) {
     if (!signedIn()) { var expired = new Error('expired'); expired.status = 401; changed(); throw expired; }
     var response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + token }) }));
-    if (response.status === 401) { token = ''; tokenExpires = 0; changed(); var error = new Error('expired'); error.status = 401; throw error; }
+    if (response.status === 401) {
+      // Google rejected the sign-in. Keep what it said, so the Account tab can show the reason instead of just "signed out".
+      var error = new Error('expired'); error.status = 401;
+      try { error.detail = (await response.clone().json()).error?.message || ''; } catch (parseError) { /* no detail */ }
+      lastError = 'Google rejected the sign-in' + (error.detail ? ': ' + error.detail : '') + ' (' + new URL(url).pathname.replace('/drive/v3', '') + ')';
+      forgetToken(); changed(); throw error;
+    }
     if (!response.ok) {
       var failure = new Error('drive ' + response.status); failure.status = response.status;
       try { failure.detail = (await response.clone().json()).error?.message || ''; } catch (error) { /* no detail */ }
@@ -250,7 +267,7 @@
 
   function signOut() {
     var old = token;
-    token = ''; tokenExpires = 0; clearInterval(pollTimer); clearTimeout(saveTimer);
+    forgetToken(); clearInterval(pollTimer); clearTimeout(saveTimer); lastError = '';
     writeState({ connected: false, base: {}, lastSyncedAt: '', profile: null });
     try { if (old && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(old, function () {}); } catch (error) { /* nothing to revoke */ }
     changed();
@@ -260,7 +277,10 @@
   // permission is asked for. They are kept for display while the sign-in is paused.
   async function loadProfile() {
     try {
-      var user = (await (await call(API + '/about?fields=user(displayName,emailAddress,photoLink)')).json()).user || {};
+      // Plain fetch, not call(): a problem with the photo must never sign you out.
+      var reply = await fetch(API + '/about?fields=user(displayName,emailAddress,photoLink)', { headers: { Authorization: 'Bearer ' + token } });
+      if (!reply.ok) return;
+      var user = (await reply.json()).user || {};
       writeState({ profile: { name: user.displayName || '', email: user.emailAddress || '', photo: user.photoLink || '' } });
       changed();
     } catch (error) { /* the account still works without a photo */ }
@@ -279,6 +299,8 @@
     loadProfile();
     return sync();
   }
+
+  if (signedIn()) startAuto();
 
   window.NotesDrive = {
     signIn: signInAndSync, signOut: signOut, signedIn: signedIn, connected: connected, sync: sync, describe: describe,
@@ -308,7 +330,7 @@
     function explain(error) {
       var text = String(error?.message || error);
       if (text === 'offline') return 'Could not reach Google. Check your connection and try again.';
-      if (text === 'expired' || error?.status === 401) return 'Your sign-in ended. Sign in again to carry on syncing.';
+      if (text === 'expired' || error?.status === 401) return 'Your sign-in ended' + (error.detail ? ' (Google said: ' + error.detail + ')' : '') + '. Sign in again to carry on syncing.';
       if (/denied|access_denied|closed|popup/.test(text)) return 'Sign-in was cancelled or blocked. Allow the pop-up and try again.';
       if (error?.status === 403) return 'Google refused' + (error.detail ? ' (' + error.detail + ')' : '') + '. Make sure your account is added as a test user for this app.';
       return 'Something went wrong with Google Drive' + (error?.status ? ' (' + error.status + (error.detail ? ': ' + error.detail : '') + ')' : '') + '. Your notebooks here are unchanged.';
@@ -381,7 +403,7 @@
       button.querySelector('.account-dot').hidden = !(state.connected && !on);
       if (!busy) {
         status.textContent = message || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
-          (state.error ? ' Problem: ' + state.error + '.' : '') + (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? 'Sync is paused because Google signed you out after a while. Sign in again to carry on.' : 'Not signed in.');
+          (state.error ? ' Problem: ' + state.error + '.' : '') + (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? (state.error ? state.error + '. ' : 'Sync is paused because Google signed you out after a while. ') + 'Sign in again to carry on.' : 'Not signed in.');
       }
       pill.hidden = !(state.connected && !on) || dismissed;
       if (!menu.hidden) renderMenu(state);
