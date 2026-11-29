@@ -1,10 +1,12 @@
-/* Google Drive backup for _notes.
-   Sign in with Google, then keep copies of your notebooks in a hidden app folder in your own Drive that only _notes
-   can see (the drive.appdata scope). Nothing here changes how notebooks are stored in the browser: a Drive backup is
-   the same file the Back up button downloads, and restoring only adds notebooks that are not already here.
-   - Google's sign-in script loads only when you press Sign in, so nothing contacts Google before that.
-   - The access token lives in memory only and expires after about an hour; sign in again when asked.
-   - Each backup is a new file; the newest three are kept and older ones are deleted. */
+/* Google Drive for _notes: sign in, keep notebooks in sync between devices, and keep snapshot backups.
+   Everything lives in a hidden app folder in the user's own Drive that only _notes can see (scope drive.appdata).
+   - Sync: each notebook is a file (nb-<id>.json); its PDF pages and images are separate files (a-…) uploaded once.
+     Signing in on a second device pulls what the first has, then sends what only this device has. If the same notebook
+     changed on both devices, both versions are kept. Deleting a notebook moves it to Recently deleted on the others.
+   - Snapshots: Back up writes the whole library as one file (the newest three are kept); Restore adds what is missing.
+   - Google's sign-in lasts about an hour and a website cannot renew it silently, so the app remembers who you are,
+     pauses, and shows Reconnect; one tap and it carries on.
+   - Nothing contacts Google until you press Sign in, and the access token lives in memory only. */
 (function () {
   'use strict';
   // The OAuth client ID is public by design. It only works from the origins registered in Google Cloud.
@@ -15,11 +17,14 @@
   var KEEP = 3;
   var MULTIPART_LIMIT = 4 * 1024 * 1024;
   var STATE_KEY = '_notes-drive-v1';
+  var POLL_MS = 120000, SAVE_DELAY_MS = 15000;
 
-  var token = '', tokenExpires = 0, tokenClient = null, gisReady = null, busy = false;
+  var token = '', tokenExpires = 0, gisReady = null, running = null, saveTimer = 0, pollTimer = 0, listeners = [];
+  var lastError = '', phase = '';
 
   function readState() { try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}') || {}; } catch (error) { return {}; } }
   function writeState(patch) { try { localStorage.setItem(STATE_KEY, JSON.stringify(Object.assign(readState(), patch))); } catch (error) { /* private mode */ } }
+  function changed() { listeners.forEach(function (fn) { try { fn(); } catch (error) { /* a listener must not stop sync */ } }); }
 
   function loadGoogle() {
     if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -36,13 +41,14 @@
   }
 
   function signedIn() { return !!token && Date.now() < tokenExpires - 30000; }
+  function connected() { return !!readState().connected; }
 
   // prompt: '' reuses the earlier consent without asking again; 'consent' asks (first time).
   function getToken(prompt) {
     if (signedIn()) return Promise.resolve(token);
     return loadGoogle().then(function () {
       return new Promise(function (resolve, reject) {
-        tokenClient = window.google.accounts.oauth2.initTokenClient({
+        var client = window.google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
           scope: SCOPE,
           callback: function (response) {
@@ -50,43 +56,50 @@
             token = response.access_token;
             tokenExpires = Date.now() + (Number(response.expires_in) || 3600) * 1000;
             writeState({ connected: true });
+            changed();
             resolve(token);
           },
           error_callback: function (error) { reject(new Error(error?.type || 'closed')); }
         });
-        tokenClient.requestAccessToken({ prompt: prompt === undefined ? (readState().connected ? '' : 'consent') : prompt });
+        client.requestAccessToken({ prompt: prompt === undefined ? (connected() ? '' : 'consent') : prompt });
       });
     });
   }
 
-  async function call(url, options, retry) {
-    var access = await getToken();
-    var response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + access }) }));
-    if (response.status === 401 && retry !== false) { token = ''; return call(url, options, false); }
-    if (!response.ok) { var error = new Error('drive ' + response.status); error.status = response.status; throw error; }
+  async function call(url, options) {
+    if (!signedIn()) { var expired = new Error('expired'); expired.status = 401; changed(); throw expired; }
+    var response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + token }) }));
+    if (response.status === 401) { token = ''; tokenExpires = 0; changed(); var error = new Error('expired'); error.status = 401; throw error; }
+    if (!response.ok) { var failure = new Error('drive ' + response.status); failure.status = response.status; throw failure; }
     return response;
   }
 
-  async function list() {
-    var query = new URLSearchParams({ spaces: 'appDataFolder', orderBy: 'createdTime desc', pageSize: '50', fields: 'files(id,name,createdTime,size)' });
-    return (await (await call(API + '/files?' + query)).json()).files || [];
+  async function listFiles() {
+    var files = [], page = '';
+    do {
+      var query = new URLSearchParams({ spaces: 'appDataFolder', orderBy: 'createdTime desc', pageSize: '1000', fields: 'nextPageToken,files(id,name,createdTime,modifiedTime,size,appProperties)' });
+      if (page) query.set('pageToken', page);
+      var body = await (await call(API + '/files?' + query)).json();
+      files = files.concat(body.files || []); page = body.nextPageToken || '';
+    } while (page);
+    return files;
   }
 
-  async function upload(name, text) {
-    var meta = { name: name, parents: ['appDataFolder'], mimeType: 'application/json' };
-    var size = new Blob([text]).size;
+  // Create a file, or replace the content of an existing one (opts.id), with optional app properties.
+  async function upload(name, text, opts) {
+    opts = opts || {};
+    var meta = opts.id ? {} : { name: name, parents: ['appDataFolder'], mimeType: 'application/json' };
+    if (opts.props) meta.appProperties = opts.props;
+    var size = new Blob([text]).size, method = opts.id ? 'PATCH' : 'POST', base = UPLOAD + '/files' + (opts.id ? '/' + opts.id : '');
+    var fields = '&fields=id,name,createdTime,modifiedTime';
     if (size <= (window.NotesDrive.multipartLimit || MULTIPART_LIMIT)) {
       var boundary = 'notes' + Math.random().toString(36).slice(2);
       var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
         '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + text + '\r\n--' + boundary + '--';
-      return (await call(UPLOAD + '/files?uploadType=multipart&fields=id,name,createdTime', {
-        method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: body
-      })).json();
+      return (await call(base + '?uploadType=multipart' + fields, { method: method, headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: body })).json();
     }
-    // Large backups (PDFs and images): a resumable upload, started with the file's details, then the content.
-    var start = await call(UPLOAD + '/files?uploadType=resumable&fields=id,name,createdTime', {
-      method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/json' }, body: JSON.stringify(meta)
-    });
+    // Large files: a resumable upload, started with the file's details, then the content.
+    var start = await call(base + '?uploadType=resumable' + fields, { method: method, headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/json' }, body: JSON.stringify(meta) });
     var location = start.headers.get('Location');
     if (!location) throw new Error('no upload address');
     var done = await fetch(location, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text });
@@ -94,92 +107,242 @@
     return done.json();
   }
 
+  async function downloadText(id) { return (await call(API + '/files/' + encodeURIComponent(id) + '?alt=media')).text(); }
+  async function remove(id) { await call(API + '/files/' + id, { method: 'DELETE' }); }
+
+  // ---- snapshots ----
+  async function snapshots() { return (await listFiles()).filter(function (file) { return /^notes-backup-/.test(file.name); }); }
   async function backup(data) {
-    var text = JSON.stringify(data);
     var name = 'notes-backup-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
-    var saved = await upload(name, text);
+    var saved = await upload(name, JSON.stringify(data));
     // Check the new copy is really there before deleting any older one.
-    var files = await list();
+    var files = await snapshots();
     if (!files.some(function (file) { return file.id === saved.id; })) throw new Error('not saved');
     for (var file of files.filter(function (item) { return item.id !== saved.id; }).slice(KEEP - 1)) {
-      try { await call(API + '/files/' + file.id, { method: 'DELETE' }); } catch (error) { /* an old copy that stays is harmless */ }
+      try { await remove(file.id); } catch (error) { /* an old copy that stays is harmless */ }
     }
     return saved;
   }
 
-  async function download(id) {
-    return (await call(API + '/files/' + encodeURIComponent(id) + '?alt=media')).json();
+  // ---- sync ----
+  async function runSync() {
+    var NB = window.NotesBackup.sync;
+    NB.flush();
+    var remoteFiles = await listFiles();
+    var remote = new Map(), assets = new Map();
+    remoteFiles.forEach(function (file) {
+      if (/^nb-/.test(file.name) && file.appProperties?.nid) {
+        var seen = remote.get(file.appProperties.nid);
+        if (!seen || file.modifiedTime > seen.modified) remote.set(file.appProperties.nid, { fileId: file.id, hash: file.appProperties.hash, modified: file.modifiedTime });
+      } else if (/^a-/.test(file.name)) assets.set(file.name, file.id);
+    });
+    var local = new Map(NB.snapshot().map(function (item) { return [item.id, item]; }));
+    var base = readState().base || {}, next = Object.assign({}, base), open = NB.openId();
+    var stats = { pulled: 0, pushed: 0, kept: 0, trashed: 0, removed: 0, errors: 0 }, touched = false;
+
+    async function assetText(asset) {
+      var id = assets.get(asset.name);
+      return id ? downloadText(id) : null;
+    }
+    async function push(id, existing) {
+      var exported = NB.export(id); if (!exported) return;
+      for (var asset of NB.assets(exported.note)) {
+        if (assets.has(asset.name)) continue;
+        var text = await asset.load();
+        if (text == null) continue;
+        var saved = await upload(asset.name, text);
+        assets.set(asset.name, saved.id);
+      }
+      var hash = NB.fingerprint(exported.note);
+      await upload('nb-' + id + '.json', JSON.stringify(exported), { id: existing?.fileId, props: { nid: id, hash: hash } });
+      next[id] = { l: hash, r: hash };
+      stats.pushed += 1;
+    }
+    async function pull(id, entry) {
+      var payload = JSON.parse(await downloadText(entry.fileId));
+      for (var asset of NB.assets(payload.note)) {
+        if (await asset.has()) continue;
+        var text = await assetText(asset);
+        if (text != null) await asset.put(text);
+      }
+      var hash = NB.apply(payload);
+      next[id] = { l: hash, r: entry.hash };
+      stats.pulled += 1; touched = true;
+    }
+    async function keepBoth(id, entry) {
+      var payload = JSON.parse(await downloadText(entry.fileId));
+      var copy = await NB.copy(payload, assetText, 'from another device');
+      touched = true; stats.kept += 1;
+      await push(id, entry);       // this device's version goes up over the other
+      await push(copy.id, null);   // and the other device's version is kept as its own notebook
+    }
+
+    for (var id of new Set([].concat(Array.from(local.keys()), Array.from(remote.keys())))) {
+      try {
+        var l = local.get(id), r = remote.get(id), b = base[id];
+        if (l && r) {
+          if (l.hash === r.hash) { next[id] = { l: l.hash, r: r.hash }; continue; }
+          var localChanged = !b || l.hash !== b.l, remoteChanged = !b || r.hash !== b.r;
+          if (!localChanged && !remoteChanged) continue;
+          if (localChanged && !remoteChanged) await push(id, r);
+          else if (!localChanged) { if (id !== open) await pull(id, r); }
+          else if (id !== open) await keepBoth(id, r);
+        } else if (l && !r) {
+          if (b && l.hash === b.l) {
+            // Removed on another device and not changed here since: follow it into Recently deleted (or out of it).
+            if (id === open) continue;
+            if (l.deleted) NB.purge(id); else NB.trash(id);
+            delete next[id]; stats.trashed += 1; touched = true;
+          } else if (!(l.untouched && !b)) await push(id, null);
+        } else if (r) {
+          if (b && r.hash === b.r) { await remove(r.fileId); delete next[id]; stats.removed += 1; }
+          else await pull(id, r);
+        }
+      } catch (error) {
+        if (error.status === 401) throw error;
+        stats.errors += 1; lastError = String(error.message || error);
+      }
+    }
+    if (touched) NB.commit();
+    writeState({ base: next, lastSyncedAt: new Date().toISOString() });
+    return stats;
   }
+
+  function sync() {
+    if (running) return running;
+    if (!signedIn()) return Promise.reject(Object.assign(new Error('expired'), { status: 401 }));
+    phase = 'syncing'; changed();
+    running = runSync().then(function (stats) { lastError = stats.errors ? lastError : ''; return stats; })
+      .finally(function () { running = null; phase = ''; changed(); });
+    return running;
+  }
+
+  function describe(stats) {
+    var parts = [];
+    if (stats.pulled) parts.push(stats.pulled + (stats.pulled === 1 ? ' notebook' : ' notebooks') + ' from Drive');
+    if (stats.pushed) parts.push(stats.pushed + (stats.pushed === 1 ? ' notebook' : ' notebooks') + ' sent to Drive');
+    if (stats.kept) parts.push(stats.kept + (stats.kept === 1 ? ' notebook' : ' notebooks') + ' changed on both devices, so both copies were kept');
+    if (stats.trashed) parts.push(stats.trashed + ' moved to Recently deleted, as on your other device');
+    return parts.length ? 'Synced: ' + parts.join(', ') + '.' : 'Everything is up to date.';
+  }
+
+  // Automatic sync while signed in: shortly after you save, when you come back to the tab, and every couple of minutes.
+  function auto() {
+    if (!signedIn()) { if (connected()) changed(); return; }
+    if (running || document.hidden) return;
+    sync().then(changed, function () { changed(); });
+  }
+  function scheduleAfterSave() {
+    if (!signedIn()) return;
+    clearTimeout(saveTimer); saveTimer = setTimeout(auto, SAVE_DELAY_MS);
+  }
+  function startAuto() {
+    clearInterval(pollTimer); pollTimer = setInterval(auto, POLL_MS);
+  }
+  window.addEventListener('notes:saved', scheduleAfterSave);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) auto(); });
 
   function signOut() {
     var old = token;
-    token = ''; tokenExpires = 0;
-    writeState({ connected: false });
+    token = ''; tokenExpires = 0; clearInterval(pollTimer); clearTimeout(saveTimer);
+    writeState({ connected: false, base: {}, lastSyncedAt: '' });
     try { if (old && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(old, function () {}); } catch (error) { /* nothing to revoke */ }
+    changed();
   }
 
-  window.NotesDrive = { signIn: function () { return getToken(readState().connected ? '' : 'consent'); }, signOut: signOut, signedIn: signedIn, backup: backup, list: list, download: download, clientId: CLIENT_ID, multipartLimit: 0 };
+  async function signInAndSync() {
+    await getToken(connected() ? '' : 'consent');
+    startAuto();
+    return sync();
+  }
 
-  // ---- Settings → Notebook → Google Drive ----
+  window.NotesDrive = {
+    signIn: signInAndSync, signOut: signOut, signedIn: signedIn, connected: connected, sync: sync, describe: describe,
+    backup: backup, list: snapshots, download: function (id) { return downloadText(id).then(JSON.parse); },
+    clientId: CLIENT_ID, multipartLimit: 0, onChange: function (fn) { listeners.push(fn); },
+    state: function () { var s = readState(); return { connected: !!s.connected, signedIn: signedIn(), syncing: phase === 'syncing', lastSyncedAt: s.lastSyncedAt || '', lastBackup: s.lastBackup || '', error: lastError }; }
+  };
+
+  // ---- Settings → Notes → Google Drive, and the "Sync paused" prompt ----
   function wire() {
     var $ = function (id) { return document.getElementById(id); };
     if (!$('driveSignIn')) return;
     var status = $('driveStatus');
     var when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    var buttons = ['driveSignIn', 'driveSync', 'driveBackup', 'driveRestore', 'driveSignOut'];
+    var busy = false, message = '', dismissed = false;
 
-    function say(text) { status.textContent = text; }
-    function lastText() {
-      var last = readState().lastBackup;
-      return last ? 'Last backed up ' + when.format(new Date(last)) + '.' : 'No backup in Drive yet.';
-    }
-    function render() {
-      var on = signedIn();
-      $('driveSignedOut').hidden = on;
-      $('driveSignedIn').hidden = !on;
-      $('driveSignIn').textContent = readState().connected ? 'Sign in again' : 'Sign in with Google';
-      if (!busy) say(on ? lastText() : readState().connected ? 'Signed out after a while. Sign in again to back up or restore.' : 'Not signed in.');
+    function ago(iso) {
+      var seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+      return seconds < 45 ? 'just now' : seconds < 3600 ? Math.round(seconds / 60) + ' min ago' : when.format(new Date(iso));
     }
     function explain(error) {
       var text = String(error?.message || error);
       if (text === 'offline') return 'Could not reach Google. Check your connection and try again.';
+      if (text === 'expired' || error?.status === 401) return 'Your sign-in ended. Sign in again to carry on syncing.';
       if (/denied|access_denied|closed|popup/.test(text)) return 'Sign-in was cancelled or blocked. Allow the pop-up and try again.';
       if (error?.status === 403) return 'Google refused. Make sure your account is added as a test user for this app.';
-      if (error?.status === 401) return 'Your sign-in ended. Sign in again.';
       return 'Something went wrong with Google Drive. Your notebooks here are unchanged.';
+    }
+
+    var pill = document.createElement('div');
+    pill.className = 'sync-pill'; pill.hidden = true; pill.setAttribute('role', 'status');
+    pill.innerHTML = '<span>Sync paused</span><button type="button" class="sync-pill-go">Reconnect</button><button type="button" class="sync-pill-close" aria-label="Dismiss">×</button>';
+    document.body.appendChild(pill);
+
+    function render() {
+      var state = window.NotesDrive.state(), on = state.signedIn;
+      $('driveSignedOut').hidden = on;
+      $('driveSignedIn').hidden = !on;
+      $('driveSignIn').textContent = state.connected ? 'Sign in again' : 'Sign in with Google';
+      if (!busy) {
+        status.textContent = message || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
+          (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? 'Sync is paused because Google signed you out after a while. Sign in again to carry on.' : 'Not signed in.');
+      }
+      pill.hidden = !(state.connected && !on) || dismissed;
     }
     async function run(label, work) {
       if (busy) return;
-      busy = true; ['driveSignIn', 'driveBackup', 'driveRestore', 'driveSignOut'].forEach(function (id) { $(id).disabled = true; });
-      say(label);
-      var after = '';
-      try { after = (await work()) || ''; } catch (error) { after = explain(error); window.NotesBackup?.toast(after); }
-      busy = false; ['driveSignIn', 'driveBackup', 'driveRestore', 'driveSignOut'].forEach(function (id) { $(id).disabled = false; });
-      render();
-      if (after) say(after);
+      busy = true; message = ''; buttons.forEach(function (id) { $(id).disabled = true; }); status.textContent = label;
+      try { message = (await work()) || ''; } catch (error) { message = explain(error); window.NotesBackup?.toast(message); }
+      busy = false; buttons.forEach(function (id) { $(id).disabled = false; }); render();
     }
+    function reconnect() {
+      dismissed = false;
+      run('Signing in…', async function () {
+        var stats = await window.NotesDrive.signIn();
+        var text = window.NotesDrive.describe(stats);
+        window.NotesBackup.toast(text, 'action');
+        return text;
+      });
+    }
+    pill.querySelector('.sync-pill-go').addEventListener('click', reconnect);
+    pill.querySelector('.sync-pill-close').addEventListener('click', function () { dismissed = true; render(); });
 
-    $('driveSignIn').addEventListener('click', function () {
-      run('Opening Google sign-in…', async function () { await window.NotesDrive.signIn(); window.NotesBackup?.toast('Signed in to Google Drive.', 'action'); });
+    $('driveSignIn').addEventListener('click', reconnect);
+    $('driveSignOut').addEventListener('click', function () { signOut(); message = ''; dismissed = true; render(); window.NotesBackup?.toast('Signed out of Google Drive. Notebooks here and in Drive stay as they are.'); });
+    $('driveSync').addEventListener('click', function () {
+      run('Syncing…', async function () { var text = window.NotesDrive.describe(await window.NotesDrive.sync()); window.NotesBackup.toast(text, 'action'); return text; });
     });
-    $('driveSignOut').addEventListener('click', function () { signOut(); render(); window.NotesBackup?.toast('Signed out of Google Drive. Backups already in Drive stay there.'); });
     $('driveBackup').addEventListener('click', function () {
-      run('Backing up…', async function () {
+      run('Saving a snapshot…', async function () {
         var saved = await backup(await window.NotesBackup.build());
         writeState({ lastBackup: saved.createdTime || new Date().toISOString() });
-        window.NotesBackup.toast('Backed up to Google Drive.', 'action');
+        window.NotesBackup.toast('Snapshot saved to Google Drive.', 'action');
       });
     });
     $('driveRestore').addEventListener('click', function () {
-      run('Looking for your latest backup…', async function () {
-        var files = await list();
-        if (!files.length) return 'There is no backup in Drive yet.';
-        say('Restoring…');
-        var result = await window.NotesBackup.restore(await download(files[0].id));
-        var message = window.NotesBackup.message(result);
-        window.NotesBackup.toast(message, 'action');
-        return message;
+      run('Looking for your latest snapshot…', async function () {
+        var files = await snapshots();
+        if (!files.length) return 'There is no snapshot in Drive yet.';
+        status.textContent = 'Restoring…';
+        var text = window.NotesBackup.message(await window.NotesBackup.restore(JSON.parse(await downloadText(files[0].id))));
+        window.NotesBackup.toast(text, 'action');
+        return text;
       });
     });
+    window.NotesDrive.onChange(function () { if (!busy) render(); });
+    setInterval(function () { if (!busy) render(); }, 30000);
     render();
   }
 

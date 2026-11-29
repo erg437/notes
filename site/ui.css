@@ -576,3 +576,12 @@ select option, select optgroup { white-space: normal; }
 #pdfCanvas .paper-tile { border-radius: 4px 6px 6px 4px; }
 .page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(odd) { border-radius: 3px 0 0 3px; }
 .page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(even) { border-radius: 0 3px 3px 0; }
+
+/* "Sync paused" prompt: shown while you are remembered but Google has signed you out after about an hour. */
+.sync-pill { position: fixed; z-index: 70; right: var(--sp-4); top: 76px; display: flex; align-items: center; gap: var(--sp-2); padding: 4px 4px 4px var(--sp-4);
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); box-shadow: var(--elev-2); font: 400 var(--fs-sm)/1.2 var(--note-ui); }
+.sync-pill[hidden] { display: none; }
+.sync-pill button { min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+.sync-pill .sync-pill-go { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.sync-pill .sync-pill-close { width: 36px; padding: 0; border-color: transparent; color: var(--muted); }
+@media (pointer: coarse) { .sync-pill button { min-height: 44px; } .sync-pill .sync-pill-close { width: 44px; } }

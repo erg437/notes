@@ -31,6 +31,7 @@ export default [
   const both = await page.evaluate(() => ({ all: !!document.getElementById('resetAllPreferences'), toolbar: !!document.getElementById('resetWorkspace') }));
   await setSelect(page, 'palmMode', 'strict'); await page.locator('[data-settings="all"]').click();
   await page.locator('#resetAllPreferences').click(); if (await page.locator('#confirmDialog[open]').count()) await page.locator('#confirmAction').click(); await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.getElementById('palmMode'), null, { timeout: 10000 });
   const palm = await page.evaluate(() => document.getElementById('palmMode').value);
   return both.all && both.toolbar && palm !== 'strict' ? pass('separate resets; Reset all returns palm mode to default') : fail(JSON.stringify({ both, palm }));
 }},

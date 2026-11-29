@@ -431,6 +431,7 @@
         migrateInbox = false;
       }
       setStatus('Saved locally', false);
+      window.dispatchEvent(new Event('notes:saved'));
     } catch (error) {
       setStatus('Storage is full', true);
       showToast('This browser is running low on storage. Use Back up to save a copy.');
@@ -6192,7 +6193,130 @@
     return 'Restored ' + result.added + (result.added === 1 ? ' notebook' : ' notebooks') + (result.kept ? '. ' + result.kept + ' you already had stayed as they were.' : '.');
   }
 
-  window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage };
+  // ---- Syncing between devices (used by drive.js) ----
+  // A notebook's fingerprint covers everything except what changes without the content changing (when it was last
+  // saved, the canvas camera, the second-notebook view). Sync compares fingerprints, not clocks, so it does not
+  // depend on the two devices agreeing on the time.
+  var SYNC_VOLATILE = { updatedAt: 1, camera: 1, doubleView: 1 };
+  function noteFingerprint(note) {
+    var json = JSON.stringify(note, function (key, value) { return this === note && SYNC_VOLATILE[key] ? undefined : value; });
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0; i < json.length; i += 1) {
+      var code = json.charCodeAt(i);
+      h1 = Math.imul(h1 ^ code, 2654435761); h2 = Math.imul(h2 ^ code, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '-' + json.length.toString(36);
+  }
+  function syncAllNotes() { return app.notes.concat(archivedNotes); }
+  function syncFind(id) { return syncAllNotes().find(function (item) { return item.id === id; }); }
+  // A notebook nobody has written in is not worth copying to every device.
+  function untouchedNote(note) {
+    return !note.deletedAt && !note.strokes.length && !note.objects.length && !note.pdfFileName && !Object.keys(note.pdfPages || {}).length &&
+      /^Untitled (notebook|canvas)$/.test(note.title) && !note.pinned && !(note.tags || []).length;
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(blob);
+    });
+  }
+  // The big parts of a notebook (PDF pages, images) live in IndexedDB. Each is its own file in Drive, uploaded once.
+  function syncAssets(note, id) {
+    var list = [], safe = function (key) { return String(key).replace(/[^\w.:-]/g, '_'); };
+    Object.entries(note.pdfPages || {}).forEach(function ([index, key]) {
+      list.push({ kind: 'pdf', key: key, name: 'a-pdf-' + safe(key),
+        has: function (k) { return loadPdfPage(k || key).then(function (page) { return !!page; }); },
+        load: function () { return loadPdfPage(key).then(function (page) { return page ? JSON.stringify(page) : null; }); },
+        put: function (text, k) { return savePdfPage(k || key, JSON.parse(text)); } });
+    });
+    (note.objects || []).filter(function (object) { return object.type === 'image'; }).forEach(function (object) {
+      var key = (id || note.id) + ':' + object.id;
+      list.push({ kind: 'img', key: key, object: object.id, name: 'a-img-' + safe(key),
+        has: function (k) { return loadImageRaster(k || key).then(function (data) { return !!data; }); },
+        load: async function () {
+          var data = app.imageCache[key]; if (typeof data !== 'string') data = await loadImageRaster(key);
+          return data instanceof Blob ? blobToDataUrl(data) : typeof data === 'string' ? data : null;
+        },
+        put: function (text, k) { return saveImageRaster(k || key, text); } });
+    });
+    Object.keys(note.references || {}).forEach(function (kind) {
+      var key = referenceStorageKey(note, kind);
+      list.push({ kind: 'ref', key: key, refKind: kind, name: 'a-ref-' + safe(key),
+        has: function (k) { return loadImageRaster(k || key).then(function (data) { return !!data; }); },
+        load: async function () { var blob = await loadImageRaster(key); return blob instanceof Blob ? blobToDataUrl(blob) : typeof blob === 'string' ? blob : null; },
+        put: async function (text, k) { return saveImageRaster(k || key, await (await fetch(text)).blob()); } });
+    });
+    return list;
+  }
+  function syncPlace(note) {
+    // Puts a normalised notebook where it belongs (the Library, or Recently deleted), replacing any with the same id.
+    app.notes = app.notes.filter(function (item) { return item.id !== note.id; });
+    archivedNotes = archivedNotes.filter(function (item) { return item.id !== note.id; });
+    (note.deletedAt ? archivedNotes : app.notes).push(note);
+    MathpadNotebook.invalidate(note);
+  }
+  function syncMergeFolder(folder, noteFolder) {
+    var name = folder?.name || noteFolder;
+    if (name && !app.folders.some(function (item) { return item.name === name; })) {
+      app.folders.push({ name: name, colour: Object.hasOwn(NOTE_COLOURS, folder?.colour) ? folder.colour : 'iris' });
+    }
+  }
+  function syncOpenNoteId() { return document.body.classList.contains('gallery-open') ? '' : app.currentId; }
+  var syncApi = {
+    snapshot: function () {
+      return syncAllNotes().map(function (note) { return { id: note.id, hash: noteFingerprint(note), untouched: untouchedNote(note), deleted: !!note.deletedAt, title: note.title }; });
+    },
+    flush: function () { if (app.saveTimer) saveNow(); },
+    fingerprint: noteFingerprint,
+    openId: syncOpenNoteId,
+    export: function (id) {
+      var note = syncFind(id); if (!note) return null;
+      return { note: JSON.parse(JSON.stringify(note)), folder: app.folders.find(function (item) { return item.name === note.folder; }) || null };
+    },
+    assets: function (note, id) { return syncAssets(note, id); },
+    // Replace (or add) a notebook with the version from another device. Its assets are fetched by the caller first.
+    apply: function (payload) {
+      var note = normalizeNote(payload.note);
+      var wasCurrent = note.id === app.currentId;
+      syncPlace(note); syncMergeFolder(payload.folder, note.folder);
+      if (wasCurrent && note.deletedAt) app.currentId = app.notes[0]?.id || '';
+      return noteFingerprint(note);
+    },
+    // Keep both versions: the other device's notebook becomes a new notebook here, with its own id and storage keys.
+    copy: async function (payload, assetText, label) {
+      var oldId = payload.note.id, newId = makeId();
+      var source = JSON.parse(JSON.stringify(payload.note));
+      var assets = syncAssets(source, oldId);
+      var rekey = function (key) { return String(key).startsWith(oldId + ':') ? newId + key.slice(oldId.length) : key; };
+      var note = source; note.id = newId; note.title = (source.title || 'Untitled notebook') + ' (' + label + ')'; delete note.deletedAt;
+      Object.keys(note.pdfPages || {}).forEach(function (index) { note.pdfPages[index] = rekey(note.pdfPages[index]); });
+      Object.keys(note.references || {}).forEach(function (kind) { if (note.references[kind]?.storageKey) note.references[kind].storageKey = rekey(note.references[kind].storageKey); });
+      for (var asset of assets) {
+        var text = await assetText(asset); if (text == null) continue;
+        if (asset.kind === 'pdf') await savePdfPage(rekey(asset.key), JSON.parse(text));
+        else if (asset.kind === 'img') await saveImageRaster(rekey(asset.key), text);
+        else await saveImageRaster(rekey(asset.key), await (await fetch(text)).blob());
+      }
+      note = normalizeNote(note); syncPlace(note); syncMergeFolder(payload.folder, note.folder);
+      return { id: note.id, hash: noteFingerprint(note) };
+    },
+    trash: function (id) {
+      var note = syncFind(id); if (!note || note.deletedAt) return;
+      note.deletedAt = new Date().toISOString(); syncPlace(note);
+      if (id === app.currentId) app.currentId = app.notes[0]?.id || '';
+    },
+    purge: function (id) {
+      app.notes = app.notes.filter(function (item) { return item.id !== id; });
+      archivedNotes = archivedNotes.filter(function (item) { return item.id !== id; });
+    },
+    commit: function () { app.folders = readFoldersFrom(app.folders); saveNow(); }
+  };
+
+  window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage, sync: syncApi };
 
   function placePanel() {
     if (!app.activePanel) return;

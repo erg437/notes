@@ -2,6 +2,17 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.17 (29 Nov 2026): sync between devices
+Signing in with Google only made backups before; a second device never received the first's notebooks (decision 0013).
+### Added
+- **Sync.** Signing in on a second device pulls the first device's notebooks, then sends the ones only it has. After that, sync runs shortly after you save, when you return to the tab and every two minutes, and on **Sync now**. Notebooks are compared by fingerprint (content, not clocks). Only changed on one side: it follows. Changed on both: both are kept (the other device's version becomes "… (from another device)"). A notebook open in the editor is not replaced until you leave it. Notebooks nobody has written in are not copied.
+- **Deleting follows.** Moving a notebook to Recently deleted on one device does the same on the others; deleting it for good removes it from Drive and moves it to Recently deleted elsewhere.
+- PDF pages and images travel as their own files, uploaded once, so editing a notebook does not re-send its PDF.
+- **Sync paused · Reconnect.** Google's sign-in lasts about an hour and cannot be renewed silently by a website. The app remembers that you signed in, pauses, and shows a prompt with a Reconnect button instead of looking signed out.
+### Changed
+- Back up / Restore in Settings are now *Save a snapshot* and *Restore the latest snapshot* (the whole library as one file, newest three kept), beside sync.
+- Fingerprint, export, apply and keep-both helpers for sync live in `editor.js` (`NotesBackup.sync`); `drive.js` holds the Google side.
+
 ## 5.16 (29 Nov 2026): touch scrolling, steady pages, PDF export
 ### Fixed
 - Fingers did not scroll on a touch laptop: the default, *Automatic*, let fingers write until a pen had been detected. Fingers now scroll and zoom by default and only the pen writes; the Fingers setting is *Scroll* or *Draw*. A saved *Automatic* becomes *Scroll*.

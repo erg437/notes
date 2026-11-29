@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.16"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.16">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.17"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.17">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.16"></script>
+  <script src="./palette.js?v=5.17"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -21,35 +21,35 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.16">
+  <link rel="stylesheet" href="./legacy.css?v=5.17">
   <script async src="./vendor/mathjax/tex-chtml.js"></script>
-  <script defer src="./engine.js?v=5.16"></script>
+  <script defer src="./engine.js?v=5.17"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="./vendor/pdfjs/pdf.min.js"></script>
-  <script defer src="./pen-touch.js?v=5.16"></script>
-  <script defer src="./study.js?v=5.16"></script>
-  <script defer src="./math-actions.js?v=5.16"></script>
-  <script defer src="./handwriting.js?v=5.16"></script>
-  <script defer src="./pdf-text.js?v=5.16"></script>
-  <script defer src="./paper-grid.js?v=5.16"></script>
-  <script defer src="./graph-inspect.js?v=5.16"></script>
-  <script defer src="./notebook.js?v=5.16"></script>
-  <script defer src="./workspace-tools.js?v=5.16"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.16">
-  <script defer src="./paper-geometry.js?v=5.16"></script>
-  <script defer src="./ink-geometry.js?v=5.16"></script>
-  <script defer src="./stroke-geometry.js?v=5.16"></script>
-  <script defer src="./graph-maths.js?v=5.16"></script>
-  <script defer src="./math-calculate.js?v=5.16"></script>
-  <script defer src="./ink-reading.js?v=5.16"></script>
-  <script defer src="./toolbar.js?v=5.16"></script>
-  <script defer src="./library.js?v=5.16"></script>
-  <script defer src="./studio.js?v=5.16"></script>
-  <script defer src="./ink-studio.js?v=5.16"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.16">
-  <link rel="stylesheet" href="./ui.css?v=5.16">
-  <script defer src="./book-turn.js?v=5.16"></script>
-  <script defer src="./editor.js?v=5.16"></script>
-  <script defer src="./drive.js?v=5.16"></script>
+  <script defer src="./pen-touch.js?v=5.17"></script>
+  <script defer src="./study.js?v=5.17"></script>
+  <script defer src="./math-actions.js?v=5.17"></script>
+  <script defer src="./handwriting.js?v=5.17"></script>
+  <script defer src="./pdf-text.js?v=5.17"></script>
+  <script defer src="./paper-grid.js?v=5.17"></script>
+  <script defer src="./graph-inspect.js?v=5.17"></script>
+  <script defer src="./notebook.js?v=5.17"></script>
+  <script defer src="./workspace-tools.js?v=5.17"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.17">
+  <script defer src="./paper-geometry.js?v=5.17"></script>
+  <script defer src="./ink-geometry.js?v=5.17"></script>
+  <script defer src="./stroke-geometry.js?v=5.17"></script>
+  <script defer src="./graph-maths.js?v=5.17"></script>
+  <script defer src="./math-calculate.js?v=5.17"></script>
+  <script defer src="./ink-reading.js?v=5.17"></script>
+  <script defer src="./toolbar.js?v=5.17"></script>
+  <script defer src="./library.js?v=5.17"></script>
+  <script defer src="./studio.js?v=5.17"></script>
+  <script defer src="./ink-studio.js?v=5.17"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.17">
+  <link rel="stylesheet" href="./ui.css?v=5.17">
+  <script defer src="./book-turn.js?v=5.17"></script>
+  <script defer src="./editor.js?v=5.17"></script>
+  <script defer src="./drive.js?v=5.17"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -512,9 +512,9 @@
         <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
       </fieldset>
       <fieldset data-settings-section="notebook" hidden id="driveSettings"><legend>Google Drive</legend>
-        <p class="setting-note">Keep a copy of your notebooks in your own Google Drive, in a hidden folder only _notes can see. The last three backups are kept. Nothing is sent until you sign in.</p>
+        <p class="setting-note">Sign in to keep your notebooks the same on every device you sign in on, using a hidden folder in your own Google Drive that only _notes can see. Nothing is sent until you sign in.</p>
         <div class="drive-group" id="driveSignedOut"><button class="menu-action" id="driveSignIn" type="button" data-setting-search="google drive account sign in sync cloud">Sign in with Google</button></div>
-        <div class="drive-group" id="driveSignedIn" hidden><button class="menu-action" id="driveBackup" type="button">Back up to Google Drive now</button><button class="menu-action" id="driveRestore" type="button">Restore from Google Drive</button><button class="menu-action" id="driveSignOut" type="button">Sign out</button></div>
+        <div class="drive-group" id="driveSignedIn" hidden><button class="menu-action" id="driveSync" type="button">Sync now</button><button class="menu-action" id="driveBackup" type="button">Save a snapshot to Google Drive</button><button class="menu-action" id="driveRestore" type="button">Restore the latest snapshot</button><button class="menu-action" id="driveSignOut" type="button">Sign out</button></div>
         <p class="setting-note" id="driveStatus" role="status" aria-live="polite"></p>
       </fieldset>
       <fieldset data-settings-section="writing" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Writing</legend>
@@ -671,7 +671,8 @@
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.16</strong><span>Touch scrolling, steady pages, PDF export</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Fingers scroll, the horizontal layout holds still, PDFs export one page per sheet, and the page corners are round everywhere.</p><div class="release-topics"><details class="release-topic"><summary>Finger scrolling</summary><p>Fingers now scroll and zoom the page from the start, with no pen needed, and a flick keeps gliding. The pen writes. In Settings → Notes, set Fingers to Draw if you also want to write with a finger. The old Automatic choice, which let fingers write until a pen was found, is gone.</p></details><details class="release-topic"><summary>Horizontal layout</summary><p>On screens that show scrollbars, a single page in the horizontal layout twitched many times a second. The page now stays still.</p></details><details class="release-topic"><summary>PDF export</summary><p>Exporting or printing a notebook with an imported PDF gives one sheet per page. Before, a page could run on to the next sheet and a three-page PDF could print as many more.</p></details><details class="release-topic"><summary>Corners and toolbar</summary><p>PDF pages no longer show square corners inside the rounded page. While you customise the toolbar, every tool is the same distance from the next.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.17</strong><span>Sync between your devices</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Signing in with Google now keeps your notebooks the same on every device, instead of only making a backup.</p><div class="release-topics"><details class="release-topic"><summary>How it works</summary><p>Sign in on a second device and it brings in the notebooks from your first device, then sends up what only it had. After that, changes go both ways shortly after you save, when you come back to the tab, and every couple of minutes. Use Sync now in Settings → Notes to do it straight away.</p></details><details class="release-topic"><summary>Changed on both devices</summary><p>If the same notebook changed on two devices, neither is lost: the other device’s version is kept as a separate notebook ending in “(from another device)”. A notebook you have open is never replaced while you write; it updates once you leave it.</p></details><details class="release-topic"><summary>Deleting</summary><p>A notebook moved to Recently deleted on one device is moved there on the others too, so you can still get it back.</p></details><details class="release-topic"><summary>Signed out after an hour</summary><p>Google ends the sign-in after about an hour and a website cannot renew it quietly. _notes now remembers you, pauses, and shows Sync paused with a Reconnect button. One tap and it carries on.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.16</strong><span>Touch scrolling, steady pages, PDF export</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Fingers scroll, the horizontal layout holds still, PDFs export one page per sheet, and the page corners are round everywhere.</p><div class="release-topics"><details class="release-topic"><summary>Finger scrolling</summary><p>Fingers now scroll and zoom the page from the start, with no pen needed, and a flick keeps gliding. The pen writes. In Settings → Notes, set Fingers to Draw if you also want to write with a finger. The old Automatic choice, which let fingers write until a pen was found, is gone.</p></details><details class="release-topic"><summary>Horizontal layout</summary><p>On screens that show scrollbars, a single page in the horizontal layout twitched many times a second. The page now stays still.</p></details><details class="release-topic"><summary>PDF export</summary><p>Exporting or printing a notebook with an imported PDF gives one sheet per page. Before, a page could run on to the next sheet and a three-page PDF could print as many more.</p></details><details class="release-topic"><summary>Corners and toolbar</summary><p>PDF pages no longer show square corners inside the rounded page. While you customise the toolbar, every tool is the same distance from the next.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.15</strong><span>Google Drive backup and restore</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Sign in with Google to keep a copy of your notebooks in your own Drive, and restore them from a backup file or from Drive.</p><div class="release-topics"><details class="release-topic"><summary>Google Drive</summary><p>In Settings → Notes → Google Drive, sign in and press Back up to Google Drive now. The copy goes to a hidden folder only _notes can see, and the last three backups are kept. Nothing is sent to Google until you sign in.</p></details><details class="release-topic"><summary>Restore</summary><p>Restore from Google Drive, or from a backup file, adds the notebooks you do not already have, with their PDFs and images. Notebooks already here are never replaced.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.14</strong><span>Clean page gaps, an even toolbar</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Two small fixes: the space between pages is clean, and the toolbar icons are evenly spaced.</p><div class="release-topics"><details class="release-topic"><summary>Between pages</summary><p>In a vertical notebook a thin edge line ran through the gap between pages, and a shadow darkened it. Each page now has its own edge and a lighter shadow, so the gap shows only the desk.</p></details><details class="release-topic"><summary>Toolbar</summary><p>Every icon is the same distance from the next, including Undo, Redo and Customise.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.13</strong><span>A tidier interface</span><time datetime="2026-11-28">28 Nov 2026</time></summary><div class="release-content"><p class="release-lead">A final pass over every screen at both laptop orientations, so nothing wraps, gets cut off or covers something else.</p><div class="release-topics"><details class="release-topic"><summary>Settings</summary><p>Choices fit on one line: Fingers is now Automatic, Scroll or Draw, and Toolbar position offers Automatic, each with a short note underneath that explains it. Fingers sits with the other touch settings under Pen feel and touch protection.</p></details><details class="release-topic"><summary>Header in portrait</summary><p>With the laptop upright the notebook name and save status show in full; the small cover picture beside the name steps aside to make room.</p></details><details class="release-topic"><summary>Menus beside a side toolbar</summary><p>Shapes and Maths open next to their tool when the toolbar is on the side, instead of over the header, and every shape name fits on one line.</p></details></div></div></details>
