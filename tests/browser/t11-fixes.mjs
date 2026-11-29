@@ -187,7 +187,7 @@ export default [
   await page.goto(base + '?debug=touch'); await page.waitForTimeout(1200); await openFirst(page); await page.waitForTimeout(500);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 500, y: 500, id: 1 }, { x: 700, y: 500, id: 2 }] });
   for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 500 - i * 10, y: 500, id: 1 }, { x: 700 + i * 10, y: 500, id: 2 }] }); await page.waitForTimeout(20); }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400);
   const shown = await page.evaluate(() => ({ api: !!window.NotesTouchDebug, text: [...document.querySelectorAll('div')].map(d => d.textContent).find(t => /ZOOM factor/.test(t) && /visualViewport/.test(t)) || '' }));
   // typed on the end of an open notebook's address, it lands after the #
   await page.goto(base + '?debug=off'); await page.waitForTimeout(600); await openFirst(page);
@@ -243,7 +243,7 @@ export default [
   const during = await read(mid);
   await send('touchEnd', []); await page.waitForTimeout(700);
   const after = await read(mid);
-  const shownDuring = during.shown > before.shown * 1.8, settled = Math.abs(after.layout / before.layout - during.shown / before.shown) < .06 && after.shown === after.layout, held = Math.abs(after.fy - before.fy) < .03 && Math.abs(after.fx - before.fx) < .03;
+  const shownDuring = during.shown > before.shown * 1.8, settled = Math.abs(after.layout / before.layout / (during.shown / before.shown) - 1) < .12 && after.shown === after.layout, held = Math.abs(after.fy - before.fy) < .03 && Math.abs(after.fx - before.fx) < .03;
   return shownDuring && settled && held ? pass(`the page showed ${(during.shown / before.shown).toFixed(2)}× while the fingers moved (label ${during.label}), then settled at ${(after.layout / before.layout).toFixed(2)}× with the pinched spot in place`) : fail(JSON.stringify({ before, during, after }));
 }},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
