@@ -181,6 +181,17 @@ export default [
   const w1 = (await frac([cx, cy])).w;
   return Math.abs(ratio / realRatio - 1) < .05 && off < .03 && Math.abs(w1 / w0 - 1) < .01 ? pass(`zoomed ${ratio.toFixed(2)}× for a ${realRatio.toFixed(2)}× spread, point under the fingers off by ${(off * 100).toFixed(1)}%; a forgotten touch did not zoom`) : fail(JSON.stringify({ ratio, realRatio, off, w0, w1 }));
 }},
+{ id: 'X16', kind: 'B', area: PEN, name: 'The touch diagnostics panel stays hidden unless the address has ?debug=touch, and then logs pointers and zoom steps', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  const hidden = await page.evaluate(() => !window.NotesTouchDebug);
+  await page.goto(base + '?debug=touch'); await page.waitForTimeout(1200); await openFirst(page); await page.waitForTimeout(500);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 500, y: 500, id: 1 }, { x: 700, y: 500, id: 2 }] });
+  for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 500 - i * 10, y: 500, id: 1 }, { x: 700 + i * 10, y: 500, id: 2 }] }); await page.waitForTimeout(20); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const shown = await page.evaluate(() => ({ api: !!window.NotesTouchDebug, text: [...document.querySelectorAll('div')].map(d => d.textContent).find(t => /ZOOM factor/.test(t) && /visualViewport/.test(t)) || '' }));
+  await page.goto(base + '?debug=off'); await page.waitForTimeout(600);
+  return hidden && shown.api && /ZOOM factor/.test(shown.text) ? pass('off by default; with ?debug=touch the panel lists pointers and zoom steps') : fail(JSON.stringify({ hidden, api: shown.api, text: shown.text.slice(0, 100) }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

@@ -8310,6 +8310,7 @@
     }
     var oldZoom = app.pageZoom, before = pageScale();
     var x = (screenX - rect.left) * before, y = (screenY - rect.top) * before;
+    var debugFrom = window.NotesTouchDebug && { top: Math.round(canvasScroller.scrollTop), left: Math.round(canvasScroller.scrollLeft) };
     app.pageZoom = boundedNumber(targetZoom ?? oldZoom * factor, .3, 4, oldZoom);
     if (app.pageZoom === oldZoom) return;
     currentNote().pageZoom = app.pageZoom;
@@ -8320,6 +8321,7 @@
     lastScroll = canvasScroller.scrollTop;
     lastHorizontalScroll = canvasScroller.scrollLeft;
     lastPageWidth = pageSheet.clientWidth;
+    if (debugFrom) window.NotesTouchDebug.zoom({ factor: factor, x: screenX, y: screenY, from: oldZoom, to: app.pageZoom, topFrom: debugFrom.top, topTo: Math.round(canvasScroller.scrollTop), leftFrom: debugFrom.left, leftTo: Math.round(canvasScroller.scrollLeft) });
     updatePageZoomControls();
     updatePagePosition();
     queueInkFrame();

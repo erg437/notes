@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.3 (29 Nov 2026): touch diagnostics
+### Added
+- `?debug=touch` on the address shows a small panel (`touch-debug.js`) with the live touch state (pointers, touches, scroll, the browser's own zoom) and a rolling log of pointer, touch, wheel, scroll and zoom events with a Copy log button, to debug a pinch that misbehaves on a real device. Off unless asked for (remembered until `?debug=off`); records no notebook content. X16 checks it stays off by default.
+
 ## 5.23.2 (29 Nov 2026): pinch zoom by the real finger spread
 ### Fixed
 - **Pinching was wrong when the fingers landed one after the other.** The second finger's arrival started the pinch from the first finger's *original* touch position, not its current one, so the first change in span was measured against a wrong distance and the zoom jumped in size and place. A real pinch nearly always starts this way; the tests that dispatched both fingers at once never did. X15 lands one finger, drags it, then lands the second: on 5.23.1 a 2.20× spread zoomed 1.68×, now 2.20× with the point under the fingers within 0.5%.

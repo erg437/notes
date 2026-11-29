@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" id="themeColour" content="#fbf8f2">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.23.2"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.23.2">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=5.23.3"><link rel="icon" sizes="32x32" href="./favicon.png?v=5.23.3">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>_notes · Your notebooks</title>
   <meta name="description" content="A notebook for handwriting, equations and graphs.">
-  <script src="./palette.js?v=5.23.2"></script>
+  <script src="./palette.js?v=5.23.3"></script>
   <script>
     window.MathJax = {
       tex: {
@@ -21,35 +21,36 @@
       options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
     };
   </script>
-  <link rel="stylesheet" href="./legacy.css?v=5.23.2">
+  <link rel="stylesheet" href="./legacy.css?v=5.23.3">
   <script async src="./vendor/mathjax/tex-chtml.js"></script>
-  <script defer src="./engine.js?v=5.23.2"></script>
+  <script defer src="./engine.js?v=5.23.3"></script>
   <script async onload="if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=this.src.replace('pdf.min.js','pdf.worker.min.js')" src="./vendor/pdfjs/pdf.min.js"></script>
-  <script defer src="./pen-touch.js?v=5.23.2"></script>
-  <script defer src="./study.js?v=5.23.2"></script>
-  <script defer src="./math-actions.js?v=5.23.2"></script>
-  <script defer src="./handwriting.js?v=5.23.2"></script>
-  <script defer src="./pdf-text.js?v=5.23.2"></script>
-  <script defer src="./paper-grid.js?v=5.23.2"></script>
-  <script defer src="./graph-inspect.js?v=5.23.2"></script>
-  <script defer src="./notebook.js?v=5.23.2"></script>
-  <script defer src="./workspace-tools.js?v=5.23.2"></script>
-  <link rel="stylesheet" href="./fonts/fonts.css?v=5.23.2">
-  <script defer src="./paper-geometry.js?v=5.23.2"></script>
-  <script defer src="./ink-geometry.js?v=5.23.2"></script>
-  <script defer src="./stroke-geometry.js?v=5.23.2"></script>
-  <script defer src="./graph-maths.js?v=5.23.2"></script>
-  <script defer src="./math-calculate.js?v=5.23.2"></script>
-  <script defer src="./ink-reading.js?v=5.23.2"></script>
-  <script defer src="./toolbar.js?v=5.23.2"></script>
-  <script defer src="./library.js?v=5.23.2"></script>
-  <script defer src="./studio.js?v=5.23.2"></script>
-  <script defer src="./ink-studio.js?v=5.23.2"></script>
-  <link rel="stylesheet" href="./toolbar.css?v=5.23.2">
-  <link rel="stylesheet" href="./ui.css?v=5.23.2">
-  <script defer src="./book-turn.js?v=5.23.2"></script>
-  <script defer src="./editor.js?v=5.23.2"></script>
-  <script defer src="./drive.js?v=5.23.2"></script>
+  <script defer src="./pen-touch.js?v=5.23.3"></script>
+  <script defer src="./touch-debug.js?v=5.23.3"></script>
+  <script defer src="./study.js?v=5.23.3"></script>
+  <script defer src="./math-actions.js?v=5.23.3"></script>
+  <script defer src="./handwriting.js?v=5.23.3"></script>
+  <script defer src="./pdf-text.js?v=5.23.3"></script>
+  <script defer src="./paper-grid.js?v=5.23.3"></script>
+  <script defer src="./graph-inspect.js?v=5.23.3"></script>
+  <script defer src="./notebook.js?v=5.23.3"></script>
+  <script defer src="./workspace-tools.js?v=5.23.3"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css?v=5.23.3">
+  <script defer src="./paper-geometry.js?v=5.23.3"></script>
+  <script defer src="./ink-geometry.js?v=5.23.3"></script>
+  <script defer src="./stroke-geometry.js?v=5.23.3"></script>
+  <script defer src="./graph-maths.js?v=5.23.3"></script>
+  <script defer src="./math-calculate.js?v=5.23.3"></script>
+  <script defer src="./ink-reading.js?v=5.23.3"></script>
+  <script defer src="./toolbar.js?v=5.23.3"></script>
+  <script defer src="./library.js?v=5.23.3"></script>
+  <script defer src="./studio.js?v=5.23.3"></script>
+  <script defer src="./ink-studio.js?v=5.23.3"></script>
+  <link rel="stylesheet" href="./toolbar.css?v=5.23.3">
+  <link rel="stylesheet" href="./ui.css?v=5.23.3">
+  <script defer src="./book-turn.js?v=5.23.3"></script>
+  <script defer src="./editor.js?v=5.23.3"></script>
+  <script defer src="./drive.js?v=5.23.3"></script>
 </head>
 <body class="gallery-open">
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -692,7 +693,8 @@
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
         <h3>Version log</h3>
-        <details class="version-entry" open><summary><strong>5.23.2</strong><span>Pinch zoom by the real finger spread</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Pinching now works when your fingers land one after the other, which is how a real pinch starts.</p><div class="release-topics"><details class="release-topic"><summary>Pinch</summary><p>When the first finger landed and moved before the second arrived, the pinch measured the spread from where that finger first touched instead of where it was, so the zoom came out the wrong size and the page ended up somewhere else. It now starts from both fingers’ real positions. A finger the page never saw lift can no longer count as a second finger and turn the next touch into a pinch.</p></details></div></div></details>
+        <details class="version-entry" open><summary><strong>5.23.3</strong><span>Touch diagnostics</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">A hidden diagnostics panel for tracking down a touch problem on a real device.</p><div class="release-topics"><details class="release-topic"><summary>Touch diagnostics</summary><p>Open the app with ?debug=touch on the end of its address to see a small panel with every touch, scroll and zoom step as it happens, and a Copy log button. It records no notebook content and is off unless you ask for it; ?debug=off turns it off again.</p></details></div></div></details>
+        <details class="version-entry"><summary><strong>5.23.2</strong><span>Pinch zoom by the real finger spread</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Pinching now works when your fingers land one after the other, which is how a real pinch starts.</p><div class="release-topics"><details class="release-topic"><summary>Pinch</summary><p>When the first finger landed and moved before the second arrived, the pinch measured the spread from where that finger first touched instead of where it was, so the zoom came out the wrong size and the page ended up somewhere else. It now starts from both fingers’ real positions. A finger the page never saw lift can no longer count as a second finger and turn the next touch into a pinch.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.23.1</strong><span>PDF pages export with your writing</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">An imported PDF page that has writing on it now exports the PDF page as well as the writing.</p><div class="release-topics"><details class="release-topic"><summary>PDF export</summary><p>Pages with writing were exported as the writing alone, with the PDF page missing underneath. The pen and highlighter layers are now blended onto the page when printing, so both come out. Pages without writing were never affected.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.23</strong><span>Steadier pinch, quieter laser, lighter PDF export</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Pinching keeps the spot under your fingers, the laser ignores fingers when they are set to scroll and glows less, and printing a long PDF uses much less memory.</p><div class="release-topics"><details class="release-topic"><summary>Pinch</summary><p>The point you started pinching on stays under your fingers for the whole pinch, even when one finger lands or moves before the other, so a pinch on page 19 no longer ends up on another page.</p></details><details class="release-topic"><summary>Laser</summary><p>With Fingers set to Scroll, a finger no longer draws with the laser; it scrolls, and the pen still writes. The glow is softer, so the stroke is no longer a bright blob.</p></details><details class="release-topic"><summary>PDF export</summary><p>Printing draws pages at a size that fits in memory, and skips the empty ink layer on pages of an imported PDF, so long PDFs are far less likely to come out white.</p></details></div></div></details>
         <details class="version-entry"><summary><strong>5.22</strong><span>Smarter graph fit, steadier pinch, vertical strip fixes</span><time datetime="2026-11-29">29 Nov 2026</time></summary><div class="release-content"><p class="release-lead">Graphs frame the interesting part automatically, pinching no longer moves the whole page, and the vertical tool strip is tidied.</p><div class="release-topics"><details class="release-topic"><summary>Graph auto-fit</summary><p>A graph whose roots or turning points sit far from the origin, such as x² − 4000, (x − 30)² or x² − 40x + 300, is now framed around them so you see the whole shape instead of an unlabelled slope. Functions that only exist for positive x, like ln x and √x, fill the view. Very flat curves such as 0.01x² are no longer squeezed into a line, and eˣ no longer frames a false root.</p></details><details class="release-topic"><summary>Pinch</summary><p>While editing, the browser’s own pinch-zoom is switched off, so pinching can no longer slide the whole page, toolbar and header included, especially on the infinite canvas. The Library keeps the browser’s zoom.</p></details><details class="release-topic"><summary>Vertical tool strip</summary><p>Pen and finger can drag the vertical sliders again (they only followed sideways movement). The pen style picker is centred, the Select strip’s Quick convert button has an icon, and its divider sits above the commands instead of beside them.</p></details><details class="release-topic"><summary>PDF export</summary><p>A PDF page that fails to prepare is retried and reported instead of printing blank, and printing uses less memory on long PDFs, which can otherwise leave later pages blank.</p></details></div></div></details>
