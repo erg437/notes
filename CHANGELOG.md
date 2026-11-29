@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.15 (29 Nov 2026): Google Drive backup and restore
+Added at the owner's request; how notebooks are stored in the browser is unchanged (decision 0013).
+### Added
+- Sign in with Google (Settings → Notes → Google Drive) to back up to a hidden app folder in your own Drive (scope `drive.appdata` only). The newest three backups are kept; a new one is confirmed in Drive before any older one is deleted. Nothing contacts Google until you press Sign in.
+- Restore from Google Drive and Restore from a backup file. Restoring only adds notebooks that are not already here (with their PDF pages, images and folders); an existing notebook is never overwritten. A file that is not a backup is refused with a message and changes nothing.
+### Changed
+- The file backup is built by the same code as the Drive backup (`buildBackup`); its output is unchanged.
+- Notebook loading uses a named `normalizeNote`, shared with restore.
+
 ## 5.14 (28 Nov 2026): clean page gaps, an even toolbar
 ### Fixed
 - Vertical notebooks: the page stack's hairline and shadow wrapped all pages together, so a line ran down through the gap between pages and the large shadow pooled in it as a dark band (most visible in Midnight). The stack is now transparent and each page has its own hairline and a lighter lift.

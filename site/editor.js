@@ -312,46 +312,48 @@
     return colour;
   }
 
+  function normalizeNote(note) {
+    note.strokes = Array.isArray(note.strokes) ? note.strokes : [];
+    note.objects = Array.isArray(note.objects) ? note.objects : [];
+    note.strokes.forEach(function (stroke) { if (!stroke.id) stroke.id = makeId(); });
+    note.objects.forEach(function (object) {
+      if (!object.id) object.id = makeId();
+      object.scaleX = Number(object.scaleX) || 1;
+      object.scaleY = Number(object.scaleY) || 1;
+    });
+    note.grid = note.grid || 'grid';
+    note.folder = (!note.folder || migrateInbox && note.folder === 'Inbox') ? DEFAULT_FOLDER : note.folder;
+    if (note.layout !== 'canvas') note.layout = normalizePageLayout(note.layout);
+    note.tags = Array.isArray(note.tags) ? note.tags : [];
+    note.colour = Object.hasOwn(NOTE_COLOURS, note.colour) ? note.colour : 'iris';
+    note.pinned = note.pinned === true;
+    note.pdfText = Array.isArray(note.pdfText) ? note.pdfText : [];
+    note.pageHeight = Math.max(MIN_PAGE_HEIGHT, Number(note.pageHeight) || MIN_PAGE_HEIGHT);
+    if (!note.pdfPages || typeof note.pdfPages !== 'object') {
+      note.pdfPages = Object.fromEntries(Array.from({ length: Number(note.pdfPageCount) || 0 }, function (_, index) {
+        return [index, note.id + ':' + index];
+      }));
+    }
+    delete note.pdfPageCount;
+    note.pdfFileName = note.pdfFileName || '';
+    note.pageHeight = Math.max(note.pageHeight, lastPdfPage(note) * PAGE_HEIGHT, MIN_PAGE_HEIGHT);
+    var ink = note.strokes.concat(note.objects.filter(function (object) { return object.type === 'shape'; }));
+    var next = ink.reduce(function (max, item) {
+      return Number.isSafeInteger(item.inkOrder) ? Math.max(max, item.inkOrder + 1) : max;
+    }, 0);
+    ink.forEach(function (item) {
+      if (!Number.isSafeInteger(item.inkOrder)) item.inkOrder = next++;
+    });
+    note.nextInkOrder = next;
+    if (note.layout !== 'canvas') note.pageHeight = Math.min(Math.max(note.pageHeight, requiredPageHeight(note)), trailingPageLimit(note));
+    return note;
+  }
+
   function readNotes() {
     try {
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (Array.isArray(saved)) {
-        return saved.map(function (note) {
-          note.strokes = Array.isArray(note.strokes) ? note.strokes : [];
-          note.objects = Array.isArray(note.objects) ? note.objects : [];
-          note.strokes.forEach(function (stroke) { if (!stroke.id) stroke.id = makeId(); });
-          note.objects.forEach(function (object) {
-            if (!object.id) object.id = makeId();
-            object.scaleX = Number(object.scaleX) || 1;
-            object.scaleY = Number(object.scaleY) || 1;
-          });
-          note.grid = note.grid || 'grid';
-          note.folder = (!note.folder || migrateInbox && note.folder === 'Inbox') ? DEFAULT_FOLDER : note.folder;
-          if (note.layout !== 'canvas') note.layout = normalizePageLayout(note.layout);
-          note.tags = Array.isArray(note.tags) ? note.tags : [];
-          note.colour = Object.hasOwn(NOTE_COLOURS, note.colour) ? note.colour : 'iris';
-          note.pinned = note.pinned === true;
-          note.pdfText = Array.isArray(note.pdfText) ? note.pdfText : [];
-          note.pageHeight = Math.max(MIN_PAGE_HEIGHT, Number(note.pageHeight) || MIN_PAGE_HEIGHT);
-          if (!note.pdfPages || typeof note.pdfPages !== 'object') {
-            note.pdfPages = Object.fromEntries(Array.from({ length: Number(note.pdfPageCount) || 0 }, function (_, index) {
-              return [index, note.id + ':' + index];
-            }));
-          }
-          delete note.pdfPageCount;
-          note.pdfFileName = note.pdfFileName || '';
-          note.pageHeight = Math.max(note.pageHeight, lastPdfPage(note) * PAGE_HEIGHT, MIN_PAGE_HEIGHT);
-          var ink = note.strokes.concat(note.objects.filter(function (object) { return object.type === 'shape'; }));
-          var next = ink.reduce(function (max, item) {
-            return Number.isSafeInteger(item.inkOrder) ? Math.max(max, item.inkOrder + 1) : max;
-          }, 0);
-          ink.forEach(function (item) {
-            if (!Number.isSafeInteger(item.inkOrder)) item.inkOrder = next++;
-          });
-          note.nextInkOrder = next;
-          if (note.layout !== 'canvas') note.pageHeight = Math.min(Math.max(note.pageHeight, requiredPageHeight(note)), trailingPageLimit(note));
-          return note;
-        });
+        return saved.map(normalizeNote);
       }
     } catch (error) {
       showToast('Could not read your saved notebooks. You can still write in this tab.');
@@ -6079,39 +6081,44 @@
     });
   }
 
-  async function backupNotes() {
+  async function buildBackup() {
     var backup = { app: 'Mathpad', version: 8, notes: app.notes, folders: app.folders,
       pdfPages: {}, images: {}, referenceFiles: {} };
-    try {
-      for (var n = 0; n < app.notes.length; n += 1) {
-        var note = app.notes[n];
-        if (lastPdfPage(note)) {
-          backup.pdfPages[note.id] = {};
-          for (var [index, key] of Object.entries(note.pdfPages)) {
-            backup.pdfPages[note.id][index] = await loadPdfPage(key);
-          }
-        }
-        for (var kind of Object.keys(note.references || {})) {
-          var reference = await loadImageRaster(referenceStorageKey(note, kind));
-          if (reference) {
-            if (!backup.referenceFiles[note.id]) backup.referenceFiles[note.id] = {};
-            backup.referenceFiles[note.id][kind] = await new Promise(function (resolve, reject) {
-              var reader = new FileReader();
-              reader.onload = function () { resolve(reader.result); };
-              reader.onerror = function () { reject(reader.error); };
-              reader.readAsDataURL(reference);
-            });
-          }
-        }
-        for (var j = 0; j < note.objects.length; j += 1) {
-          var object = note.objects[j];
-          if (object.type !== 'image') continue;
-          var imageData = app.imageCache[note.id + ':' + object.id];
-          if (typeof imageData !== 'string') imageData = await loadImageRaster(note.id + ':' + object.id);
-          if (!backup.images[note.id]) backup.images[note.id] = {};
-          backup.images[note.id][object.id] = imageData;
+    for (var n = 0; n < app.notes.length; n += 1) {
+      var note = app.notes[n];
+      if (lastPdfPage(note)) {
+        backup.pdfPages[note.id] = {};
+        for (var [index, key] of Object.entries(note.pdfPages)) {
+          backup.pdfPages[note.id][index] = await loadPdfPage(key);
         }
       }
+      for (var kind of Object.keys(note.references || {})) {
+        var reference = await loadImageRaster(referenceStorageKey(note, kind));
+        if (reference) {
+          if (!backup.referenceFiles[note.id]) backup.referenceFiles[note.id] = {};
+          backup.referenceFiles[note.id][kind] = await new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () { resolve(reader.result); };
+            reader.onerror = function () { reject(reader.error); };
+            reader.readAsDataURL(reference);
+          });
+        }
+      }
+      for (var j = 0; j < note.objects.length; j += 1) {
+        var object = note.objects[j];
+        if (object.type !== 'image') continue;
+        var imageData = app.imageCache[note.id + ':' + object.id];
+        if (typeof imageData !== 'string') imageData = await loadImageRaster(note.id + ':' + object.id);
+        if (!backup.images[note.id]) backup.images[note.id] = {};
+        backup.images[note.id][object.id] = imageData;
+      }
+    }
+    return backup;
+  }
+
+  async function backupNotes() {
+    try {
+      var backup = await buildBackup();
       var data = JSON.stringify(backup);
       var blob = new Blob([data], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
@@ -6127,6 +6134,64 @@
       showToast('Could not prepare the backup. Try again.');
     }
   }
+
+  // Restore from a backup (a file, or a copy in Google Drive). Notebooks you already have are never overwritten:
+  // a backup notebook is added only when no notebook with the same id exists here.
+  async function restoreBackup(backup) {
+    if (!backup || backup.app !== 'Mathpad' || !Array.isArray(backup.notes)) throw new Error('This is not a _notes backup.');
+    var have = new Set(app.notes.concat(archivedNotes).map(function (item) { return item.id; }));
+    var added = 0, kept = 0;
+    for (var raw of backup.notes) {
+      if (!raw || typeof raw.id !== 'string' || !raw.id || have.has(raw.id)) { kept += 1; continue; }
+      var note = normalizeNote(raw);
+      delete note.deletedAt;
+      for (var [index, page] of Object.entries(backup.pdfPages?.[note.id] || {})) {
+        var pageKey = note.pdfPages[index];
+        if (pageKey && page) await savePdfPage(pageKey, page);
+      }
+      for (var [objectId, data] of Object.entries(backup.images?.[note.id] || {})) {
+        if (typeof data === 'string') await saveImageRaster(note.id + ':' + objectId, data);
+      }
+      for (var [kind, dataUrl] of Object.entries(backup.referenceFiles?.[note.id] || {})) {
+        if (typeof dataUrl === 'string') await saveImageRaster(referenceStorageKey(note, kind), await (await fetch(dataUrl)).blob());
+      }
+      app.notes.push(note);
+      have.add(note.id);
+      added += 1;
+    }
+    (Array.isArray(backup.folders) ? backup.folders : []).forEach(function (folder) {
+      if (folder && typeof folder.name === 'string' && folder.name && !app.folders.some(function (item) { return item.name === folder.name; })) {
+        app.folders.push({ name: folder.name, colour: Object.hasOwn(NOTE_COLOURS, folder.colour) ? folder.colour : 'iris' });
+      }
+    });
+    app.folders = readFoldersFrom(app.folders);
+    saveNow();
+    return { added: added, kept: kept };
+  }
+
+  function readFoldersFrom(list) {
+    var seen = new Map([[DEFAULT_FOLDER, { name: DEFAULT_FOLDER, colour: 'iris' }]]);
+    list.forEach(function (folder) { if (folder && folder.name) seen.set(folder.name, folder); });
+    app.notes.forEach(function (note) { if (!seen.has(note.folder)) seen.set(note.folder, { name: note.folder, colour: 'iris' }); });
+    return Array.from(seen.values());
+  }
+
+  async function restoreFromFile(file) {
+    if (!file) return;
+    try {
+      var result = await restoreBackup(JSON.parse(await file.text()));
+      showToast(restoreMessage(result), 'action');
+    } catch (error) {
+      showToast('That file is not a _notes backup, so nothing was changed.');
+    }
+  }
+
+  function restoreMessage(result) {
+    if (!result.added) return 'Everything in the backup is already here, so nothing was added.';
+    return 'Restored ' + result.added + (result.added === 1 ? ' notebook' : ' notebooks') + (result.kept ? '. ' + result.kept + ' you already had stayed as they were.' : '.');
+  }
+
+  window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage };
 
   function placePanel() {
     if (!app.activePanel) return;
@@ -9197,6 +9262,8 @@
     event.target.value = '';
   });
   document.getElementById('backupNotes').addEventListener('click', function () { closePanel(true); backupNotes(); });
+  document.getElementById('restoreFromFile')?.addEventListener('click', function () { document.getElementById('backupFileInput').click(); });
+  document.getElementById('backupFileInput')?.addEventListener('change', function (event) { restoreFromFile(event.target.files[0]); event.target.value = ''; });
   document.getElementById('printNote').addEventListener('click', async function () {
     var note = menuNote();
     closePanel(); finishTextEdit();

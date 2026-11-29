@@ -558,3 +558,9 @@ select option, select optgroup { white-space: normal; }
 .shape-menu-grid button { white-space: nowrap; }
 /* Blank-page buttons use the regular weight like every other secondary button. */
 @media screen { .workspace .page-intro button { font-weight: 400; } }
+
+/* Google Drive settings: the signed-in and signed-out groups are plain wrappers around the Settings buttons. */
+.drive-group { display: contents; }
+.drive-group[hidden] { display: none; }
+.settings-body fieldset > .drive-group > .menu-action { border-radius: 0; padding-inline: 0; }
+#settingsDialog fieldset > .drive-group > .menu-action { border: 0; }

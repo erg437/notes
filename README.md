@@ -39,6 +39,7 @@ site/
   editor.js           the notebook editor: ink, objects, pages, selection, placement, PDFs,
                       graphs, maths dialogs and the settings it owns
   toolbar.js/.css     the toolbar (see docs/decisions/0001)
+  drive.js            Google sign-in and Drive backup and restore (docs/decisions/0013)
   stroke-geometry.js  shape outlines, stroke widths and the eraser, lasso and selection hit tests
   graph-maths.js      graph ranges, fitting, zoom, roots, areas and implicit relations
   math-calculate.js   the maths actions (solve, d/dx, integrate, simplify) and their LaTeX
