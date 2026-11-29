@@ -2,7 +2,7 @@
 // while customising the toolbar.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { pass, fail, openApp, openFirst, newNotebook, tool, settings, canvasBox, stroke, circle } from './lib.mjs';
+import { pass, fail, skip, openApp, openFirst, newNotebook, tool, settings, canvasBox, stroke, circle } from './lib.mjs';
 const require = createRequire(import.meta.url);
 const NAVDOC = 'Navigation and organisation', PEN = 'Pen, text, colour, laser and shapes', EDITOR = 'Notebook editor and pages', TOOLBAR = 'Toolbar', MATHS = 'Maths, graphs, handwriting and PDF';
 const fixture = fileURLToPath(new URL('./fixtures/three-pages.pdf', import.meta.url));
@@ -274,6 +274,9 @@ export default [
   await openApp(page, base);
   await newNotebook(page, 'Scroll after zoom', { layout: 'vertical' });
   await page.locator('.canvas-scroller').evaluate(scroller => { scroller.scrollTop = 500; });
+  await page.evaluate(() => addEventListener('wheel', event => {
+    if (!event.ctrlKey && !event.metaKey) window.wheelAfterPinch = { delta: event.deltaY, handled: event.defaultPrevented };
+  }));
   await page.mouse.move(page.viewportSize().width / 2, page.viewportSize().height * .46);
   await page.keyboard.down('Control');
   await page.mouse.wheel(0, -168);
@@ -284,7 +287,10 @@ export default [
   await page.mouse.wheel(0, 265);
   await page.waitForTimeout(425);
   const moved = (await scrollTop(page)) - before;
-  return moved > 225 ? pass(`moved ${moved}px and stayed there`) : fail(`moved ${moved}px after a 265px scroll`);
+  // Under device scale emulation the browser can report a different delta to JavaScript than it applies natively.
+  const wheel = await page.evaluate(() => window.wheelAfterPinch);
+  const expected = wheel?.handled ? wheel.delta : 265;
+  return wheel && Math.abs(moved - expected) <= 4 ? pass(`moved ${moved}px and stayed there`) : fail(JSON.stringify({ moved, expected, wheel }));
 }},
 { id: 'X21', kind: 'B', area: EDITOR, name: 'Scrolling reuses visible PDF pixels and paints the next page as it comes into view', matrix: 'once', run: async (page, { base }) => {
   await openApp(page, base);
@@ -314,6 +320,91 @@ export default [
   await opaquePage(2);
   const total = await page.evaluate(() => window.pdfTileDraws);
   return repeated === 0 && total > repeated ? pass('no redundant paints while the same PDF page moved') : fail(JSON.stringify({ repeated, total }));
+}},
+{ id: 'X22', kind: 'B', area: PEN, name: 'The pinch preview stays visible while the resized PDF settles', matrix: 'once', context: touchCtx, run: async (page, { base }) => {
+  await page.addInitScript(() => addEventListener('pointerup', event => {
+    if (event.pointerType === 'touch' && window.pinchProbe) window.pinchProbe.released = true;
+  }, true));
+  await openApp(page, base);
+  if (!(await page.evaluate(() => typeof Element.prototype.startViewTransition === 'function'))) return skip('browser has no scoped snapshots');
+  await newNotebook(page, 'Pinch paint', { layout: 'vertical' });
+  await page.locator('#pdfFileInput').setInputFiles(fixture);
+  await page.waitForFunction(() => document.querySelector('#pdfCanvas canvas')?.renderKey);
+  const cdp = await cdpOf(page), vw = page.viewportSize();
+  const x = Math.round(vw.width / 2), y = Math.round(vw.height * .52);
+  await page.evaluate(({x, y}) => {
+    const scroller = document.querySelector('.canvas-scroller');
+    const sheet = document.getElementById('pageSheet');
+    scroller.scrollTop = 650;
+    const rect = sheet.getBoundingClientRect(), mark = document.createElement('span');
+    mark.id = 'pinchProbeMark';
+    Object.assign(mark.style, {
+      position: 'absolute', zIndex: '10', width: '8cqw', height: '5cqw', backgroundColor: 'rgb(233,24,79)',
+      left: (100 * (x - rect.left) / rect.width) + 'cqw', top: (100 * (y - rect.top) / rect.width) + 'cqw',
+      transform: 'translate(-50%, -50%)', pointerEvents: 'none'
+    });
+    sheet.append(mark);
+    // Keep presenting frames outside the notebook even while its rendering is held.
+    const tick = document.createElement('i');
+    Object.assign(tick.style, { position: 'fixed', inset: '0 auto auto 0', width: '4px', height: '4px', zIndex: '1000' });
+    document.body.append(tick);
+    const scrollTo = scroller.scrollTo.bind(scroller);
+    const probe = window.pinchProbe = { released: false, holding: true, attempts: 0 };
+    let frame = 0;
+    function advance() {
+      tick.style.backgroundColor = frame++ % 2 ? 'red' : 'blue';
+      if (probe.holding) requestAnimationFrame(advance);
+    }
+    requestAnimationFrame(advance);
+    scroller.scrollTo = function (...args) {
+      if (probe.released && probe.holding) {
+        probe.attempts++;
+        probe.firstAttempt ??= performance.now();
+        return;
+      }
+      scrollTo(...args);
+    };
+  }, {x, y});
+  await page.waitForTimeout(250);
+  const touches = span => [{x: x - span, y, id: 1}, {x: x + span, y, id: 2}];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches(65) });
+  for (let span = 75; span <= 145; span += 10) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches(span) });
+    await page.waitForTimeout(16);
+  }
+  async function pixel() {
+    const shot = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: false });
+    return shot.data;
+  }
+  const preview = await pixel();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => window.pinchProbe.attempts > 0, null, { polling: 'raf' });
+  const state = () => page.evaluate(() => ({
+    held: Boolean(document.querySelector('.pinch-handoff')),
+    elapsed: Math.round(performance.now() - window.pinchProbe.firstAttempt)
+  }));
+  const beforeFrame = await state();
+  const awaitingScroll = await pixel();
+  const afterFrame = await state();
+  await page.evaluate(() => { window.pinchProbe.holding = false; });
+  await page.waitForFunction(({x,y}) => {
+    const mark = document.getElementById('pinchProbeMark').getBoundingClientRect();
+    return !document.querySelector('.pinch-handoff') && Math.hypot(mark.left + mark.width / 2 - x, mark.top + mark.height / 2 - y) <= 3;
+  }, {x,y});
+  const settled = await pixel();
+  const held = await page.evaluate(async ({frames, point}) => Promise.all(frames.map(async data => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + data;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, Math.floor(image.width * point[0]), Math.floor(image.height * point[1]), 1, 1, 0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return r > 190 && g < 60 && b > 50 && b < 120;
+  })), {frames: [preview, awaitingScroll, settled], point: [x / vw.width, y / vw.height]});
+  return held.every(Boolean) ? pass('the same point was visible before lift, during the delayed scroll, and after the real PDF settled') :
+    fail(JSON.stringify({preview:held[0], awaitingScroll:held[1], settled:held[2], beforeFrame, afterFrame}));
 }},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);

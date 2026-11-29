@@ -687,6 +687,13 @@ body:not(.gallery-open) .account-button, body:not(.gallery-open) .account-menu {
 body:not(.gallery-open) { touch-action: pan-x pan-y; }
 .canvas-scroller { touch-action: none; }
 
+/* Show the completed notebook in one frame after the browser finishes holding the pinch preview. */
+.canvas-scroller.pinch-handoff::view-transition-group(*),
+.canvas-scroller.pinch-handoff::view-transition-image-pair(*),
+.canvas-scroller.pinch-handoff::view-transition-old(*),
+.canvas-scroller.pinch-handoff::view-transition-new(*) { animation: none; }
+.canvas-scroller.pinch-handoff::view-transition-old(*) { display: none; }
+
 /* Pen style picker in the vertical strip: its sample and arrow are centred together */
 @media screen {
   #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding-inline: 4px; }

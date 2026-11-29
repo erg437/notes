@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.11 (30 Nov 2026): smoother pinch release
+### Fixed
+- The notebook holds the last painted pinch frame until the new zoom and scroll position settle and the visible ink and PDF tiles are ready. The final view replaces it without a fade.
+- A fresh gesture takes over immediately. Browsers without viewport snapshots paint the resized page and ink together.
+
 ## 5.23.10 (29 Nov 2026): smoother notebook scrolling
 ### Fixed
 - A new drag, wheel input or page navigation takes over from a settling zoom or touch flick, so the view no longer fights the next gesture.

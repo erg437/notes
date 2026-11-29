@@ -572,6 +572,7 @@
 
   function renderCurrentNote() {
     bookTurn?.cancel();
+    cancelPinchHandoff();
     takeLiveZoom();
     stopBoardMotion();
     closePanel();
@@ -8369,31 +8370,40 @@
     };
     pinFrame = requestAnimationFrame(step);
   }
-  function pinToAnchor() {
-    if (!zoomPin || displayMode() === 'canvas') return;
+  function zoomScrollTarget() {
+    if (!zoomPin || displayMode() === 'canvas') return null;
     var g = zoomPin.geo, width = app.pagedWidthPx;
+    var left, top;
     if (g && g.modelOk && displayMode() === 'vertical' && width) {
       // Worked out from the page's known size and the geometry measured before the pinch began, not measured again: a browser can still
       // report the page at its old size, or even still scaled, for several frames after the change (5.23.9).
-      var left = width < g.avail ? g.padL + (g.avail - width) / 2 : g.padL;
-      var wantLeft = left + zoomPin.fx * width - zoomPin.sx, wantTop = g.top + zoomPin.fy * width - zoomPin.sy;
-      if (Math.abs(canvasScroller.scrollLeft - wantLeft) > .5 || Math.abs(canvasScroller.scrollTop - wantTop) > .5) {
-        canvasScroller.scrollTo({ left: wantLeft, top: wantTop, behavior: 'instant' });
-        lastScroll = canvasScroller.scrollTop;
-        lastHorizontalScroll = canvasScroller.scrollLeft;
-        if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin*', 'want ' + Math.round(wantLeft) + ',' + Math.round(wantTop) + ' got ' + Math.round(canvasScroller.scrollLeft) + ',' + Math.round(canvasScroller.scrollTop) + ' width ' + Math.round(width) + ' sh ' + canvasScroller.scrollHeight + ' ch ' + canvasScroller.clientHeight);
-      }
-      return;
+      var avail = canvasScroller.clientWidth - g.padL - g.padR;
+      left = g.inset + g.padL + Math.max(0, (avail - width) / 2) + zoomPin.fx * width - zoomPin.sx;
+      top = g.top + zoomPin.fy * width - zoomPin.sy;
+    } else {
+      var rect = pageSheet.getBoundingClientRect();
+      width = sheetWidthNow(rect.width);
+      if (!width) return null;
+      left = canvasScroller.scrollLeft + rect.left + zoomPin.fx * width - zoomPin.sx;
+      top = canvasScroller.scrollTop + rect.top + zoomPin.fy * width - zoomPin.sy;
     }
-    var r = pageSheet.getBoundingClientRect();
-    width = sheetWidthNow(r.width);
-    if (!width) return;
-    var dx = r.left + zoomPin.fx * width - zoomPin.sx, dy = r.top + zoomPin.fy * width - zoomPin.sy;
-    if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
-    canvasScroller.scrollTo({ left: canvasScroller.scrollLeft + dx, top: canvasScroller.scrollTop + dy, behavior: 'instant' });
+    return {
+      left: Math.max(0, Math.min(left, canvasScroller.scrollWidth - canvasScroller.clientWidth)),
+      top: Math.max(0, Math.min(top, canvasScroller.scrollHeight - canvasScroller.clientHeight))
+    };
+  }
+
+  function zoomTargetReached(target) {
+    return !target || Math.abs(canvasScroller.scrollLeft - target.left) <= 1 && Math.abs(canvasScroller.scrollTop - target.top) <= 1;
+  }
+
+  function pinToAnchor() {
+    var target = zoomScrollTarget();
+    if (zoomTargetReached(target)) return;
+    canvasScroller.scrollTo({ left: target.left, top: target.top, behavior: 'instant' });
     lastScroll = canvasScroller.scrollTop;
     lastHorizontalScroll = canvasScroller.scrollLeft;
-    if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin', 'dx ' + Math.round(dx) + ' dy ' + Math.round(dy) + ' → top ' + Math.round(canvasScroller.scrollTop) + ' left ' + Math.round(canvasScroller.scrollLeft) + ' width ' + Math.round(r.width));
+    if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin', 'want ' + Math.round(target.left) + ',' + Math.round(target.top) + ' got ' + Math.round(lastHorizontalScroll) + ',' + Math.round(lastScroll) + ' width ' + pageSheet.clientWidth);
   }
   function zoomPinActive() { return zoomPin && performance.now() - zoomPin.t < 700; }
   function releaseZoomPin() {
@@ -8405,17 +8415,22 @@
   }
 
   function zoomAtScreen(factor, screenX, screenY, targetZoom) {
+    commitLiveZoom();
+    applyZoom(factor, screenX, screenY, targetZoom);
+  }
+
+  function applyZoom(factor, screenX, screenY, targetZoom) {
     stopGlide();
     stopWheelPan();
-    commitLiveZoom();
-    var rect = pageSheet.getBoundingClientRect();
     if (displayMode() === 'canvas') {
-      zoomPaper(factor, screenX - rect.left, screenY - rect.top);
+      var bounds = pageSheet.getBoundingClientRect();
+      zoomPaper(factor, screenX - bounds.left, screenY - bounds.top);
       return;
     }
     var oldZoom = app.pageZoom;
     var now = performance.now();
     if (!zoomPin || now - zoomPin.t > 350 || Math.abs(zoomPin.sx - screenX) > 2 || Math.abs(zoomPin.sy - screenY) > 2) {
+      var rect = pageSheet.getBoundingClientRect();
       var baseWidth = Math.max(1, sheetWidthNow(rect.width));
       zoomPin = { fx: (screenX - rect.left) / baseWidth, fy: (screenY - rect.top) / baseWidth, sx: screenX, sy: screenY, t: now };
     }
@@ -8444,18 +8459,27 @@
   // slow enough that the zoom only showed once the fingers lifted. While the fingers (or a trackpad pinch) are moving, the page is
   // only scaled on the screen (a CSS transform, which costs next to nothing and cannot disturb the layout or the scroll position) with
   // the spot you pinched as its fixed point; the real zoom is applied once, when the pinch ends (5.23.8).
-  var liveZoom = null;
+  var liveZoom = null, pinchHandoff = null, lastPinchHandoff = -Infinity;
   function liveZoomBy(factor, screenX, screenY, idleMs) {
     if (displayMode() === 'canvas') { zoomAtScreen(factor, screenX, screenY); return; }
+    if (pinchHandoff) commitLiveZoom();
     if (!liveZoom) {
       var rect = pageSheet.getBoundingClientRect();
-      liveZoom = { scale: 1, base: app.pageZoom, sx: screenX, sy: screenY, ox: screenX - rect.left, oy: screenY - rect.top, overflow: canvasScroller.style.overflow, timer: 0, geo: null };
-      if (displayMode() === 'vertical' && app.pagedWidthPx) {
-        var style = getComputedStyle(canvasScroller), w0 = app.pagedWidthPx, padL = parseFloat(style.paddingLeft) || 0, padR = parseFloat(style.paddingRight) || 0;
-        var avail = canvasScroller.clientWidth - padL - padR, left0 = rect.left + canvasScroller.scrollLeft, modelled = w0 < avail ? padL + (avail - w0) / 2 : padL;
-        liveZoom.geo = { fx: (screenX - rect.left) / w0, fy: (screenY - rect.top) / w0, top: rect.top + canvasScroller.scrollTop, padL: padL, avail: avail, modelOk: Math.abs(left0 - modelled) < 2 };
+      var ox = screenX - rect.left, oy = screenY - rect.top;
+      var width = Math.max(1, sheetWidthNow(rect.width));
+      liveZoom = {
+        scale: 1, base: app.pageZoom, sx: screenX, sy: screenY, fx: ox / width, fy: oy / width,
+        overflow: canvasScroller.style.overflow, timer: 0, geo: null
+      };
+      if (displayMode() === 'vertical') {
+        var style = getComputedStyle(canvasScroller), padL = parseFloat(style.paddingLeft) || 0, padR = parseFloat(style.paddingRight) || 0;
+        var board = canvasScroller.getBoundingClientRect(), inset = board.left + canvasScroller.clientLeft;
+        var avail = canvasScroller.clientWidth - padL - padR;
+        var modelled = inset + padL + Math.max(0, (avail - width) / 2);
+        liveZoom.geo = { top: rect.top + canvasScroller.scrollTop, inset: inset, padL: padL, padR: padR,
+          modelOk: Math.abs(rect.left + canvasScroller.scrollLeft - modelled) < 2 };
       }
-      pageSheet.style.transformOrigin = liveZoom.ox + 'px ' + liveZoom.oy + 'px';
+      pageSheet.style.transformOrigin = ox + 'px ' + oy + 'px';
       pageSheet.style.willChange = 'transform';
       canvasScroller.style.overflow = 'hidden'; // the scaled page must not add or remove scrollbars (and so resize the layout) mid-pinch
     }
@@ -8463,7 +8487,7 @@
     pageSheet.style.transform = 'scale(' + liveZoom.scale.toFixed(4) + ')';
     document.getElementById('resetCanvas').textContent = Math.round(liveZoom.base * liveZoom.scale * 100) + '%';
     clearTimeout(liveZoom.timer);
-    if (idleMs) liveZoom.timer = setTimeout(commitLiveZoom, idleMs);
+    if (idleMs) liveZoom.timer = setTimeout(settleLiveZoom, idleMs);
   }
   function takeLiveZoom() {
     var z = liveZoom;
@@ -8477,12 +8501,101 @@
     return z;
   }
 
-  function commitLiveZoom() {
+  function applyLiveZoom() {
     var z = takeLiveZoom();
     if (!z) return;
-    if (z.geo) zoomPin = { fx: z.geo.fx, fy: z.geo.fy, sx: z.sx, sy: z.sy, t: performance.now(), geo: z.geo };
-    zoomAtScreen(1, z.sx, z.sy, z.base * z.scale);
+    zoomPin = { fx: z.fx, fy: z.fy, sx: z.sx, sy: z.sy, t: performance.now(), geo: z.geo };
+    applyZoom(1, z.sx, z.sy, z.base * z.scale);
+    // Keep the real width, scroll position and ink paint in the same update, including on browsers without scoped snapshots.
+    if (inkFrame) drawAll();
     saveSoon();
+  }
+
+  function cancelPinchHandoff() {
+    var handoff = pinchHandoff;
+    if (!handoff) return;
+    pinchHandoff = null;
+    lastPinchHandoff = performance.now();
+    handoff.complete?.();
+    handoff.transition?.skipTransition();
+    canvasScroller.classList.remove('pinch-handoff');
+  }
+
+  function pinchHandoffAffectsInput() {
+    return pinchHandoff || performance.now() - lastPinchHandoff < 150;
+  }
+
+  function commitLiveZoom() {
+    var settling = pinchHandoff && !liveZoom;
+    cancelPinchHandoff();
+    if (settling) pinToAnchor();
+    else applyLiveZoom();
+  }
+
+  function pinchPaintReady() {
+    if (inkFrame || pdfFrame || pageSheet.clientWidth !== app.pagedWidthPx) return false;
+    if (Math.abs(pageSheet.getBoundingClientRect().width - app.pagedWidthPx) > 1) return false;
+    if (!zoomTargetReached(zoomScrollTarget())) return false;
+    var visible = visiblePageIndices(), view = canvasScroller.getBoundingClientRect();
+    if (!samePages(visible, paintedInkPages) || !samePages(visible, paintedPdfPages)) return false;
+    return Array.from(pdfCanvas.children).every(function (tile) {
+      if (tile.renderKey) return true;
+      var box = tile.getBoundingClientRect();
+      return box.bottom <= view.top || box.top >= view.bottom || box.right <= view.left || box.left >= view.right;
+    });
+  }
+
+  function awaitPinchPaint(handoff) {
+    return new Promise(function (resolve) {
+      var frame, timer, previous;
+      function complete() {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        handoff.complete = null;
+        resolve();
+      }
+      function check() {
+        // The viewport can gain a scrollbar or clamp its scroll position while the real paper is laid out.
+        pinToAnchor();
+        var geometry = [canvasScroller.clientWidth, canvasScroller.clientHeight, canvasScroller.scrollLeft, canvasScroller.scrollTop].join(',');
+        if (geometry === previous && pinchPaintReady()) { complete(); return; }
+        previous = geometry;
+        frame = requestAnimationFrame(check);
+      }
+      handoff.complete = complete;
+      timer = setTimeout(complete, 220); // a cold or unavailable PDF must never hold the viewport indefinitely
+      frame = requestAnimationFrame(check);
+    });
+  }
+
+  function settleLiveZoom() {
+    if (!liveZoom || pinchHandoff) return;
+    if (!canvasScroller.startViewTransition || document.hidden || Math.abs(liveZoom.scale - 1) < .001) {
+      applyLiveZoom();
+      return;
+    }
+    // Keep the browser's last painted notebook frame while the real layout and its tiles settle.
+    // The scope is the viewport so the header, dock and menus stay live.
+    var handoff = { zoom: liveZoom };
+    pinchHandoff = handoff;
+    canvasScroller.classList.add('pinch-handoff');
+    try {
+      handoff.transition = canvasScroller.startViewTransition(function () {
+        if (pinchHandoff !== handoff || liveZoom !== handoff.zoom) return;
+        applyLiveZoom();
+        return awaitPinchPaint(handoff);
+      });
+    } catch (error) {
+      commitLiveZoom();
+      return;
+    }
+    var finish = function () {
+      if (pinchHandoff !== handoff) return;
+      cancelPinchHandoff();
+      if (liveZoom === handoff.zoom) applyLiveZoom();
+    };
+    handoff.transition.ready.catch(function () { /* The zoom still commits if the browser skips a snapshot. */ });
+    handoff.transition.finished.then(finish, finish);
   }
 
   function zoomFromCentre(factor, target) {
@@ -8527,12 +8640,15 @@
   function startPaperGesture(event) {
     var temporaryScroll = isPenButtonHeld(event) && app.penButtonMode === 'scroll';
     if (event.button !== 0 && event.button !== 1 && !temporaryScroll) return;
-    if (event.isPrimary) {
+    var fromHandoff = event.target === canvasScroller && pinchHandoffAffectsInput();
+    if (event.isPrimary || pinchHandoff) {
       commitLiveZoom();
       stopBoardMotion();
     }
+    // A press during a snapshot targets the scroller itself. Recover the paper underneath for immediate writing.
+    var target = fromHandoff ? document.elementFromPoint(event.clientX, event.clientY) || event.target : event.target;
+    if (fromHandoff && target === canvas && isPenButtonHeld(event) && !temporaryScroll) { beginStroke(event); return; }
     if (placement || isPenButtonHeld(event) && !temporaryScroll) return;
-    var target = event.target;
     var touch = event.pointerType === 'touch';
     var interactive = target.closest('button, input, textarea, select, .selection-frame, .placement-controls');
     var movable = target.closest('.graph-object, .table-object');
@@ -8562,6 +8678,7 @@
     if (!app.readOnly && target === canvas && !temporaryScroll && !app.panKey && pdfWordAt(getPoint(event, null, true))) return;
     var fingersPan = touch && (app.penOnly || (app.tool === 'select' && app.selectMode === 'object'));
     var wantsPan = temporaryScroll || fingersPan || app.readOnly || app.panKey || app.tool === 'scroll' || event.button === 1;
+    if (fromHandoff && target === canvas && !wantsPan) { beginStroke(event); return; }
     if (!temporaryScroll && !empty || !wantsPan || app.activePointerId !== null || app.drag || app.selectionGesture) return;
     if (gesturePointers.size >= (touch ? 2 : 1)) return;
     if (textEdit) finishTextEdit();
@@ -8687,7 +8804,11 @@
     var position = gesturePointers.get(event.pointerId);
     if (!position) return;
     gesturePointers.delete(event.pointerId);
-    if (gesturePointers.size < 2) { pinchAnchor = null; commitLiveZoom(); }
+    if (gesturePointers.size < 2) {
+      pinchAnchor = null;
+      if (event.type === 'pointerup') settleLiveZoom();
+      else commitLiveZoom();
+    }
     if (position.temporary) showPenButtonState(false);
     // A finger tap on empty page deselects, as a click does with a mouse or pen. A finger that moved is a scroll, not a tap.
     if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && !position.dragged &&
@@ -8757,10 +8878,12 @@
 
   // A fresh wheel gesture takes over from a finger flick or a settling pinch, including
   // when the browser handles the scroll itself.
+  var handoffWheels = new WeakSet();
   canvasScroller.addEventListener('wheel', function (event) {
     stopGlide();
     if (event.ctrlKey || event.metaKey) stopWheelPan();
     else {
+      if (event.cancelable && pinchHandoffAffectsInput()) handoffWheels.add(event);
       commitLiveZoom();
       releaseZoomPin();
     }
@@ -8787,8 +8910,16 @@
         scrollSidewaysWithWheel(event.shiftKey ? dx || event.deltaY * unitX : event.deltaY * unitX);
       } else {
         stopWheelPan();
-        extendHorizontalPaper(dx);
+        if (handoffWheels.has(event)) {
+          event.preventDefault();
+          scrollBoardBy(dx, dy);
+        } else extendHorizontalPaper(dx);
       }
+    } else if (handoffWheels.has(event)) {
+      // The compositor picked its wheel target while the snapshot was still up.
+      // Apply this delta directly so interrupting it does not lose the first scroll.
+      event.preventDefault();
+      scrollBoardBy(event.shiftKey ? dx || dy : dx, event.shiftKey ? 0 : dy);
     }
   }, { passive: false });
 
@@ -9587,6 +9718,7 @@
   }, { passive: true });
   var lastPageWidth = pageSheet.clientWidth;
   var canvasLayout = new ResizeObserver(function () {
+    if (liveZoom) return;
     ensureScrollRoom();
     var width = pageSheet.clientWidth;
     if (!width) return;
