@@ -585,3 +585,20 @@ select option, select optgroup { white-space: normal; }
 .sync-pill .sync-pill-go { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 .sync-pill .sync-pill-close { width: 36px; padding: 0; border-color: transparent; color: var(--muted); }
 @media (pointer: coarse) { .sync-pill button { min-height: 44px; } .sync-pill .sync-pill-close { width: 44px; } }
+
+/* Reading hides the header like Focus on writing does; the pill carries the page number, Library and Edit (5.18). */
+.reading-only:not(.gallery-open) .main-shell { grid-template-rows: minmax(0, 1fr); }
+.reading-only:not(.gallery-open) .main-shell .notebook-mast { display: none !important; }
+.reading-pill .reading-page { color: var(--muted); font-variant-numeric: tabular-nums; }
+.reading-pill button.reading-secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 400; }
+@media (hover: hover) { .reading-pill button.reading-secondary:hover { background: var(--hover); } }
+
+/* Version history: a small chip beside the wordmark, top left. The button is the tap area (44px on touch); the pill is drawn inside. */
+.version-chip { flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px; border: 0; background: transparent; cursor: pointer; }
+.version-chip span { display: block; padding: 5px var(--sp-2); border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+  font: 400 var(--fs-xs)/1 var(--note-ui); font-variant-numeric: tabular-nums; transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+@media (hover: hover) { .version-chip:hover span { background: var(--hover); color: var(--ink); } }
+.version-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 999px; }
+.gallery-header .version-chip { margin-inline: var(--sp-2) auto; align-self: center; }
+@media (pointer: coarse) { .version-chip { min-height: 44px; min-width: 44px; justify-content: center; } }
+@media screen and (max-width: 760px) { .version-chip { display: none; } }

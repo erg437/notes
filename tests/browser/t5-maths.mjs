@@ -17,7 +17,7 @@ async function graph(page, c, expr, setup) {
   await page.locator('#graphExpression').fill(expr); if (setup) await setup(); await page.waitForTimeout(400);
   const preview = await page.evaluate(() => ({ svg: !!document.querySelector('#graphPreview svg'), summary: document.getElementById('graphResult').textContent }));
   await page.locator('#insertGraph').click(); await page.waitForTimeout(300); await page.mouse.click(c.x + 380, c.y + 400); await page.waitForTimeout(200);
-  await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(700);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(700);
   return preview;
 }
 export default [
@@ -91,7 +91,7 @@ export default [
   const previewPx = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#equationPreview mjx-container') || document.getElementById('equationPreview')).fontSize));
   await page.locator('#confirmEquation').click(); await page.waitForTimeout(700);
   const ghost = await page.evaluate(() => { const g = document.querySelector('.placement-preview'); return g ? (g.querySelector('mjx-container, .math-content') ? 'real' : g.textContent.trim().slice(0, 30)) : null; });
-  await page.mouse.click(c.x + 300, c.y + 400); await page.waitForTimeout(200); await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(900);
+  await page.mouse.click(c.x + 300, c.y + 400); await page.waitForTimeout(900); // a tap places it where you tap (5.18)
   const o = (await saved(page, n => n.objects.some(o => o.type === 'math'))).objects.find(o => o.type === 'math');
   const placedPx = await page.evaluate(id => { const el = document.querySelector(`.note-object[data-object-id="${id}"]`); return el ? parseFloat(getComputedStyle(el).fontSize) * el.getBoundingClientRect().height / el.offsetHeight : 0; }, o.id);
   // corner handle on the selected equation scales it

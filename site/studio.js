@@ -193,6 +193,14 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('writing-focus-mode')&&!document.querySelector('dialog[open],.panel:not([hidden])')&&!e.target.closest('input,textarea,[contenteditable=true]')){e.preventDefault();e.stopImmediatePropagation();setFocus(false);}},true);
     $('readingMode').onclick=()=>readOnly(!app.readOnly);
     $('readingEdit').onclick=()=>{readOnly(false);api.focusCanvas();};
+    // Reading hides the header like Focus does, so the pill carries the page number, a way back to the Library and Edit.
+    $('readingLibrary').onclick=()=>$('returnGallery').click();
+    new MutationObserver(()=>{$('readingPage').textContent=$('pagePositionLabel').textContent;}).observe($('pagePositionLabel'),{childList:true,characterData:true,subtree:true});
+    $('readingPage').textContent=$('pagePositionLabel').textContent;
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.readOnly&&!document.body.classList.contains('gallery-open')&&!document.querySelector('dialog[open],.panel:not([hidden])')&&!e.target.closest('input,textarea,[contenteditable=true]')){e.preventDefault();readOnly(false);api.focusCanvas();}});
+    // Version history lives top left, beside the wordmark, in the Library and in a notebook.
+    const version=document.querySelector('.version-entry strong')?.textContent||'';
+    document.querySelectorAll('.version-chip').forEach(chip=>{chip.querySelector('span').textContent=version;chip.title='Version history';chip.setAttribute('aria-label','Version history, '+version);chip.onclick=()=>{$('openGuide').click();document.querySelector('[data-guide="guideVersions"]')?.click();};});
     function noteChanged(){if(app.readOnly)readOnly(false);const n=api.current();if(n){
         const jacket=art(n);$('mastCover').replaceChildren(jacket);
         const colours={estuary:'#52665a',orrery:'#4e526b',contour:'#886947',herbarium:'#73483e',solid:n.cover?.colour||'#9c5840',upload:'#575754'};

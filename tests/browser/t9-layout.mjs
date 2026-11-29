@@ -47,7 +47,7 @@ export default [
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
   await page.evaluate(() => document.getElementById('openGraph').click()); await page.waitForSelector('#graphDialog[open]');
   await page.locator('#graphExpression').fill('y = x^2 - 2'); await page.waitForTimeout(400); await page.locator('#insertGraph').click(); await page.waitForTimeout(300);
-  const c = await canvasBox(page); await page.mouse.click(c.x + 380, c.y + 300); await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(700);
+  const c = await canvasBox(page); await page.mouse.click(c.x + 380, c.y + 300); await page.waitForTimeout(700);
   const g0 = (await current(page, n => n.objects.some(o => o.type === 'graph'))).objects.find(o => o.type === 'graph');
   await tool(page, 'select'); await page.keyboard.press('Escape');
   const box = await page.locator('.graph-object').first().boundingBox(); await page.mouse.click(box.x + 15, box.y + 15); await page.waitForTimeout(300);

@@ -112,15 +112,20 @@
       strokes=strokes.filter(stroke=>stroke===active||t-stroke.ended<prefs.laserTime);
       for(const stroke of strokes){
         const opacity=stroke===active?1:Math.max(0,1-(t-stroke.ended)/prefs.laserTime);
-        // Drawn like ink: a curve through the midpoints of the smoothed samples, solid, no glow.
-        ctx.globalAlpha=opacity;ctx.lineWidth=stroke.width;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle=ctx.fillStyle=stroke.colour;
-        const points=stroke.points.map(([x,y])=>[x-rect.left,y-rect.top]), last=points.at(-1);
+        // A glowing beam, drawn as layers rather than with a blur (smooth and cheap): a wide soft halo, a nearer halo, the
+        // coloured core, and a white-hot centre. The trail is a curve through the midpoints of the smoothed samples.
+        ctx.lineJoin=ctx.lineCap='round';
+        const points=stroke.points.map(([x,y])=>[x-rect.left,y-rect.top]), last=points.at(-1), w=stroke.width;
+        const layers=[[w*6,.09,stroke.colour],[w*3.6,.17,stroke.colour],[w*1.9,.34,stroke.colour],[w,1,stroke.colour],[w*.38,.85,'#fff']];
         if(stroke.mode==='trail'&&points.length>1){
-          ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
-          for(let i=1;i<points.length-1;i++)ctx.quadraticCurveTo(points[i][0],points[i][1],(points[i][0]+points[i+1][0])/2,(points[i][1]+points[i+1][1])/2);
-          ctx.lineTo(last[0],last[1]);ctx.stroke();
+          const path=new Path2D();path.moveTo(points[0][0],points[0][1]);
+          for(let i=1;i<points.length-1;i++)path.quadraticCurveTo(points[i][0],points[i][1],(points[i][0]+points[i+1][0])/2,(points[i][1]+points[i+1][1])/2);
+          path.lineTo(last[0],last[1]);
+          for(const [lineWidth,alpha,colour] of layers){ctx.globalAlpha=opacity*alpha;ctx.lineWidth=lineWidth;ctx.strokeStyle=colour;ctx.stroke(path);}
         }
-        if(stroke.mode==='pointer'){ctx.beginPath();ctx.arc(last[0],last[1],Math.max(3,stroke.width*.9),0,Math.PI*2);ctx.fill();}
+        if(stroke.mode==='pointer'){
+          for(const [lineWidth,alpha,colour] of layers){ctx.globalAlpha=opacity*alpha;ctx.fillStyle=colour;ctx.beginPath();ctx.arc(last[0],last[1],Math.max(2,lineWidth*.62),0,Math.PI*2);ctx.fill();}
+        }
       }
       ctx.globalAlpha=1;
       if(strokes.some(s=>s!==active))tick=requestAnimationFrame(laserFrame);else if(!active)overlay.hidden=true;

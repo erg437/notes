@@ -2275,11 +2275,8 @@
     var box = source.rect;
     // Paste lands straight away, just below and right of the original (a little further each time), already selected
     // so it can be dragged; if the original is on another page, it lands in view. Undo removes it.
-    source.pastes = (source.pastes || 0) + 1;
-    var step = 24 * source.pastes, onThisPage = displayMode() === 'canvas' || inkPageAt(box.y, note.pageHeight) === app.pageIndex;
-    var position = onThisPage ? confinedPosition({ x: box.x + step, y: box.y + step }, Math.min(box.w, PAGE_WIDTH - 24), Math.min(box.h, PAGE_HEIGHT - 24)) :
-      placeObject(Math.min(box.w, PAGE_WIDTH - 24), Math.min(box.h, PAGE_HEIGHT - 24), null);
-    (function (position) {
+    var pasteW = Math.min(box.w, PAGE_WIDTH - 24), pasteH = Math.min(box.h, PAGE_HEIGHT - 24);
+    var commit = function (position) {
     if (note !== currentNote()) return;
       var dx = position.x - box.x, dy = position.y - box.y;
       var ink = source.strokes.concat(source.objects.filter(function (object) { return object.type === 'shape'; }))
@@ -2306,7 +2303,13 @@
       app.dockOpen = true;
       setTool('select');
       drawAll(); renderObjects(); saveSoon();
-    })(position);
+    };
+    // With manual placement (Settings → Notebook) a pasted selection is carried like any insert: press, drag, let go.
+    // With automatic placement it lands just beside the original, a little further each time, already selected.
+    if (app.insertPlacement === 'manual') { previewPlacement('Paste', pasteW, pasteH, null, commit); return; }
+    source.pastes = (source.pastes || 0) + 1;
+    var step = 24 * source.pastes, onThisPage = displayMode() === 'canvas' || inkPageAt(box.y, note.pageHeight) === app.pageIndex;
+    commit(onThisPage ? confinedPosition({ x: box.x + step, y: box.y + step }, pasteW, pasteH) : placeObject(pasteW, pasteH, null));
   }
 
   function openSelectionEditor() {
@@ -3548,27 +3551,25 @@
     pageSheet.appendChild(ghost);
     // Filled once it is on the page, so MathJax can measure the surrounding text and size the maths as it will be placed.
     if (fill) { ghost.classList.add('has-content'); fill(ghost); } else ghost.textContent = label;
+    // The next press on the page picks the preview up, dragging moves it, and letting go places it: no extra button.
+    // A tap places it where you tap. Arrow keys nudge it and Enter places it; Escape or Cancel gives up.
     var controls = document.createElement('div');
     controls.className = 'placement-controls';
-    controls.setAttribute('aria-label', 'Place ' + label.toLowerCase());
+    controls.setAttribute('role', 'status');
+    controls.setAttribute('aria-label', 'Placing ' + label.toLowerCase());
     var hint = document.createElement('span');
     hint.className = 'placement-hint';
     hint.id = 'placementHint';
-    hint.textContent = 'Tap the page or use arrow keys';
-    var cancel = document.createElement('button'), accept = document.createElement('button');
-    cancel.type = accept.type = 'button';
-    cancel.className = 'quiet-button'; accept.className = 'insert-button';
-    cancel.textContent = 'Cancel'; accept.textContent = 'Place ' + label.toLowerCase();
-    accept.setAttribute('aria-describedby', hint.id);
-    controls.append(hint, cancel, accept);
+    hint.textContent = 'Drag it where you want it, then let go';
+    var cancel = document.createElement('button');
+    cancel.type = 'button'; cancel.className = 'quiet-button'; cancel.textContent = 'Cancel';
+    controls.append(hint, cancel);
     document.body.appendChild(controls);
-    placement = { ghost: ghost, controls: controls, commit: commit, w: width, h: height, position: position };
+    placement = { ghost: ghost, controls: controls, commit: commit, w: width, h: height, position: position, drag: null };
     cancel.addEventListener('click', cancelPlacement);
-    accept.addEventListener('click', confirmPlacement);
-    controls.addEventListener('keydown', nudgePlacement);
     refreshPageIntro();
     updatePlacement();
-    accept.focus({ preventScroll: true });
+    canvasScroller.focus({ preventScroll: true });
   }
 
   function updatePlacement() {
@@ -3611,11 +3612,11 @@
   }
 
   function nudgePlacement(event) {
-    if (!placement || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!placement || event.altKey || event.ctrlKey || event.metaKey || event.target !== canvasScroller) return;
     var vector = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (!vector) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
     var note = currentNote(), position = placement.position;
     var index = inkPageAt(position.y, note.pageHeight);
     var step = (app.gridSnap ? gridInterval(note, index) : 1) * (event.shiftKey ? 5 : 1);
@@ -3626,6 +3627,11 @@
 
   function movePlacement(event) {
     if (!placement || event.button !== 0 && event.type === 'pointerdown') return;
+    if (event.type === 'pointerdown') {
+      if (event.target.closest?.('.placement-controls')) return;
+      placement.drag = event.pointerId;
+      try { canvasScroller.setPointerCapture(event.pointerId); } catch (error) { /* the press still works without capture */ }
+    } else if (placement.drag !== event.pointerId) return;
     var point = getPoint(event, null, true);
     if (!point) return;
     event.preventDefault();
@@ -3634,11 +3640,18 @@
     placement.position = placedPosition({ x: point.x - placement.w / 2, y: point.y - placement.h / 2 }, placement.w, placement.h, index);
     updatePlacement();
   }
+  function releasePlacement(event) {
+    if (!placement || placement.drag !== event.pointerId) return;
+    placement.drag = null;
+    event.stopImmediatePropagation();
+    if (event.type === 'pointerup') confirmPlacement();
+  }
 
   canvasScroller.addEventListener('pointerdown', movePlacement, true);
-  canvasScroller.addEventListener('pointermove', function (event) {
-    if (placement && event.buttons & 1) movePlacement(event);
-  }, true);
+  canvasScroller.addEventListener('pointermove', movePlacement, true);
+  canvasScroller.addEventListener('pointerup', releasePlacement, true);
+  canvasScroller.addEventListener('pointercancel', releasePlacement, true);
+  canvasScroller.addEventListener('keydown', nudgePlacement, true);
 
   function positionObject(element, object, note, previewView) {
     var box = object.type === 'shape' ? objectBounds(object) : object;

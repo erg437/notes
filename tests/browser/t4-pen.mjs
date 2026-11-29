@@ -99,7 +99,7 @@ export default [
 }},
 { id: 'P15', area: A, name: 'Sticky notes and highlighter opacity', run: async (page, { base }) => {
   const c = await editor(page, base); await page.locator('#findAction').click(); await page.locator('#actionQuery').fill('Sticky'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
-  await page.mouse.move(c.x + 300, c.y + 400); await page.mouse.click(c.x + 300, c.y + 400); await page.waitForTimeout(400); await page.locator('.placement-controls button', { hasText: /^Place/ }).click().catch(() => {}); await page.waitForTimeout(400); await page.keyboard.type('Remember'); await page.locator('.inline-text-field').press('Escape').catch(() => {}); await page.waitForTimeout(500);
+  await page.mouse.move(c.x + 300, c.y + 400); await page.mouse.click(c.x + 300, c.y + 400); await page.waitForTimeout(400); await page.waitForTimeout(400); await page.keyboard.type('Remember'); await page.locator('.inline-text-field').press('Escape').catch(() => {}); await page.waitForTimeout(500);
   const sticky = (await saved(page, n => n.objects.some(o => o.sticky))).objects.some(o => o.sticky);
   await settings(page).catch(() => {}); const op = await page.evaluate(() => !!document.getElementById('highlightOpacity'));
   return sticky && op ? pass('sticky note placed from Find an action and saved; highlighter opacity control present') : fail(JSON.stringify({ sticky, op }));
@@ -121,12 +121,16 @@ export default [
   await stroke(page, circle(c.x + 225, c.y + 300, 120, 30)); await page.waitForTimeout(300);
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
   await page.keyboard.press(mod + '+c'); await page.keyboard.press(mod + '+v'); await page.waitForTimeout(300);
-  // Since 5.10 paste lands straight away beside the original, already selected (no Place step).
+  // Manual placement (the default): a pasted selection shows a preview; the next press picks it up, dragging moves it and
+  // letting go places it, with no Place button (5.18).
+  const ghost = await page.evaluate(() => ({ preview: !!document.querySelector('.placement-preview'), placeButton: [...document.querySelectorAll('.placement-controls button')].some(b => /^Place/.test(b.textContent)) }));
+  const before = (await saved(page, n => n.strokes.length >= 1)).strokes.length;
+  await page.mouse.move(c.x + 500, c.y + 600); await page.mouse.down(); await page.mouse.move(c.x + 560, c.y + 640, { steps: 6 }); await page.mouse.move(c.x + 600, c.y + 700, { steps: 6 }); await page.mouse.up();
   await page.waitForTimeout(500);
   const pasted = await saved(page, n => n.strokes.length >= 2); const afterPaste = pasted.strokes.length;
   const shift = afterPaste === 2 ? Math.round(pasted.strokes[1].points[0].x - pasted.strokes[0].points[0].x) : 0;
   const selected = await page.evaluate(() => !!document.querySelector('.selection-frame'));
   await page.keyboard.press('Delete'); await page.waitForTimeout(500); const afterDelete = (await saved(page, n => n.strokes.length === 1)).strokes.length;
-  return afterPaste === 2 && shift > 0 && selected && afterDelete === 1 ? pass(`lasso selects; paste lands ${shift} units beside the original, selected; Delete removes the copy`) : fail(JSON.stringify({ afterPaste, shift, selected, afterDelete }));
+  return ghost.preview && !ghost.placeButton && before === 1 && afterPaste === 2 && shift > 0 && selected && afterDelete === 1 ? pass(`lasso selects; paste shows a preview with no Place button; dragging and letting go placed it ${shift} units away, selected; Delete removes the copy`) : fail(JSON.stringify({ ghost, before, afterPaste, shift, selected, afterDelete }));
 }},
 ];

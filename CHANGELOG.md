@@ -2,6 +2,16 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.18 (29 Nov 2026): Read like Focus, drag to place, version chip, glowing laser
+### Changed
+- **Read** hides the notebook header as well as the toolbar, as Focus on writing does. The Reading pill now shows the page number, a Library button and Edit; Escape returns to writing (U1).
+- **Manual placement**: the next press on the page picks the preview up, dragging moves it and letting go places it; the Place button is gone. A tap places at the tap, arrow keys nudge and Enter places, Escape or Cancel gives up. A pasted selection uses the same flow when placement is manual (Settings → Notebook); with automatic placement it still lands beside the original (U2, P17).
+- **Version history** is a chip beside the `_notes` wordmark in the Library and in a notebook; it opens the Version log. The notebook menu item is now just *Guide* (U3).
+### Improved
+- The **laser** is a glowing beam: a wide soft halo, a nearer halo, the coloured core and a white-hot centre, drawn as layered strokes (no blur filter, so it stays smooth and cheap). The hover dot glows too (P22).
+### Tests
+- The Place-button clicks in earlier checks were replaced by tapping, dragging or Enter.
+
 ## 5.17 (29 Nov 2026): sync between devices
 Signing in with Google only made backups before; a second device never received the first's notebooks (decision 0013).
 ### Added

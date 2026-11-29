@@ -79,12 +79,12 @@ export default [
   const shape = n?.objects.find(o => o.type === 'shape');
   return shape ? pass(`a circle drawn then held with ±5px pen drift snapped to a ${shape.shape}`) : fail('the hold did not snap: ' + JSON.stringify({ strokes: n?.strokes.length }));
 }},
-{ id: 'P22', area: PEN, name: 'Laser: smooth stroke, adjustable width, no glow', context: touchCtx, run: async (page, { base }) => {
+{ id: 'P22', area: PEN, name: 'Laser: smooth glowing beam, adjustable width', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page); await tool(page, 'laser'); await page.waitForTimeout(250);
   const width = await page.locator('#laserWidth').isVisible();
   const source = await (await page.request.get(base + 'ink-studio.js')).text();
-  const glow = /shadowBlur\s*=\s*[1-9]/.test(source), curves = /quadraticCurveTo/.test(source);
-  return width && !glow && curves ? pass('width slider in the laser options; the trail is drawn as a curve through smoothed pen samples, without a glow') : fail(JSON.stringify({ width, glow, curves }));
+  const blur = /shadowBlur\s*=\s*[1-9]/.test(source), curves = /quadraticCurveTo/.test(source), layers = /white-hot/.test(source) && /Path2D/.test(source);
+  return width && !blur && curves && layers ? pass('width slider in the laser options; the trail is a curve through smoothed pen samples, drawn as a glowing beam from layered strokes (no blur filter)') : fail(JSON.stringify({ width, blur, curves, layers }));
 }},
 { id: 'M14', area: MATHS, name: 'Print or save PDF includes every PDF page; imported pages are sharp', matrix: 'once', run: async (page, { base }) => {
   const g = await page.context().newPage();

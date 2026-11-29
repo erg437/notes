@@ -228,7 +228,7 @@
   #settingsDialog .settings-pane > * { flex:none; }
   #settingsDialog .reset-all { align-self:flex-start; }
   body.gallery-open .laser-hover,body.reading-only .laser-hover,body:has(#pageSheet:not([data-canvas-tool="laser"])) .laser-hover { display:none!important; }
-  .laser-hover { position:fixed;z-index:10;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;translate:-50% -50%;pointer-events:none; }
+  .laser-hover { position:fixed;z-index:10;width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #fff8,0 0 12px 4px currentColor;translate:-50% -50%;pointer-events:none; }
   #laserOptions label { display:flex;align-items:center;gap:4px;white-space:nowrap; }
 }
 @media screen and (min-width:700px) {
