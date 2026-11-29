@@ -57,7 +57,7 @@ async function fakeGoogle(ctx, store = { files: [], seq: 0, contacted: 0, posts:
 const open = async page => { await settings(page); };
 const click = (page, id) => page.locator('#' + id).click();
 const status = page => page.locator('#driveStatus').textContent();
-async function signIn(page) { await click(page, 'driveSignIn'); await page.locator('#driveSignedIn:not([hidden])').waitFor(); await page.waitForFunction(() => /Synced|up to date/.test(document.getElementById('driveStatus').textContent) && !document.getElementById('driveSync').disabled, null, { timeout: 15000 }); }
+async function signIn(page) { if (await page.locator('#driveSignIn').isVisible()) await click(page, 'driveSignIn'); await page.locator('#driveSignedIn:not([hidden])').waitFor(); await page.waitForFunction(() => /Synced|up to date/.test(document.getElementById('driveStatus').textContent) && !document.getElementById('driveSync').disabled, null, { timeout: 15000 }); }
 async function start(page, base, title = 'Drive test') {
   const store = await fakeGoogle(page.context());
   await openApp(page, base); await newNotebook(page, title); await page.waitForTimeout(600);
