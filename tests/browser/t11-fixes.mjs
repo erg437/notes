@@ -154,6 +154,33 @@ export default [
   const grew = after.w > before.w * 1.3, followed = Math.max(Math.abs(after.fx - before.fx), Math.abs(after.fy - before.fy)), glided = Math.abs(later[0] - atLift[0]) + Math.abs(later[1] - atLift[1]);
   return grew && followed < .03 && glided <= 3 ? pass(`zoomed ${(after.w / before.w).toFixed(2)}×; the point where the fingers started stayed under them (off by ${(followed * 100).toFixed(1)}%) and did not glide (${glided}px)`) : fail(JSON.stringify({ grew, followed, glided, before, after }));
 }},
+{ id: 'X15', kind: 'B', area: PEN, name: 'A pinch where one finger lands and moves first zooms by the fingers\' real spread, around where they met, and a forgotten touch cannot pair with the next finger', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 4; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(80); await page.keyboard.press('Escape'); }
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 2000; }); await page.waitForTimeout(400);
+  const frac = ([x, y]) => page.evaluate(([x, y]) => { const r = document.getElementById('pageSheet').getBoundingClientRect(); return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.width, w: r.width }; }, [x, y]);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const vw = page.viewportSize(), cx = vw.width / 2, cy = vw.height * .6;
+  // A real pinch rarely lands both fingers at once: the first lands and drags (scrolling the page) before the second arrives.
+  await send('touchStart', [{ x: cx - 100, y: cy + 150, id: 1 }]);
+  for (let i = 1; i <= 8; i++) { await send('touchMove', [{ x: cx - 100, y: cy + 150 - i * 20, id: 1 }]); await page.waitForTimeout(16); }
+  const f1 = { x: cx - 100, y: cy - 10 }, f2 = { x: cx + 100, y: cy - 20 };
+  await send('touchStart', [{ ...f1, id: 1 }, { ...f2, id: 2 }]); await page.waitForTimeout(40);
+  const mid = [(f1.x + f2.x) / 2, (f1.y + f2.y) / 2], before = await frac(mid);
+  for (let i = 1; i <= 15; i++) { await send('touchMove', [{ x: f1.x - i * 8, y: f1.y, id: 1 }, { x: f2.x + i * 8, y: f2.y, id: 2 }]); await page.waitForTimeout(16); }
+  const after = await frac(mid);
+  await send('touchEnd', [{ x: f1.x - 120, y: f1.y, id: 1 }]); await send('touchEnd', []); await page.waitForTimeout(500);
+  const realRatio = (Math.hypot(f2.x - f1.x, f2.y - f1.y) + 240) / Math.hypot(f2.x - f1.x, f2.y - f1.y), ratio = after.w / before.w;
+  const off = Math.max(Math.abs(after.fx - before.fx), Math.abs(after.fy - before.fy));
+  // A touch the page never saw end (it lifted elsewhere) must not pair with the next finger as a pinch.
+  await page.evaluate(() => document.querySelector('.canvas-scroller').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 99, pointerType: 'touch', isPrimary: false, clientX: 100, clientY: 100, bubbles: true, cancelable: true })));
+  const w0 = (await frac([cx, cy])).w;
+  await send('touchStart', [{ x: cx, y: cy, id: 1 }]);
+  for (let i = 1; i <= 10; i++) { await send('touchMove', [{ x: cx, y: cy - i * 12, id: 1 }]); await page.waitForTimeout(16); }
+  await send('touchEnd', []); await page.waitForTimeout(300);
+  const w1 = (await frac([cx, cy])).w;
+  return Math.abs(ratio / realRatio - 1) < .05 && off < .03 && Math.abs(w1 / w0 - 1) < .01 ? pass(`zoomed ${ratio.toFixed(2)}× for a ${realRatio.toFixed(2)}× spread, point under the fingers off by ${(off * 100).toFixed(1)}%; a forgotten touch did not zoom`) : fail(JSON.stringify({ ratio, realRatio, off, w0, w1 }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

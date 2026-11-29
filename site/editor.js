@@ -8363,7 +8363,7 @@
   }
 
   function capturePaperPointer(id, position) {
-    canvasScroller.setPointerCapture(id);
+    try { canvasScroller.setPointerCapture(id); } catch (error) { /* the pointer already ended; the gesture is still tracked until its end event */ }
     position.startX = position.x; position.startY = position.y; position.startT = performance.now(); // to recognise a tap
     gesturePointers.set(id, position);
     canvasScroller.classList.add('paper-panning');
@@ -8380,13 +8380,23 @@
     var noteObject = target.closest('.note-object');
     var objectTakesPointer = Boolean(movable || noteObject && app.tool === 'select');
     var empty = !interactive && (app.readOnly || !objectTakesPointer || app.tool === 'scroll' && !movable);
+    // The first finger of a touch is the primary pointer: no other finger is down, so anything still remembered from an earlier
+    // touch (a finger lifted somewhere the page never heard about) is stale and must not pair with this finger as a pinch (5.23.2).
+    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
     if (touch && !interactive) {
       touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (touchPointers.size === 2 && !app.drag && !app.selectionGesture && !movable) {
         event.preventDefault();
         event.stopPropagation();
         if (app.activePointerId !== null) endStroke({ type: 'pointercancel', pointerId: app.activePointerId });
-        touchPointers.forEach(function (position, id) { capturePaperPointer(id, position); });
+        // The first finger may already have moved (and scrolled the page) before the second landed: the pinch starts from where it is now,
+        // not from where it first touched, or the first change in span is measured against the wrong distance and the zoom jumps (5.23.2).
+        touchPointers.forEach(function (position, id) {
+          var current = gesturePointers.get(id);
+          if (current) { position.x = current.x; position.y = current.y; }
+          capturePaperPointer(id, position);
+        });
+        pinchAnchor = null;
         return;
       }
     }
@@ -8500,6 +8510,13 @@
   canvasScroller.addEventListener('pointermove', movePaperGesture);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
     canvasScroller.addEventListener(type, endPaperGesture);
+  });
+  // A finger can lift where the page never hears of it (over a menu, or after another element took the pointer). It is forgotten
+  // here as well, so it cannot wait as a phantom second finger and turn the next single touch into a pinch (5.23.2).
+  ['pointerup', 'pointercancel'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      if (event.pointerType === 'touch' && (touchPointers.has(event.pointerId) || gesturePointers.has(event.pointerId))) endPaperGesture(event);
+    }, true);
   });
   function scrollBook(delta) {
     if (delta > 0 && canvasScroller.scrollLeft + canvasScroller.clientWidth + Math.min(delta, 140) >= canvasScroller.scrollWidth - 1) {

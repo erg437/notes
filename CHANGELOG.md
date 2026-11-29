@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.2 (29 Nov 2026): pinch zoom by the real finger spread
+### Fixed
+- **Pinching was wrong when the fingers landed one after the other.** The second finger's arrival started the pinch from the first finger's *original* touch position, not its current one, so the first change in span was measured against a wrong distance and the zoom jumped in size and place. A real pinch nearly always starts this way; the tests that dispatched both fingers at once never did. X15 lands one finger, drags it, then lands the second: on 5.23.1 a 2.20× spread zoomed 1.68×, now 2.20× with the point under the fingers within 0.5%.
+- A touch that ended where the page never heard of it could stay remembered as a second finger and turn the next single touch into a pinch. The first finger of a new touch now clears anything left over, a finger lifting anywhere is forgotten, and `setPointerCapture` failing for a finished pointer no longer throws.
+
 ## 5.23.1 (29 Nov 2026): PDF pages export with your writing
 ### Fixed
 - **A PDF page with writing on it exported as the writing alone.** The print engine drops the PDF page canvas underneath an ink canvas drawn over it (pages without writing have no ink canvas, so they were fine). While printing, the ink and highlighter tiles now use `mix-blend-mode: multiply`, which keeps both. X14 prints a PDF notebook with writing on page 1 and rasterises the result: on 5.23 the page had 340 dark pixels against 1496 on a plain page; it is now level with a plain page.
