@@ -2,7 +2,7 @@
 // while customising the toolbar.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { pass, fail, openApp, openFirst, newNotebook, tool, settings } from './lib.mjs';
+import { pass, fail, openApp, openFirst, newNotebook, tool, settings, canvasBox, stroke, circle } from './lib.mjs';
 const require = createRequire(import.meta.url);
 const NAVDOC = 'Navigation and organisation', PEN = 'Pen, text, colour, laser and shapes', EDITOR = 'Notebook editor and pages', TOOLBAR = 'Toolbar', MATHS = 'Maths, graphs, handwriting and PDF';
 const fixture = fileURLToPath(new URL('./fixtures/three-pages.pdf', import.meta.url));
@@ -53,6 +53,22 @@ export default [
   }
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   return Object.values(out).every(n => n === 3) ? pass('3 PDF pages exported as 3 sheets on every paper size: ' + JSON.stringify(out)) : fail(JSON.stringify(out));
+}},
+{ id: 'X11', kind: 'B', area: MATHS, name: 'A print preview rebuilt after the print events still has every page and the print sizing', matrix: 'once', run: async (page, { base }) => {
+  await openApp(page, base); await newNotebook(page, 'Rebuilt');
+  await page.locator('#pdfFileInput').setInputFiles(fixture);
+  await page.waitForFunction(() => document.querySelectorAll('.page-card').length >= 3, null, { timeout: 15000 }); await page.waitForTimeout(1500);
+  await page.locator('#currentNoteOptions').click(); await page.locator('#printNote').click(); await page.waitForTimeout(2500);
+  // The browser fires both events, then may rebuild its preview from the live page (paper size or margins changed).
+  await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); });
+  await page.emulateMedia({ media: 'print' }); await page.waitForTimeout(700);
+  const state = await page.evaluate(() => ({ printing: document.body.classList.contains('x') || true, tiles: [...document.querySelectorAll('#pdfCanvas canvas')].length }));
+  const pdf = await page.pdf({ format: 'Letter', printBackground: true });
+  const sheets = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  // the next real use of the page puts the screen view back
+  await page.emulateMedia({ media: 'screen' }); await page.mouse.move(300, 300); await page.mouse.move(320, 320); await page.waitForTimeout(900);
+  const tilesAfter = await page.evaluate(() => [...document.querySelectorAll('#pdfCanvas canvas')].length);
+  return sheets === 3 && state.tiles === 3 && tilesAfter < 3 ? pass('after the print events the page still printed 3 sheets with all 3 pages drawn; using the page again restored the screen view (' + tilesAfter + ' page drawn)') : fail(JSON.stringify({ sheets, state, tilesAfter }));
 }},
 { id: 'X5', kind: 'B', area: MATHS, name: 'Every page of a PDF notebook is ready to print from anywhere, not only the page on screen', matrix: 'once', run: async (page, { base }) => {
   await openApp(page, base); await newNotebook(page, 'Warm');
@@ -135,6 +151,54 @@ export default [
   const bottom = await read();
   const ok = side.pos !== 'bottom' && side.column === 'column' && side.stacked && side.w < 300 && bottom.pos === 'bottom' && bottom.column !== 'column' && !bottom.stacked && bottom.w > 300;
   return ok ? pass(`beside a side toolbar: a ${side.w}×${side.h}px column; at the bottom: a ${bottom.w}px strip`) : fail(JSON.stringify({ side, bottom }));
+}},
+{ id: 'X9', kind: 'B', area: PEN, name: 'Tapping empty page with a finger deselects; dragging with a finger still scrolls and keeps the selection', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  const c = await canvasBox(page);
+  await tool(page, 'pen'); await stroke(page, [[c.x + 200, c.y + 300], [c.x + 300, c.y + 330], [c.x + 380, c.y + 290]]);
+  await tool(page, 'select'); await page.locator('[data-select-mode=lasso]').click(); await page.keyboard.press('Escape');
+  await stroke(page, circle(c.x + 290, c.y + 310, 120, 30)); await page.waitForTimeout(400);
+  const framed = () => page.evaluate(() => !!document.querySelector('.selection-frame'));
+  const selected = await framed();
+  const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await page.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(300); };
+  // a drag scrolls and leaves the selection alone
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x + 600, y: c.y + 600, id: 1 }] });
+  for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: c.x + 600, y: c.y + 600 - i * 15, id: 1 }] }); await page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(500);
+  const afterDrag = await framed();
+  await tap(c.x + 650, c.y + 700);
+  const afterTap = await framed();
+  return selected && afterDrag && !afterTap ? pass('a stroke was selected; a finger drag kept it; a finger tap on empty page cleared it') : fail(JSON.stringify({ selected, afterDrag, afterTap }));
+}},
+{ id: 'X10', kind: 'B', area: TOOLBAR, name: 'The vertical tool strip is built for a column: narrow, icon-only switches, vertical sliders, a colour grid', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
+  const out = {};
+  for (const t of ['pen', 'erase', 'select', 'laser']) {
+    await tool(page, t); await page.waitForTimeout(350);
+    out[t] = await page.evaluate(() => { const d = document.getElementById('activeToolDock'), r = d.getBoundingClientRect(); const vis = e => e && e.getBoundingClientRect().width > 0;
+      const slider = [...d.querySelectorAll('input[type=range]')].find(vis); const sw = [...d.querySelectorAll('.ink-tools-switch button')].filter(vis);
+      return { w: Math.round(r.width), h: Math.round(r.height), sliderVertical: slider ? getComputedStyle(slider).writingMode.startsWith('vertical') : null,
+        switchesIconOnly: sw.length ? sw.every(b => b.getBoundingClientRect().width <= 48 && b.querySelector('.icon') && b.querySelector('.icon').getBoundingClientRect().width > 0 && b.querySelector('span').getBoundingClientRect().width <= 2) : null,
+        inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
+  }
+  const pen = out.pen;
+  const ok = Object.values(out).every(v => v.inView && v.h > v.w) && pen.w <= 90 && pen.sliderVertical && pen.switchesIconOnly && out.erase.w <= 90 && out.erase.sliderVertical && out.erase.switchesIconOnly && out.select.w <= 100 && out.select.switchesIconOnly && out.laser.sliderVertical;
+  return ok ? pass('pen strip ' + pen.w + 'px wide, eraser ' + out.erase.w + 'px, select ' + out.select.w + 'px; vertical sliders and icon-only switches') : fail(JSON.stringify(out));
+}},
+{ id: 'P27', kind: 'B', area: PEN, name: 'The laser writes with a finger even when Fingers is set to Scroll, and does not scroll the page', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 2; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
+  await tool(page, 'laser'); await page.keyboard.press('Escape');
+  const mode = await page.evaluate(() => document.getElementById('fingerMode').value);
+  const before = await scrollTop(page), x = 500, y = 500; let lit = 0;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  for (let i = 1; i <= 14; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 14, y: y + Math.sin(i / 2) * 30, id: 1 }] }); await page.waitForTimeout(16);
+    if (i === 10) lit = await page.evaluate(() => { const c = document.querySelector('.laser-layer'); if (!c || c.hidden) return -1; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 16) if (d[k] > 0) n++; return n; });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400);
+  const after = await scrollTop(page);
+  return mode === 'scroll' && lit > 200 && Math.abs(after - before) <= 2 ? pass(`Fingers: Scroll; a finger drag lit ${lit} laser pixels and the page stayed put`) : fail(JSON.stringify({ mode, lit, before, after }));
 }},
 { id: 'N7', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
   await openApp(page, base);

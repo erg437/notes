@@ -2,6 +2,16 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.21 (29 Nov 2026): a real vertical tool strip, taps deselect, higher derivatives
+### Changed
+- **Vertical tool strip** (replaces 5.20's stacked block). Beside a side toolbar the options are a slim strip designed for a column: Pen/Highlighter, Whole stroke/Precision and Object/Lasso as icon-only stacked switches (the words stay for screen readers); colours in two columns with the wheel below; sliders stand up (`writing-mode: vertical-lr`) with the value beneath; the pen style picker shows only its stroke sample; Auto-lock and Snap to grid are a box with a short label under it; selection commands are icon-only; the close button is a small × at the top. The pen strip is 66px wide, the eraser 70px. Markup gained icons in the eraser switch and wrapped labels so they can be hidden (X10, X8, T6).
+- Printing: the print state (all pages drawn, print sizing) now stays until the next real use of the page after `afterprint`, because the browser can rebuild its preview from the page afterwards (changing paper or margins) and the screen view had already come back, leaving only nearby pages drawn. Printed ink is drawn about 2400px across for notebooks up to 8 pages (was 2×), stepping down for longer ones (X11).
+### Added
+- **Higher derivatives**: Maths actions → Differentiate has an *Order* choice from the 1st to the 10th derivative; each step is simplified, it stops at zero, and the result is labelled (M18).
+- **Tap to deselect**: a finger tap on empty page clears the selection (a drag still scrolls and keeps it) (X9).
+### Tests
+- X6 (pinch), X7 (cursor), P27 (the laser writes with a finger when Fingers is Scroll; it already did, now it is checked).
+
 ## 5.20 (29 Nov 2026): calmer pinch, smaller cross, vertical options
 ### Fixed
 - **Pinching scrolled the page.** Each finger's movement was applied as a pan as well as the zoom, so the page followed the fingers (the point under them drifted by 13% of the page width in a test). A pinch now only zooms, around the point between the fingers when it began, and the finger left on the screen afterwards does not scroll or glide (X6).

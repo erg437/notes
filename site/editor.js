@@ -897,7 +897,9 @@
     var scale = 1 / pageScale(), infinite = displayMode() === 'canvas';
     // Printing draws every page at once, so the resolution steps down for long notebooks to stay within memory.
     var pages = currentNote().pageHeight / PAGE_HEIGHT;
-    var density = app.printing ? (pages <= 12 ? 2 : pages <= 30 ? 1.5 : 1) : Math.min(2, window.devicePixelRatio || 1);
+    // Printed pages get about 2400px across for short notebooks (about 300 dpi on A4), stepping down for long ones to stay in memory.
+    var printWidth = pages <= 8 ? 2400 : pages <= 16 ? 1800 : pages <= 30 ? 1300 : 900;
+    var density = app.printing ? Math.max(1, printWidth / Math.max(1, PAGE_WIDTH * scale)) : Math.min(2, window.devicePixelRatio || 1);
     return indices.map(function (index) {
       var tile = layer.querySelector('[data-tile="' + index + '"]');
       if (!tile) {
@@ -5079,10 +5081,16 @@
     fields.variable.placeholder = inferred;
     if (!utils.variableName(variable) || ['e', 'i'].includes(variable)) throw new Error('Use a variable such as x, t or theta.');
     if (action === 'differentiate') {
-      var derivative;
-      try { derivative = simplifyMathNode(math.derivative(node, variable, { simplify: false }), fields.format?.value === 'decimal'); }
-      catch (error) { throw new Error('Differentiation is unavailable for this expression.'); }
-      return { latex: actionTex(derivative, opts) };
+      // Higher derivatives: differentiate again and again (up to the 10th), simplifying each time so the expressions stay small.
+      var derivative = node, order = Math.max(1, Math.min(10, Number(fields.order.value) || 1)), done = 0;
+      try {
+        for (var turn = 0; turn < order; turn += 1) {
+          derivative = simplifyMathNode(math.derivative(derivative, variable, { simplify: false }), fields.format?.value === 'decimal' && turn === order - 1);
+          done += 1;
+          if (derivative.isConstantNode && Number(derivative.value) === 0) break; // every later derivative is zero too
+        }
+      } catch (error) { throw new Error(order > 1 && done ? 'The ' + fields.order.selectedOptions[0].text.replace(' derivative', '') + ' derivative could not be worked out; the ' + (done === 1 ? '1st' : done + 'th') + ' was reached.' : 'Differentiation is unavailable for this expression.'); }
+      return { latex: actionTex(derivative, opts), info: order > 1 ? fields.order.selectedOptions[0].text : '' };
     }
     var embeddedBounds = parsed.wrapper?.fn.name === 'integral' && parsed.wrapper.args.length === 4;
     var rawBounds = embeddedBounds ? parsed.wrapper.args.slice(2).map(function (part) { return part.toString(); }) :
@@ -5175,6 +5183,7 @@
     var options = studyRow(studyBody), integration = studyRow(studyBody), calculus = studyRow(studyBody);
     var fields = {
       variable: studyField(calculus, 'With respect to', { placeholder: 'x', max: 8 }),
+      order: studyField(calculus, 'Order', { choices: ['1st derivative', '2nd derivative', '3rd derivative', '4th derivative', '5th derivative', '6th derivative', '7th derivative', '8th derivative', '9th derivative', '10th derivative'].map(function (label, index) { return [label, String(index + 1)]; }), value: '1' }),
       integral: [studyField(integration, 'Lower bound', { placeholder: 'Optional' }), studyField(integration, 'Upper bound', { placeholder: 'Optional' })],
       angle: studyField(options, 'Angle unit', { choices: [['Radians', 'rad'], ['Degrees', 'deg']], value: 'rad' }),
       format: studyField(options, 'Result format', { choices: [['Exact', 'exact'], ['Decimal', 'decimal']], value: 'exact' }),
@@ -5269,6 +5278,7 @@
       factorise.hidden = action !== 'simplify';
       calculus.hidden = !['integrate', 'differentiate','solve'].includes(action);
       fields.variable.previousElementSibling.textContent=action==='solve'?'Solve for':'With respect to';
+      fields.order.parentElement.hidden = action !== 'differentiate';
       hint.textContent = action === 'integrate' && !embedded ? 'Leave both bounds empty to find an antiderivative.' : '';
       hint.hidden = !hint.textContent;
       choices.querySelectorAll('button').forEach(function (button) {
@@ -5331,7 +5341,7 @@
       copyFallback.hidden = true;
       timer = setTimeout(compute, 140);
     }
-    [source, fields.variable, ...fields.integral, fields.angle, fields.format, fields.samples].forEach(function (field) {
+    [source, fields.variable, fields.order, ...fields.integral, fields.angle, fields.format, fields.samples].forEach(function (field) {
       field.addEventListener('input', queueResult);
       field.addEventListener('keydown', function (event) {
         if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
@@ -8349,6 +8359,7 @@
 
   function capturePaperPointer(id, position) {
     canvasScroller.setPointerCapture(id);
+    position.startX = position.x; position.startY = position.y; position.startT = performance.now(); // to recognise a tap
     gesturePointers.set(id, position);
     canvasScroller.classList.add('paper-panning');
   }
@@ -8462,6 +8473,13 @@
     if (!position) return;
     gesturePointers.delete(event.pointerId);
     if (position.temporary) showPenButtonState(false);
+    // A finger tap on empty page deselects, as a click does with a mouse or pen. A finger that moved is a scroll, not a tap.
+    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.startT !== undefined &&
+        performance.now() - position.startT < 400 && Math.hypot(event.clientX - position.startX, event.clientY - position.startY) < 12 &&
+        (app.selection.strokeIds.length || app.selection.objectIds.length || app.selection.rect) && !event.target.closest?.('.selection-frame, .note-object')) {
+      app.selection = { strokeIds: [], objectIds: [], rect: null };
+      renderSelectionOverlay(); refreshPageIntro();
+    }
     if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.t && event.timeStamp - position.t < 140) startGlide(position);
     if (gesturePointers.size) return;
     canvasScroller.classList.remove('paper-panning');
@@ -9659,12 +9677,30 @@
     drawAll();
     preparePrint();
   });
-  window.addEventListener('afterprint', function () {
+  // The browser can rebuild its print preview from the page after this event (when you change the paper size or margins in the
+  // preview), so the print state is kept until you use the page again; putting the screen view back at once left that
+  // preview with only the pages near the screen drawn and the print sizing gone (5.21).
+  var printWaiting = false;
+  function endPrint() {
+    if (!printWaiting) return;
+    printWaiting = false;
+    ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'].forEach(function (type) { window.removeEventListener(type, endPrint, true); });
+    clearTimeout(endPrint.timer);
     removePrintStyle();
     app.printing = false;
     setCanvasHeight(currentNote().pageHeight);
     positionNoteObjects();
     drawAll();
+  }
+  window.addEventListener('afterprint', function () {
+    if (!app.printing || printWaiting) return;
+    printWaiting = true;
+    // Ignore the events that follow the dialog closing for a moment, then end print state on the next real use.
+    setTimeout(function () {
+      if (!printWaiting) return;
+      ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'].forEach(function (type) { window.addEventListener(type, endPrint, true); });
+    }, 600);
+    endPrint.timer = setTimeout(endPrint, 180000);
   });
   document.getElementById('collapseSidebar').addEventListener('click', toggleSidebar);
   sidebarVeil.addEventListener('click', function () { setDrawerOpen(false, true); });

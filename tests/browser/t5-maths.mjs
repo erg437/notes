@@ -119,4 +119,14 @@ export default [
   const r = await page.evaluate(() => ({ split: !!document.getElementById('openDoubleNote'), reveal: !!document.getElementById('studyReview'), algebra: !!document.getElementById('algebraTool'), physics: !!document.querySelector('[data-study="physics"]'), chem: !!document.querySelector('[data-study="chemistry"]') }));
   return Object.values(r).every(Boolean) ? pass('all five tools present (Reveal, algebra, physics, chemistry under experimental)') : fail(JSON.stringify(r));
 }},
+{ id: 'M18', kind: 'B', area: A, name: 'Differentiate can take higher derivatives, up to the 10th', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.waitForTimeout(800);
+  await page.evaluate(() => document.getElementById('openMathActions').click()); await page.waitForSelector('#studyDialog[open]');
+  await page.locator('#studyDialog textarea').first().fill('x^4 + sin(x)'); await page.locator('[data-math-action="differentiate"]').click(); await page.waitForTimeout(500);
+  const read = async n => { await page.evaluate(n => { const sel = [...document.querySelectorAll('#studyDialog select')].find(s => [...s.options].some(o => /derivative/.test(o.text))); sel.value = n; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.dispatchEvent(new Event('input', { bubbles: true })); }, n); await page.waitForTimeout(700); const l = await page.evaluate(() => [...document.querySelectorAll('#studyDialog [data-latex]')].map(e => e.dataset.latex).pop()); return l.replace(/\\left|\\right/g, '').replace(/[\s~{}]/g, ''); };
+  const d1 = await read('1'), d2 = await read('2'), d3 = await read('3'), d5 = await read('5');
+  const info = await page.evaluate(() => document.querySelector('#studyDialog .study-feedback')?.textContent || document.querySelector('#studyDialog')?.textContent.includes('5th derivative'));
+  const ok = /4x\^?3\+\\?cos/.test(d1) && /12x\^?2-\\?sin/.test(d2) && /24x-\\?cos/.test(d3) && /^\\?cos\(?x\)?$/.test(d5) && info;
+  return ok ? pass(`x⁴ + sin x: 1st ${d1}, 2nd ${d2}, 3rd ${d3}, 5th ${d5}`) : fail(JSON.stringify({ d1, d2, d3, d5, info }));
+}},
 ];

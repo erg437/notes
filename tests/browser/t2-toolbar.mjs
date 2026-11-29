@@ -61,7 +61,7 @@ export default [
   // The owner asked for the small carets to go (5.10): picking or holding a tool opens its options.
   return held && !caret ? pass('holding Eraser opens its options; no caret marks on the tools') : fail(JSON.stringify({ held, caret }));
 }},
-{ id: 'T6', area: A, name: 'Placement top, bottom, left, right; horizontal subdocks', run: async (page, { base }) => {
+{ id: 'T6', area: A, name: 'Placement top, bottom, left, right; options are a strip on top and bottom, a vertical strip on the sides', run: async (page, { base }) => {
   await start(page, base); const out = {};
   for (const pos of ['top', 'left', 'right', 'bottom']) {
     await page.evaluate(p => { const s = document.getElementById('toolbarPosition'); s.value = p; s.dispatchEvent(new Event('change', { bubbles: true })); }, pos); await page.waitForTimeout(350);
@@ -69,8 +69,9 @@ export default [
     if (!(await optionsOpen(page))) { await page.locator('.nt-tool[data-slot=pen]').click(); await page.waitForTimeout(250); }
     out[pos] = await page.evaluate(() => { const t = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(), d = document.getElementById('activeToolDock').getBoundingClientRect(); return { inView: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, vertical: t.height > t.width, dockHorizontal: d.width >= d.height, overlap: !(d.right <= t.left || d.left >= t.right || d.bottom <= t.top || d.top >= t.bottom) }; });
   }
-  const ok = Object.entries(out).every(([p, v]) => v.inView && v.dockHorizontal && !v.overlap && v.vertical === (p === 'left' || p === 'right'));
-  return ok ? pass('all four placements in view; options horizontal and not overlapping') : fail(JSON.stringify(out));
+  // Since 5.21 the options beside a side toolbar are a slim vertical strip (taller than wide); above or below a bar they are a horizontal strip.
+  const ok = Object.entries(out).every(([p, v]) => v.inView && !v.overlap && v.vertical === (p === 'left' || p === 'right') && v.dockHorizontal === !(p === 'left' || p === 'right'));
+  return ok ? pass('all four placements in view; options horizontal above and below, vertical beside a side bar, never overlapping') : fail(JSON.stringify(out));
 }},
 { id: 'T7', area: A, name: 'Default order, no More button when nothing overflows', run: async (page, { base }) => {
   await start(page, base); const s = await slots(page);
