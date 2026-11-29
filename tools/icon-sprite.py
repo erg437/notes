@@ -14,7 +14,7 @@ MAP={'book-open':'book-open','sidebar':'sidebar-simple','more':'dots-three','plu
 'lasso':'lasso','copy':'copy','cut':'scissors','paste':'clipboard-text','layout':'layout','flip':'flip-horizontal','clock':'clock',
 'align':'text-align-left','list':'list-bullets','image':'image','zoom':'magnifying-glass-plus','library':'books','read':'eye','sticky':'note',
 'laser':'magic-wand','gridview':'squares-four','cover':'book','sort':'sort-ascending','upload':'upload-simple','spark':'sparkle','pages':'files',
-'check':'check','sliders':'sliders-horizontal','grip':'dots-six-vertical'}
+'check':'check','sliders':'sliders-horizontal','grip':'dots-six-vertical','user':'user-circle','cloud':'cloud','link':'arrow-square-out'}
 s=open(p).read(); done=[]; missing=[]
 def sub(m):
     name=m.group(1); ph=MAP.get(name)

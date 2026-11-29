@@ -90,14 +90,27 @@
     enableDrag(wheel,()=>app.inkTool==='highlighter'?activeColour():api.displayColour(activeColour()),e=>api.panel(e.currentTarget,panel));$('wheelPicker').oninput=e=>choose(e.target.value);
     ['strokeSize','highlightOpacity','penStyle'].forEach(id=>{for(const ev of ['input','change'])$(id).addEventListener(ev,()=>requestAnimationFrame(preview));});
     // Guard contacts before canvas gesture handlers can turn a palm into a second finger.
-    let penDown=false, penSeen=-Infinity;const rejected=new Set();
+    let penDown=false, penSeen=-Infinity, typical=0;const rejected=new Set();
     function penGuard(e){
       if(!e.target.closest?.('.canvas-scroller,#writingStrip')&&!rejected.has(e.pointerId)&&e.pointerType!=='pen')return;
-      if(e.pointerType==='pen'){if(e.type==='pointerdown')penDown=true;if(e.type==='pointerup'||e.type==='pointercancel')penDown=false;penSeen=performance.now();return;}
+      if(e.pointerType==='pen'){
+        // A pen hovering above the glass is not writing, so only contact (or lifting) counts; otherwise every finger
+        // touch while the pen is held near the screen would be ignored.
+        const contact=e.type!=='pointermove'||e.buttons>0||e.pressure>0;
+        if(e.type==='pointerdown')penDown=true;
+        if(e.type==='pointerup'||e.type==='pointercancel')penDown=false;
+        if(contact)penSeen=performance.now();
+        return;
+      }
       if(e.pointerType!=='touch')return;
       if(e.type==='pointerdown'&&prefs.palmMode!=='off'){
-        const size=Math.max(e.width||0,e.height||0), threshold=prefs.palmMode==='strict'?25:49;
-        if(penDown||performance.now()-penSeen<prefs.palmDelay||size>=threshold)rejected.add(e.pointerId);
+        // Size is judged against the fingers this screen reports, not a fixed number: some touchscreens report a fingertip
+        // as 60px or more, and a fixed limit made every finger count as a palm, so nothing scrolled or zoomed (5.19).
+        const now=performance.now(), size=Math.max(e.width||0,e.height||0), strict=prefs.palmMode==='strict';
+        const limit=Math.max(strict?120:170,typical*(strict?2.2:3));
+        if(penDown&&now-penSeen>4000)penDown=false; // the pen left without a pointerup
+        if(penDown||now-penSeen<prefs.palmDelay||size>=limit)rejected.add(e.pointerId);
+        else if(size>0)typical=typical?typical*.8+size*.2:size;
       }
       if(rejected.has(e.pointerId)){e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointerup'||e.type==='pointercancel')rejected.delete(e.pointerId);}
     }

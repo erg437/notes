@@ -2,6 +2,20 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.19 (29 Nov 2026): touch fixed, printing fixed, Account tab, Black theme
+### Fixed
+- **Fingers could not scroll or pinch with palm rejection on Strong** (reported from the Yoga 7). A contact wider than a fixed 25px (Strong) or 49px (Balanced) counted as a palm, and Windows touchscreens report fingertips that wide. Size is now judged against the fingers this screen reports (an average of accepted touches, with a floor of 120px on Strong and 170px otherwise), a hovering pen no longer counts as writing, and a pen that left without lifting no longer blocks touch (P25).
+- **PDF export left pages blank.** Printed pages are now sized from the sheet's own height (`100vh` in print) and the page proportions, so one notebook page is exactly one sheet on A4, Letter, A5 and other paper whatever the on-screen layout (X3). Every page of an open PDF notebook is loaded in the background (compressed, decoded only when drawn), so printing from anywhere, including the browser's own Print command, has all the pages and not only the visible one (X5).
+- Sync problems were hidden behind "Everything is up to date". The message now says how many notebooks failed and what Google replied; the Account tab keeps showing the last problem.
+### Added
+- **Account tab** in Settings: Google name and photo (from the Drive API, so no new permission), Sign in / Sign out, Sync now, automatic sync switch, Backup (download, restore from file, snapshots in Drive), Manage access in Google, Delete everything _notes keeps in Drive. The backup and Drive rows moved here from Notes, as rows like the rest of Settings.
+- **Library account button** at the bottom right: a sign-in icon, then your Google photo, with a small menu (Sync now, Account settings, Sign out, Reconnect). A dot shows when sync is paused. New icons from Phosphor: user, cloud, link.
+- **Black** palette (true black, OLED): text 8:1 or better.
+- A notebook made without a name is **Untitled notebook 1, 2, 3 …** (the lowest number not in use) (N7).
+### Improved
+- Newly imported PDF pages are stored at up to 3× the page width (was 1.5–2×), so they stay crisp when zoomed. Older imports keep their resolution; re-import to sharpen.
+- Equation and Graph dialogs start with the keypad folded behind a *Maths keypad* button (remembered on this device); the keypad toggle, Cancel and Close use regular weight; the action picker is a row of pills; typing LaTeX in Maths input says so instead of "check the brackets".
+
 ## 5.18 (29 Nov 2026): Read like Focus, drag to place, version chip, glowing laser
 ### Changed
 - **Read** hides the notebook header as well as the toolbar, as Focus on writing does. The Reading pill now shows the page number, a Library button and Edit; Escape returns to writing (U1).

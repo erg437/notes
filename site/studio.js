@@ -287,7 +287,7 @@
       $('activePaletteName').textContent=presets[prefs.palette]?.[0]||'Custom';
       document.querySelectorAll('[data-theme-choice]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.themeChoice===prefs.palette)));
     }
-    for(const id of [...Object.keys(presets).slice(0,6),'custom',...Object.keys(presets).slice(6)]){
+    for(const id of [...Object.keys(presets).slice(0,7),'custom',...Object.keys(presets).slice(7)]){
       const [label,base,tone]=presets[id]||['Custom','paper','light'];
       const b=button(label,()=>{
         flushPicker();
@@ -301,7 +301,7 @@
         prefs.palette=id;persist();theme();refreshPaper();
       },null,'palette-tile');b.dataset.themeChoice=id;
       if(id==='custom')b.prepend(icon('sliders'));else{const mini=elem('i','mini-workspace');mini.dataset.previewPalette=base;mini.dataset.previewTone=tone;mini.append(elem('i'));b.prepend(mini);}
-      const extra=Object.keys(presets).indexOf(id)>=6;
+      const extra=Object.keys(presets).indexOf(id)>=7;
       $(extra?'moreThemePresets':'themePresets').append(b);if(extra&&prefs.palette===id)$('extraPalettes').open=true;
     }
     for(const [id,label] of Object.entries({accent:'Accent',paper:'Paper',panel:'Interface',board:'Canvas'})){

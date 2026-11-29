@@ -163,7 +163,7 @@
     $('coverForm').onsubmit=e=>{e.preventDefault();const edit=galleryState.edit;const n=edit||api.make($('coverTitle').value.trim());
       if(!edit){n.layout=$('coverLayout').value;if(n.layout==='spread')n.pageHeight=2200;n.grid=$('coverGrid').value;n.folder=galleryState.folder||'Unsorted';}
       if(!$('coverPaper').disabled)n.paperSize=$('coverPaper').value;
-      n.title=$('coverTitle').value.trim()||'Untitled notebook';n.cover=Object.assign({},galleryState.cover);
+      n.title=$('coverTitle').value.trim()||(edit?api.name(edit):n.title);n.cover=Object.assign({},galleryState.cover);
       $('coverDialog').close();
       if(!edit){app.notes.unshift(n);openNote(n);}else if(n===api.current())api.redrawCurrent();
       api.save(n);render();};

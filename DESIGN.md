@@ -31,6 +31,8 @@ Every palette sets the same roles. Values for the two reference palettes:
 | Hover | `--hover` | #eee4d8 | #293546 | hover backgrounds |
 | Danger | `--danger` | #993b42 | #ffb2b7 | delete actions |
 
+Black (a third reference palette, true black for OLED): `--background`/`--chrome`/`--board`/`--paper` #000, `--panel` #0b0b0b, `--ink` #f5f5f5 (18:1), `--muted` #c4c4c4 (11:1), `--quiet` #a6a6a6 (8:1), `--line` #303030, accent as Midnight.
+
 Measured contrast (text on `--panel`): ink 14.7 / 15.9, muted 8.3 / 10.1, quiet 5.9 / 7.7, primary-ink on primary 6.0 / 10.5 (Paper / Midnight). Every palette, including a custom one, keeps text at 4.5:1 or above; the custom palette editor adjusts colours that would fall below it.
 
 ## Typography

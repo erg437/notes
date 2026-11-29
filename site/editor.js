@@ -158,10 +158,23 @@
     return 'n-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   }
 
+  // A notebook made without a name is called Untitled notebook 1, Untitled notebook 2 and so on (the lowest number not in use).
+  function untitledName(base) {
+    var used = new Set(), pattern = new RegExp('^' + base + '(?: (\\d+))?$');
+    (app.notes || []).concat(typeof archivedNotes === 'undefined' ? [] : archivedNotes || []).forEach(function (item) {
+      var match = pattern.exec((item.title || '').trim());
+      if (match && match[1]) used.add(Number(match[1]));
+    });
+    var number = 1;
+    while (used.has(number)) number += 1;
+    return base + ' ' + number;
+  }
+
   function makeNote(title) {
+    var unnamed = !title || title === 'Untitled notebook' || title === 'Untitled canvas';
     return {
       id: makeId(),
-      title: title || 'Untitled notebook',
+      title: unnamed ? untitledName(title || 'Untitled notebook') : title,
       folder: DEFAULT_FOLDER,
       tags: [],
       colour: 'iris',
@@ -1243,8 +1256,32 @@
     }
   });
 
+  // Load every page of an open PDF notebook in the background (compressed; they are decoded only when drawn), so printing from
+  // anywhere, including the browser's own Print command, has all the pages and not just the ones near the screen (5.19).
+  var pdfWarmed = new Set();
+  function warmPdfImages(note) {
+    var keys = Object.values(note.pdfPages || {});
+    if (!keys.length || keys.length > 80) return;
+    var at = 0;
+    (function next() {
+      if (currentNote() !== note || at >= keys.length) return;
+      var key = keys[at++];
+      if (app.pdfCache[key]) { setTimeout(next, 0); return; }
+      app.pdfCache[key] = 'loading';
+      loadPdfRaster(key).then(function (dataUrl) {
+        if (!dataUrl) { delete app.pdfCache[key]; setTimeout(next, 30); return; }
+        var image = new Image();
+        app.pdfCache[key] = image;
+        image.onload = function () { setTimeout(next, 40); };
+        image.onerror = function () { delete app.pdfCache[key]; setTimeout(next, 40); };
+        image.src = dataUrl;
+      }).catch(function () { delete app.pdfCache[key]; setTimeout(next, 40); });
+    })();
+  }
+
   function drawPdfBackgrounds() {
     var note = currentNote();
+    if (note && lastPdfPage(note) && !pdfWarmed.has(note.id)) { pdfWarmed.add(note.id); setTimeout(function () { warmPdfImages(note); }, 1200); }
     var indices = note && lastPdfPage(note) && displayMode() !== 'canvas' ?
       visiblePageIndices().filter(function (index) { return pdfPageKey(note, index); }) : [];
     var tiles = canvasTiles(pdfCanvas, indices);
@@ -4769,7 +4806,7 @@
     var source = id && currentNote().objects.find(function (item) { return item.id === id; })?.sourceEquationId;
     var linked = Boolean(source && currentNote().objects.some(function (item) { return item.id === source; }));
     input.readOnly = linked;
-    document.getElementById('graphPalette').hidden = linked;
+    if (folded.graphPalette) { folded.graphPalette.linked = linked; syncKeypad('graphPalette'); } else document.getElementById('graphPalette').hidden = linked;
     document.getElementById('graphLinkHint').hidden = !linked;
     input.focus();
     if (!linked) input.select();
@@ -5067,6 +5104,33 @@
       actionTex(node, opts) + '\\,\\mathrm{d}' + new math.SymbolNode(variable).toTex(opts);
     return { latex: expression + (exact ? '=' + exact : '\\approx ' + mathAnswerNumber(result.value, 9)),
       info: exact ? '' : 'Numerical integral' };
+  }
+
+  // The keypad filled most of the Equation and Graph dialogs, so it starts folded away behind a "Maths keypad" button;
+  // the choice is remembered on this device (5.19). The maths actions dialog keeps its own button.
+  var KEYPAD_KEY = '_notes-keypad-open';
+  function keypadWanted() { try { return localStorage.getItem(KEYPAD_KEY) === '1'; } catch (error) { return false; } }
+  var folded = {};
+  function foldKeypad(paletteId) {
+    var palette = document.getElementById(paletteId);
+    if (!palette || folded[paletteId]) return;
+    var toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'quiet-button math-keypad-toggle';
+    toggle.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Maths keypad</span>';
+    toggle.setAttribute('aria-controls', paletteId);
+    palette.before(toggle);
+    folded[paletteId] = { toggle: toggle, linked: false };
+    toggle.addEventListener('click', function () {
+      var open = palette.hidden;
+      try { localStorage.setItem(KEYPAD_KEY, open ? '1' : '0'); } catch (error) { /* not remembered */ }
+      Object.keys(folded).forEach(syncKeypad);
+    });
+    syncKeypad(paletteId);
+  }
+  function syncKeypad(paletteId) {
+    var item = folded[paletteId], palette = document.getElementById(paletteId), open = keypadWanted() && !item.linked;
+    palette.hidden = !open; item.toggle.hidden = item.linked;
+    item.toggle.setAttribute('aria-expanded', String(open)); item.toggle.classList.toggle('is-open', open);
   }
 
   function openMathActions(equation, anchor) {
@@ -5503,6 +5567,7 @@
     equationInput.value = equationDrafts[format];
     equationInput.placeholder = format === 'latex' ? '\\frac{x^2}{2}' : 'y = (x^2 + 1) / 2';
     buildMathPalette('equationPalette', equationInput, format, queueEquationPreview);
+    foldKeypad('equationPalette'); syncKeypad('equationPalette');
     updateEquationPreview();
   }
 
@@ -5612,7 +5677,7 @@
     var equations = source.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).map(function (line) {
       var node;
       try { node = window.math.parse(expandMathShorthand(normaliseEquation(line), false)); }
-      catch (error) { throw new Error('Check the brackets or operators. For example, try y = sin(x).'); }
+      catch (error) { throw new Error(/\\[a-zA-Z]+/.test(line) ? 'This looks like LaTeX. Change the format from Maths input to LaTeX.' : 'Check the brackets or operators. For example, try y = sin(x).'); }
       if (!validEquationNode(node)) throw new Error('Use maths notation such as x^2, sqrt(x) or y = 2x + 1.');
       return node.toTex({ handler: formatEquationNode, parenthesis: 'auto' });
     });
@@ -6024,9 +6089,10 @@
         var pdfWidth = NotesPaperGeometry.logicalWidth(note);
         var fit = Math.min(pdfWidth / original.width, PAGE_HEIGHT / original.height);
         var viewport = pdfPage.getViewport({ scale: fit });
-        // Rendered at the screen's sharpness (at least 1.5×, up to 2×) so the page stays crisp when zoomed.
-        // Word positions stay in page units; only the stored image has more pixels.
-        var density = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
+        // Rendered at up to 3× the page width so the page stays crisp when you zoom in (it was 1.5–2×, which blurred
+        // from about 2× zoom). Long PDFs step down to keep storage and memory reasonable. Word positions stay in page
+        // units; only the stored image has more pixels.
+        var density = pdf.numPages <= 30 ? 3 : pdf.numPages <= 80 ? 2.5 : 2;
         var raster = document.createElement('canvas');
         raster.width = Math.round(pdfWidth * density);
         raster.height = Math.round(PAGE_HEIGHT * density);
@@ -6047,7 +6113,7 @@
         await pdfPage.render({ canvasContext: rasterContext, viewport: pdfPage.getViewport({ scale: fit * density }),
           transform: [1, 0, 0, 1, left * density, top * density] }).promise;
         var key = note.id + ':' + makeId();
-        await savePdfPage(key, { dataUrl: raster.toDataURL('image/jpeg', .88), words: words });
+        await savePdfPage(key, { dataUrl: raster.toDataURL('image/jpeg', density >= 3 ? .86 : .88), words: words });
         keys.push(key);
         raster.width = raster.height = 1;
         pdfPage.cleanup();
@@ -6227,7 +6293,7 @@
   // A notebook nobody has written in is not worth copying to every device.
   function untouchedNote(note) {
     return !note.deletedAt && !note.strokes.length && !note.objects.length && !note.pdfFileName && !Object.keys(note.pdfPages || {}).length &&
-      /^Untitled (notebook|canvas)$/.test(note.title) && !note.pinned && !(note.tags || []).length;
+      /^Untitled (notebook|canvas)( \d+)?$/.test(note.title) && !note.pinned && !(note.tags || []).length;
   }
   function blobToDataUrl(blob) {
     return new Promise(function (resolve, reject) {
@@ -6329,7 +6395,7 @@
     commit: function () { app.folders = readFoldersFrom(app.folders); saveNow(); }
   };
 
-  window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage, sync: syncApi };
+  window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage, sync: syncApi, confirm: confirmAction };
 
   function placePanel() {
     if (!app.activePanel) return;
@@ -8388,7 +8454,7 @@
     if (!position) return;
     gesturePointers.delete(event.pointerId);
     if (position.temporary) showPenButtonState(false);
-    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && position.t && event.timeStamp - position.t < 90) startGlide(position);
+    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && position.t && event.timeStamp - position.t < 140) startGlide(position);
     if (gesturePointers.size) return;
     canvasScroller.classList.remove('paper-panning');
     if (displayMode() === 'canvas') saveCamera();
@@ -9447,19 +9513,16 @@
   function preparePrint() {
     removePrintStyle();
     if (document.body.classList.contains('gallery-open')) return;
-    var cards = pageSheet.querySelectorAll('.page-card');
-    if (!cards.length) return;
-    var card = cards[0], width = pageSheet.offsetWidth, height = card.offsetHeight;
-    var period = cards.length > 1 ? cards[1].offsetTop - card.offsetTop : height + PAGE_GAP;
-    if (!width || !height || period < height) return;
-    var sheetW = 794, sheetH = Math.round(sheetW * height / width);
-    var zoom = Math.min(sheetW / width, sheetH / period);
+    var note = currentNote(); if (!note || note.layout === 'canvas') return;
+    // One notebook page per sheet, whatever paper is chosen and however the notebook is laid out on screen: the page stack is
+    // sized so that one page plus its gap is exactly one sheet tall (100vh is the sheet's height in print), and the sheet
+    // keeps the page margins at zero. Everything on a page scales with its width, as it does on narrower screens.
+    var period = (PAGE_HEIGHT + PAGE_GAP) / NotesPaperGeometry.logicalWidth(note);
     printStyle = document.createElement('style');
     printStyle.textContent = '@media print {' +
-      '@page { size: ' + sheetW + 'px ' + sheetH + 'px; margin: 0; }' +
-      'html, body, .app-shell, .main-shell, .workspace, .canvas-scroller { width: ' + sheetW + 'px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }' +
-      '.canvas-scroller .page-sheet { width: ' + width + 'px !important; max-width: none !important; zoom: ' + zoom + '; margin: 0 auto !important; }' +
-      '.canvas-scroller { height: auto !important; }' +
+      '@page { margin: 0; }' +
+      'html, body, .app-shell, .main-shell, .workspace, .canvas-scroller { width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; height: auto !important; }' +
+      '.canvas-scroller .page-sheet { width: min(100vw, calc(100vh / ' + period.toFixed(5) + ')) !important; max-width: none !important; margin: 0 auto !important; --paged-width: min(100vw, calc(100vh / ' + period.toFixed(5) + ')) !important; }' +
       '}';
     document.head.appendChild(printStyle);
   }
@@ -9553,6 +9616,7 @@
   });
   var graphExpression = document.getElementById('graphExpression');
   buildMathPalette('graphPalette', graphExpression, 'graph', queueGraphPreview);
+  foldKeypad('graphPalette');
   document.getElementById('openGraph').addEventListener('click', function () { closePanel(); if (studyDialog.open) studyDialog.close(); openGraphDialog(); });
   document.getElementById('closeGraph').addEventListener('click', closeGraphDialog);
   document.getElementById('cancelGraph').addEventListener('click', closeGraphDialog);

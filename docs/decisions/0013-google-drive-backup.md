@@ -21,3 +21,7 @@ Notebooks live only in the browser (local storage and IndexedDB). A backup file 
 - Orphaned asset files are not cleaned up when a notebook is deleted for good (they are small next to the notebooks and harmless).
 - The settings search code owns the `hidden` attribute on Settings buttons, so the signed-in and signed-out groups are wrapper blocks (`display: contents`) rather than hidden buttons.
 - Publishing the app to other users would need Google's verification and a privacy policy page.
+
+## Addendum (5.19)
+- The Account tab and the Library's account button show the Google name, email and photo from `GET /drive/v3/about?fields=user(...)`, which the `drive.appdata` scope allows, so no profile scope is needed. They are kept in `_notes-drive-v1` for display while sign-in is paused; Sign out removes them.
+- Sync failures are reported with Google's reply instead of being counted as success.

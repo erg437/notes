@@ -70,7 +70,11 @@
     if (!signedIn()) { var expired = new Error('expired'); expired.status = 401; changed(); throw expired; }
     var response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + token }) }));
     if (response.status === 401) { token = ''; tokenExpires = 0; changed(); var error = new Error('expired'); error.status = 401; throw error; }
-    if (!response.ok) { var failure = new Error('drive ' + response.status); failure.status = response.status; throw failure; }
+    if (!response.ok) {
+      var failure = new Error('drive ' + response.status); failure.status = response.status;
+      try { failure.detail = (await response.clone().json()).error?.message || ''; } catch (error) { /* no detail */ }
+      throw failure;
+    }
     return response;
   }
 
@@ -200,7 +204,7 @@
         }
       } catch (error) {
         if (error.status === 401) throw error;
-        stats.errors += 1; lastError = String(error.message || error);
+        stats.errors += 1; lastError = String(error.message || error) + (error.detail ? ': ' + error.detail : '') + (l?.title ? ' (' + l.title + ')' : '');
       }
     }
     if (touched) NB.commit();
@@ -223,17 +227,19 @@
     if (stats.pushed) parts.push(stats.pushed + (stats.pushed === 1 ? ' notebook' : ' notebooks') + ' sent to Drive');
     if (stats.kept) parts.push(stats.kept + (stats.kept === 1 ? ' notebook' : ' notebooks') + ' changed on both devices, so both copies were kept');
     if (stats.trashed) parts.push(stats.trashed + ' moved to Recently deleted, as on your other device');
-    return parts.length ? 'Synced: ' + parts.join(', ') + '.' : 'Everything is up to date.';
+    var problems = stats.errors ? ' ' + stats.errors + (stats.errors === 1 ? ' notebook' : ' notebooks') + ' could not sync: ' + lastError + '.' : '';
+    return (parts.length ? 'Synced: ' + parts.join(', ') + '.' : stats.errors ? 'Sync had a problem.' : 'Everything is up to date.') + problems;
   }
 
   // Automatic sync while signed in: shortly after you save, when you come back to the tab, and every couple of minutes.
+  function autoOn() { return readState().auto !== false; }
   function auto() {
     if (!signedIn()) { if (connected()) changed(); return; }
-    if (running || document.hidden) return;
+    if (running || document.hidden || !autoOn()) return;
     sync().then(changed, function () { changed(); });
   }
   function scheduleAfterSave() {
-    if (!signedIn()) return;
+    if (!signedIn() || !autoOn()) return;
     clearTimeout(saveTimer); saveTimer = setTimeout(auto, SAVE_DELAY_MS);
   }
   function startAuto() {
@@ -245,14 +251,32 @@
   function signOut() {
     var old = token;
     token = ''; tokenExpires = 0; clearInterval(pollTimer); clearTimeout(saveTimer);
-    writeState({ connected: false, base: {}, lastSyncedAt: '' });
+    writeState({ connected: false, base: {}, lastSyncedAt: '', profile: null });
     try { if (old && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(old, function () {}); } catch (error) { /* nothing to revoke */ }
     changed();
+  }
+
+  // Name, email and photo come from the Drive API itself (about.get), which the drive.appdata scope allows, so no extra
+  // permission is asked for. They are kept for display while the sign-in is paused.
+  async function loadProfile() {
+    try {
+      var user = (await (await call(API + '/about?fields=user(displayName,emailAddress,photoLink)')).json()).user || {};
+      writeState({ profile: { name: user.displayName || '', email: user.emailAddress || '', photo: user.photoLink || '' } });
+      changed();
+    } catch (error) { /* the account still works without a photo */ }
+  }
+  async function deleteAll() {
+    var files = await listFiles();
+    for (var file of files) await remove(file.id);
+    writeState({ base: {}, lastSyncedAt: '', lastBackup: '' });
+    changed();
+    return files.length;
   }
 
   async function signInAndSync() {
     await getToken(connected() ? '' : 'consent');
     startAuto();
+    loadProfile();
     return sync();
   }
 
@@ -260,16 +284,21 @@
     signIn: signInAndSync, signOut: signOut, signedIn: signedIn, connected: connected, sync: sync, describe: describe,
     backup: backup, list: snapshots, download: function (id) { return downloadText(id).then(JSON.parse); },
     clientId: CLIENT_ID, multipartLimit: 0, onChange: function (fn) { listeners.push(fn); },
-    state: function () { var s = readState(); return { connected: !!s.connected, signedIn: signedIn(), syncing: phase === 'syncing', lastSyncedAt: s.lastSyncedAt || '', lastBackup: s.lastBackup || '', error: lastError }; }
+    setAuto: function (on) { writeState({ auto: !!on }); changed(); }, deleteAll: deleteAll, loadProfile: loadProfile,
+    state: function () {
+      var s = readState();
+      return { connected: !!s.connected, signedIn: signedIn(), syncing: phase === 'syncing', lastSyncedAt: s.lastSyncedAt || '', lastBackup: s.lastBackup || '',
+        error: lastError, auto: s.auto !== false, profile: s.profile || null };
+    }
   };
 
-  // ---- Settings → Notes → Google Drive, and the "Sync paused" prompt ----
+  // ---- Settings → Account, the Library's account button, and the "Sync paused" prompt ----
   function wire() {
     var $ = function (id) { return document.getElementById(id); };
     if (!$('driveSignIn')) return;
     var status = $('driveStatus');
     var when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    var buttons = ['driveSignIn', 'driveSync', 'driveBackup', 'driveRestore', 'driveSignOut'];
+    var buttons = ['driveSignIn', 'driveSync', 'driveBackup', 'driveRestore', 'driveSignOut', 'driveDelete'];
     var busy = false, message = '', dismissed = false;
 
     function ago(iso) {
@@ -281,25 +310,81 @@
       if (text === 'offline') return 'Could not reach Google. Check your connection and try again.';
       if (text === 'expired' || error?.status === 401) return 'Your sign-in ended. Sign in again to carry on syncing.';
       if (/denied|access_denied|closed|popup/.test(text)) return 'Sign-in was cancelled or blocked. Allow the pop-up and try again.';
-      if (error?.status === 403) return 'Google refused. Make sure your account is added as a test user for this app.';
-      return 'Something went wrong with Google Drive. Your notebooks here are unchanged.';
+      if (error?.status === 403) return 'Google refused' + (error.detail ? ' (' + error.detail + ')' : '') + '. Make sure your account is added as a test user for this app.';
+      return 'Something went wrong with Google Drive' + (error?.status ? ' (' + error.status + (error.detail ? ': ' + error.detail : '') + ')' : '') + '. Your notebooks here are unchanged.';
     }
 
+    // The "Sync paused" prompt
     var pill = document.createElement('div');
     pill.className = 'sync-pill'; pill.hidden = true; pill.setAttribute('role', 'status');
     pill.innerHTML = '<span>Sync paused</span><button type="button" class="sync-pill-go">Reconnect</button><button type="button" class="sync-pill-close" aria-label="Dismiss">×</button>';
     document.body.appendChild(pill);
 
+    // The Library's account button (bottom right): a sign-in icon, then your Google photo
+    var button = document.createElement('button');
+    button.type = 'button'; button.id = 'accountButton'; button.className = 'account-button';
+    button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'accountMenu');
+    button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><img alt="" referrerpolicy="no-referrer" hidden><i class="account-dot" hidden></i>';
+    var menu = document.createElement('div');
+    menu.id = 'accountMenu'; menu.className = 'account-menu'; menu.setAttribute('role', 'menu'); menu.hidden = true;
+    document.body.append(button, menu);
+
+    function avatar(target, profile) {
+      var img = target.querySelector('img'), icon = target.querySelector('svg');
+      if (profile?.photo) { if (img.getAttribute('src') !== profile.photo) img.src = profile.photo; img.hidden = false; icon.style.display = 'none'; }
+      else { img.hidden = true; icon.style.display = ''; }
+    }
+    function item(label, handler, quiet) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = 'account-menu-item' + (quiet ? ' is-quiet' : ''); b.textContent = label;
+      b.addEventListener('click', function () { closeMenu(); handler(); });
+      return b;
+    }
+    function closeMenu() { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); }
+    function openSettings() {
+      if (!$('settingsDialog').open) { ($('topSettings').offsetParent ? $('topSettings') : $('gallerySettings')).click(); }
+      setTimeout(function () { document.querySelector('[data-settings="account"]')?.click(); }, 60);
+    }
+    function renderMenu(state) {
+      menu.replaceChildren();
+      var head = document.createElement('div'); head.className = 'account-menu-head';
+      var who = document.createElement('div'); who.className = 'account-who';
+      var name = document.createElement('strong'), email = document.createElement('span');
+      if (state.connected) { name.textContent = state.profile?.name || 'Signed in with Google'; email.textContent = state.profile?.email || ''; }
+      else { name.textContent = 'Not signed in'; email.textContent = 'Keep your notebooks the same on every device.'; }
+      who.append(name, email); head.append(who); menu.append(head);
+      if (!state.connected) menu.append(item('Sign in with Google', reconnect));
+      else if (!state.signedIn) menu.append(item('Reconnect to carry on syncing', reconnect));
+      else menu.append(item('Sync now', function () { syncOnce(); }));
+      menu.append(item('Account settings', openSettings, true));
+      if (state.connected) menu.append(item('Sign out', doSignOut, true));
+    }
+    button.addEventListener('click', function () {
+      if (!menu.hidden) { closeMenu(); return; }
+      renderMenu(window.NotesDrive.state()); menu.hidden = false; button.setAttribute('aria-expanded', 'true'); menu.querySelector('button')?.focus();
+    });
+    document.addEventListener('pointerdown', function (event) { if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) closeMenu(); }, true);
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !menu.hidden) { closeMenu(); button.focus(); } });
+
     function render() {
-      var state = window.NotesDrive.state(), on = state.signedIn;
+      var state = window.NotesDrive.state(), on = state.signedIn, profile = state.profile;
       $('driveSignedOut').hidden = on;
-      $('driveSignedIn').hidden = !on;
-      $('driveSignIn').textContent = state.connected ? 'Sign in again' : 'Sign in with Google';
+      ['driveSignedIn', 'driveSignOutGroup', 'driveSnapshots', 'driveData'].forEach(function (id) { $(id).hidden = !on; });
+      $('driveSignIn').textContent = state.connected ? 'Sign in again' : 'Sign in';
+      $('driveAuto').checked = state.auto;
+      $('accountName').textContent = state.connected ? (profile?.name || 'Signed in with Google') : 'Not signed in';
+      $('accountEmail').textContent = state.connected ? (profile?.email || '') : '';
+      avatar($('accountAvatar'), profile);
+      avatar(button, state.connected ? profile : null);
+      button.setAttribute('aria-label', state.connected ? 'Account, ' + (profile?.name || 'signed in') + (on ? '' : ', sync paused') : 'Sign in to sync your notebooks');
+      button.classList.toggle('is-signed-in', state.connected);
+      button.querySelector('.account-dot').hidden = !(state.connected && !on);
       if (!busy) {
         status.textContent = message || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
-          (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? 'Sync is paused because Google signed you out after a while. Sign in again to carry on.' : 'Not signed in.');
+          (state.error ? ' Problem: ' + state.error + '.' : '') + (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? 'Sync is paused because Google signed you out after a while. Sign in again to carry on.' : 'Not signed in.');
       }
       pill.hidden = !(state.connected && !on) || dismissed;
+      if (!menu.hidden) renderMenu(state);
     }
     async function run(label, work) {
       if (busy) return;
@@ -316,14 +401,17 @@
         return text;
       });
     }
+    function syncOnce() {
+      run('Syncing…', async function () { var text = window.NotesDrive.describe(await window.NotesDrive.sync()); window.NotesBackup.toast(text, 'action'); return text; });
+    }
+    function doSignOut() { signOut(); message = ''; dismissed = true; render(); window.NotesBackup?.toast('Signed out of Google Drive. Notebooks here and in Drive stay as they are.'); }
+
     pill.querySelector('.sync-pill-go').addEventListener('click', reconnect);
     pill.querySelector('.sync-pill-close').addEventListener('click', function () { dismissed = true; render(); });
-
     $('driveSignIn').addEventListener('click', reconnect);
-    $('driveSignOut').addEventListener('click', function () { signOut(); message = ''; dismissed = true; render(); window.NotesBackup?.toast('Signed out of Google Drive. Notebooks here and in Drive stay as they are.'); });
-    $('driveSync').addEventListener('click', function () {
-      run('Syncing…', async function () { var text = window.NotesDrive.describe(await window.NotesDrive.sync()); window.NotesBackup.toast(text, 'action'); return text; });
-    });
+    $('driveSignOut').addEventListener('click', doSignOut);
+    $('driveSync').addEventListener('click', syncOnce);
+    $('driveAuto').addEventListener('change', function (event) { window.NotesDrive.setAuto(event.target.checked); });
     $('driveBackup').addEventListener('click', function () {
       run('Saving a snapshot…', async function () {
         var saved = await backup(await window.NotesBackup.build());
@@ -340,6 +428,10 @@
         window.NotesBackup.toast(text, 'action');
         return text;
       });
+    });
+    $('driveDelete').addEventListener('click', async function () {
+      if (!await window.NotesBackup.confirm('Delete everything _notes keeps in Drive?', 'This removes the synced notebooks and snapshots from your Google Drive. Notebooks on this device stay, and syncing will upload them again.', 'Delete from Drive')) return;
+      run('Deleting…', async function () { var n = await window.NotesDrive.deleteAll(); return n ? 'Deleted ' + n + (n === 1 ? ' file' : ' files') + ' from Drive.' : 'There was nothing in Drive to delete.'; });
     });
     window.NotesDrive.onChange(function () { if (!busy) render(); });
     setInterval(function () { if (!busy) render(); }, 30000);

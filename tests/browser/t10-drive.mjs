@@ -154,7 +154,7 @@ export default [
   await open(page); await signIn(page); const inDrive = store.files.length; await click(page, 'driveSignOut');
   const state = await page.evaluate(() => ({ revoked: window.__gsi.revoked, backup: document.getElementById('driveSignedIn').hidden, signIn: !document.getElementById('driveSignedOut').hidden, label: document.getElementById('driveSignIn').textContent }));
   const stays = (await note(page)).some(n => n.title === 'Stay put');
-  return state.revoked === 1 && state.backup && state.signIn && state.label === 'Sign in with Google' && stays && store.files.length === inDrive ? pass('token revoked, buttons hidden, notebook still here and still in Drive') : fail(JSON.stringify({ ...state, stays, inDrive, now: store.files.length }));
+  return state.revoked === 1 && state.backup && state.signIn && state.label === 'Sign in' && stays && store.files.length === inDrive ? pass('token revoked, buttons hidden, notebook still here and still in Drive') : fail(JSON.stringify({ ...state, stays, inDrive, now: store.files.length }));
 }},
 { id: 'G9', area: A, name: 'Google Drive: a refused request explains itself and leaves notebooks alone', run: async (page, { base }) => {
   const store = await start(page, base, 'Safe');

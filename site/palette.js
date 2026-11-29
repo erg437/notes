@@ -3,7 +3,7 @@
   'use strict';
   const presets = {
     paper: ['Paper', 'paper', 'light'], fern: ['Fern', 'fern', 'light'], blueprint: ['Blueprint', 'blueprint', 'light'],
-    graphite: ['Graphite', 'graphite', 'dark'], navy: ['Navy', 'navy', 'dark'], midnight: ['Midnight', 'midnight', 'dark'],
+    graphite: ['Graphite', 'graphite', 'dark'], navy: ['Navy', 'navy', 'dark'], midnight: ['Midnight', 'midnight', 'dark'], black: ['Black', 'black', 'dark'],
     dusk: ['Dusk', 'paper', 'dark'], woodland: ['Woodland', 'fern', 'dark'], inkstone: ['Inkstone', 'blueprint', 'dark'],
     chalk: ['Chalk', 'graphite', 'light'], coast: ['Coast', 'navy', 'light']
   };

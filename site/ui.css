@@ -602,3 +602,76 @@ select option, select optgroup { white-space: normal; }
 .gallery-header .version-chip { margin-inline: var(--sp-2) auto; align-self: center; }
 @media (pointer: coarse) { .version-chip { min-height: 44px; min-width: 44px; justify-content: center; } }
 @media screen and (max-width: 760px) { .version-chip { display: none; } }
+
+/* Black: a true-black palette for OLED screens. Page, desk and chrome are all black; surfaces and lines lift just enough to be seen.
+   Text pairs measure 7:1 or more. */
+@media screen {
+  :root[data-palette="black"], [data-preview-palette="black"], [data-preview-palette="black"][data-preview-tone="dark"] {
+    color-scheme: dark;
+    --background: #000; --chrome: #000; --panel: #0b0b0b; --field: #070707; --surface-muted: #161616; --hover: #212121;
+    --board: #000; --board-dots: #0e0e0e; --scroll-thumb: #4d4d4d; --paper: #000; --paper-ink: #f4f4f4; --paper-grid: #242424; --paper-dots: #3d3d3d;
+    --ink: #f5f5f5; --muted: #c4c4c4; --quiet: #a6a6a6; --line: #303030; --iris: #f4c591; --iris-soft: #2b2218; --iris-line: #7d6244;
+    --primary: #edc492; --primary-hover: #f6d8b1; --primary-ink: #1c1712; --focus-ring: #f7cb98; --iris-hover: #3a2e22;
+    --rail: #050505; --rail-muted: #c6c6c6; --rail-active: #1e1e1e; --rail-ink: #f5f5f5; --rail-line: #2c2c2c; --rail-accent: #eac18a;
+    --plot-grid: #343434; --plot-axis: #b8b8b8; --plot-primary: #f1ba7f; --plot-derivative: #91bdeb; --plot-second-derivative: #dac2eb;
+    --plot-tangent: #92d3bd; --plot-turning: #d0b3e7; --plot-intercept: #edbf99;
+    --gallery-ground: var(--background);
+  }
+  :root[data-palette="black"] { --dock-shadow: 0 9px 26px rgb(0 0 0 / .6), 0 1px 3px rgb(0 0 0 / .4); }
+}
+
+/* Maths dialogs (5.19): quieter and more modern. The keypad is folded behind a button, buttons use regular weight, the preview is
+   the star, and the action picker is a single row of pills. */
+:is(#equationDialog, #graphDialog, #studyDialog) .math-keypad-toggle { display: inline-flex; align-items: center; gap: var(--sp-2); align-self: flex-start; margin-top: var(--sp-1); border-color: transparent; background: transparent; color: var(--muted); font-weight: 400; }
+:is(#equationDialog, #graphDialog, #studyDialog) .math-keypad-toggle::after { content: ""; width: 6px; height: 6px; margin-left: 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-1px, -1px); transition: transform var(--dur-1) ease; }
+:is(#equationDialog, #graphDialog, #studyDialog) .math-keypad-toggle[aria-expanded="true"]::after { transform: rotate(225deg) translate(-1px, -1px); }
+:is(#equationDialog, #graphDialog, #studyDialog) .math-keypad-toggle[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
+@media (hover: hover) { :is(#equationDialog, #graphDialog, #studyDialog) .math-keypad-toggle:hover { background: var(--hover); color: var(--ink); } :is(#equationDialog, #graphDialog, #studyDialog) .math-keypad-toggle[aria-expanded="true"]:hover { background: var(--iris-soft); color: var(--iris); } }
+:is(#equationDialog, #graphDialog, #studyDialog) .dialog-actions .quiet-button { font-weight: 400; }
+#equationDialog .equation-preview-label { font-weight: 400; color: var(--muted); font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; }
+#equationDialog .equation-editor-preview { background: transparent; }
+#equationDialog .equation-preview { min-height: 120px; display: grid; place-items: center; font-size: 1.35rem; }
+.math-action-choices { border: 0; background: var(--surface-muted); padding: 3px; border-radius: 999px; gap: 2px; }
+.math-action-choices button { border-radius: 999px; }
+.math-action-choices button[aria-pressed="true"], .math-action-choices button.is-active { background: var(--panel); box-shadow: var(--elev-1); color: var(--iris); }
+
+/* Settings rows with a button: the label on the left, a bordered button on the right, like the other Settings rows. */
+.settings-body .setting-row > .quiet-button,
+.settings-body .setting-row > .drive-group > .quiet-button { grid-column: 2; justify-self: end; font-weight: 400; white-space: nowrap; }
+.settings-body .setting-row > .quiet-button.reset-action { color: var(--danger); }
+.settings-body .drive-group[hidden] { display: none; }
+
+/* Account (5.19) */
+.account-card { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; }
+.account-avatar { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-muted); color: var(--muted); overflow: hidden; }
+.account-avatar .icon { width: 28px; height: 28px; }
+.account-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.account-avatar img[hidden] { display: none; }
+.account-who { display: grid; gap: 2px; min-width: 0; }
+.account-who strong { font: 400 var(--fs-md)/1.3 var(--note-ui); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-who span { font: 400 var(--fs-sm)/1.3 var(--note-ui); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The Library's account button: bottom right, only in the Library. */
+.account-button { position: fixed; z-index: 40; right: var(--sp-5); bottom: var(--sp-5); display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--muted); box-shadow: var(--elev-2); cursor: pointer; overflow: visible;
+  transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease-out); }
+.account-button .icon { width: 26px; height: 26px; }
+.account-button img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.account-button img[hidden] { display: none; }
+.account-button:active { scale: .96; }
+.account-button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { .account-button:hover { background: var(--hover); color: var(--ink); } }
+.account-button.is-signed-in { color: var(--iris); }
+.account-dot { position: absolute; top: -1px; right: -1px; width: 12px; height: 12px; border: 2px solid var(--panel); border-radius: 50%; background: var(--primary); }
+.account-dot[hidden] { display: none; }
+body:not(.gallery-open) .account-button, body:not(.gallery-open) .account-menu { display: none; }
+.account-menu { position: fixed; z-index: 41; right: var(--sp-5); bottom: calc(var(--sp-5) + 52px); width: min(300px, calc(100vw - 32px)); padding: var(--sp-2);
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--elev-2); }
+.account-menu[hidden] { display: none; }
+.account-menu-head { padding: var(--sp-3); border-bottom: 1px solid var(--line); margin-bottom: var(--sp-1); }
+.account-menu-item { display: block; width: 100%; min-height: var(--ctl-md); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 400 var(--fs-sm)/1.2 var(--note-ui); text-align: start; cursor: pointer; }
+.account-menu-item.is-quiet { color: var(--muted); }
+@media (hover: hover) { .account-menu-item:hover { background: var(--hover); color: var(--ink); } }
+.account-menu-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+@media (pointer: coarse) { .account-button { width: 48px; height: 48px; } .account-menu-item { min-height: 44px; } }
+@media screen and (max-width: 560px) { .account-button { right: var(--sp-4); bottom: var(--sp-4); } .account-menu { right: var(--sp-4); bottom: calc(var(--sp-4) + 56px); } }
