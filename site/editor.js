@@ -9563,6 +9563,9 @@
       '@page { margin: 0; }' +
       'html, body, .app-shell, .main-shell, .workspace, .canvas-scroller { width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; height: auto !important; }' +
       '.canvas-scroller .page-sheet { width: min(100vw, calc(100vh / ' + period.toFixed(5) + ')) !important; max-width: none !important; margin: 0 auto !important; --paged-width: min(100vw, calc(100vh / ' + period.toFixed(5) + ')) !important; }' +
+      // The print engine drops the imported PDF page underneath a canvas drawn over it, so a page with writing came out as the
+      // writing alone. Multiplying the ink and highlighter layers onto the page keeps both (5.23.1).
+      '#inkCanvas .paper-tile, #markerCanvas .paper-tile { mix-blend-mode: multiply !important; }' +
       '}';
     document.head.appendChild(printStyle);
   }

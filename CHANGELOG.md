@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.1 (29 Nov 2026): PDF pages export with your writing
+### Fixed
+- **A PDF page with writing on it exported as the writing alone.** The print engine drops the PDF page canvas underneath an ink canvas drawn over it (pages without writing have no ink canvas, so they were fine). While printing, the ink and highlighter tiles now use `mix-blend-mode: multiply`, which keeps both. X14 prints a PDF notebook with writing on page 1 and rasterises the result: on 5.23 the page had 340 dark pixels against 1496 on a plain page; it is now level with a plain page.
+
 ## 5.23 (29 Nov 2026): steadier pinch, quieter laser, lighter PDF export
 ### Fixed
 - **Pinch jumped to another page.** Each finger kept its own zoom anchor, so when one finger moved first the anchor shifted and the view ended up elsewhere. The two fingers now share one anchor taken at the start of the pinch and it is cleared once fewer than two fingers remain (X6 moves one finger at a time).

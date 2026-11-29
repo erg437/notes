@@ -54,6 +54,24 @@ export default [
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   return Object.values(out).every(n => n === 3) ? pass('3 PDF pages exported as 3 sheets on every paper size: ' + JSON.stringify(out)) : fail(JSON.stringify(out));
 }},
+{ id: 'X14', kind: 'B', area: MATHS, name: 'A PDF page with writing on it exports the PDF page as well as the writing', matrix: 'once', run: async (page, { base }) => {
+  const { execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+  try { execFileSync('pdftoppm', ['-v'], { stdio: 'ignore' }); } catch { return pass('skipped: pdftoppm is not installed here'); }
+  await openApp(page, base); await newNotebook(page, 'Written');
+  await page.locator('#pdfFileInput').setInputFiles(fixture);
+  await page.waitForFunction(() => document.querySelectorAll('.page-card').length >= 3, null, { timeout: 15000 }); await page.waitForTimeout(1500);
+  await tool(page, 'pen');
+  await stroke(page, Array.from({ length: 30 }, (_, i) => [500 + i * 8, 400 + Math.sin(i / 2) * 40]));
+  await stroke(page, Array.from({ length: 30 }, (_, i) => [500 + i * 8, 500 + Math.cos(i / 2) * 40]));
+  await page.locator('#currentNoteOptions').click(); await page.locator('#printNote').click(); await page.waitForTimeout(2500);
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await page.emulateMedia({ media: 'print' }); await page.waitForTimeout(800);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'x14-')), file = path.join(dir, 'out.pdf');
+  fs.writeFileSync(file, await page.pdf({ format: 'A4', printBackground: true }));
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  const dark = n => { execFileSync('pdftoppm', ['-r', '30', '-gray', '-f', String(n), '-l', String(n), file, path.join(dir, 'p' + n)]); const f = fs.readdirSync(dir).find(x => x.startsWith('p' + n + '-')); const b = fs.readFileSync(path.join(dir, f)); let c = 0; for (let i = 15; i < b.length; i++) if (b[i] < 128) c++; return c; };
+  const written = dark(1), plain = dark(2);
+  return written >= plain * .8 ? pass(`page with writing has ${written} dark pixels against ${plain} on the plain PDF page, so the PDF page is there under the writing`) : fail(JSON.stringify({ written, plain }));
+}},
 { id: 'X11', kind: 'B', area: MATHS, name: 'A print preview rebuilt after the print events still has every page and the print sizing', matrix: 'once', run: async (page, { base }) => {
   await openApp(page, base); await newNotebook(page, 'Rebuilt');
   await page.locator('#pdfFileInput').setInputFiles(fixture);
