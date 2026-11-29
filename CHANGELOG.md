@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.19.1 (29 Nov 2026): palm rejection moves to Labs
+### Changed
+- **Palm rejection is a Labs feature, off by default.** Settings → Labs has a *Palm rejection* switch with *Palm rejection strength* and *Touch guard after pen lifts* beneath it; they left the Pen section. Fingers always scroll and zoom unless you turn it on, so a touchscreen that reports wide fingertips can no longer lose scrolling to it (P26, P25). Switching Labs off pauses it and remembers the choice, like the other Labs features.
+
 ## 5.19 (29 Nov 2026): touch fixed, printing fixed, Account tab, Black theme
 ### Fixed
 - **Fingers could not scroll or pinch with palm rejection on Strong** (reported from the Yoga 7). A contact wider than a fixed 25px (Strong) or 49px (Balanced) counted as a palm, and Windows touchscreens report fingertips that wide. Size is now judged against the fingers this screen reports (an average of accepted touches, with a floor of 120px on Strong and 170px otherwise), a hovering pen no longer counts as writing, and a pen that left without lifting no longer blocks touch (P25).

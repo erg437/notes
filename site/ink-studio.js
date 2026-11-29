@@ -103,7 +103,7 @@
         return;
       }
       if(e.pointerType!=='touch')return;
-      if(e.type==='pointerdown'&&prefs.palmMode!=='off'){
+      if(e.type==='pointerdown'&&app.palmRejection&&prefs.palmMode!=='off'){
         // Size is judged against the fingers this screen reports, not a fixed number: some touchscreens report a fingertip
         // as 60px or more, and a fixed limit made every finger count as a palm, so nothing scrolled or zoomed (5.19).
         const now=performance.now(), size=Math.max(e.width||0,e.height||0), strict=prefs.palmMode==='strict';

@@ -121,7 +121,7 @@
     showSnapMarker: true,
     font: 'sans',
     textSize: 21,
-    betaTools: false, labs: false, labChoice: { betaTools: false, autoRecognition: false, pdfTextSelect: false },
+    betaTools: false, labs: false, labChoice: { betaTools: false, autoRecognition: false, pdfTextSelect: false, palmRejection: false }, palmRejection: false,
     defaultLayout: 'vertical',
     rememberPage: true,
     camera: { x: 0, y: 0, zoom: 1 }
@@ -221,6 +221,7 @@
       if (['math', 'text'].includes(prefs.recognitionPreference)) app.recognitionPreference = prefs.recognitionPreference;
       app.labChoice.autoRecognition = prefs.autoRecognition === true;
       app.labChoice.pdfTextSelect = prefs.pdfTextSelect === true;
+      app.labChoice.palmRejection = prefs.palmRejection === true;
       app.insertPlacement = prefs.insertPlacement === 'auto' ? 'auto' : 'manual';
       if (['ballpoint', 'fine', 'pencil', 'dotted', 'dashed', 'marker', 'calligraphy'].indexOf(prefs.penStyle) !== -1) app.penStyle = prefs.penStyle;
       app.sidebarCollapsed = prefs.sidebarCollapsed === true;
@@ -284,6 +285,7 @@
         recognitionPreference: app.recognitionPreference,
         autoRecognition: app.labChoice.autoRecognition,
         pdfTextSelect: app.labChoice.pdfTextSelect,
+        palmRejection: app.labChoice.palmRejection,
         insertPlacement: app.insertPlacement,
         strokeEraserWidth: app.strokeEraserWidth,
         precisionEraserWidth: app.precisionEraserWidth,
@@ -9022,6 +9024,7 @@
     document.getElementById('labsEnabled').checked = app.labs;
     document.getElementById('labsFeatures').classList.toggle('is-off', !app.labs);
     labFields.forEach(function ([id, key]) { var box = document.getElementById(id); box.checked = app.labChoice[key]; box.disabled = !app.labs; });
+    ['palmMode', 'palmDelay'].forEach(function (id) { document.getElementById(id).disabled = !app.palmRejection; });
     document.getElementById('extraStudyTools').hidden = !app.betaTools;
     document.getElementById('algebraTool').hidden = !app.betaTools;
     if (!app.betaTools && reviewCount !== null) { reviewCount = null; renderReviewMasks(); }
@@ -9030,7 +9033,7 @@
   // Fingers scroll and zoom instead of writing unless the setting is Draw.
   function applyFingerMode() { app.penOnly = app.fingerMode !== 'draw'; }
   // A Labs feature is active only while Labs is on; switching Labs off keeps the choices for next time.
-  var labFields = [['showBetaTools', 'betaTools'], ['autoRecognition', 'autoRecognition'], ['pdfTextSelect', 'pdfTextSelect']];
+  var labFields = [['showBetaTools', 'betaTools'], ['autoRecognition', 'autoRecognition'], ['pdfTextSelect', 'pdfTextSelect'], ['palmRejection', 'palmRejection']];
   function applyLabs() { labFields.forEach(function ([, key]) { app[key] = app.labs && app.labChoice[key]; }); }
 
   var settingsSearch = document.getElementById('searchSettings');

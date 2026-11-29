@@ -217,7 +217,7 @@
     }
     group('Toolbar',['toolbarPosition','dockOpposite','dockAutoOpen','dockLabels','finderKeyEnabled','arrangeDock','resetWorkspace']);
     group('Paper and page behaviour',['visiblePageNumbers','interfaceMotion']);
-    group('Pen feel and touch protection',['fingerMode','palmMode','palmDelay','smoothInk','strokeStabilizer','holdShape','holdDelay']);
+    group('Pen feel and touch',['fingerMode','smoothInk','strokeStabilizer','holdShape','holdDelay']);
     group('Grid and shape aids',['gridSnap','gridDivisions','showSnapMarker','resetSnapping','geometryTools','rightAngleSnap','lineAxisLock']);
     group('Colour drop and laser',['enableFill','laserMode','laserTime']);group('Placement and page memory',['insertPlacement','rememberPage']);
     const settingsBody=document.querySelector('.settings-body'), sectionPane=elem('div','settings-pane');

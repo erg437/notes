@@ -72,10 +72,10 @@ export default [
   const r = await page.evaluate(() => ({ card: getComputedStyle(document.querySelector('.page-card')).borderRadius, tile: getComputedStyle(document.querySelector('#pdfCanvas .paper-tile')).borderRadius }));
   return r.card === r.tile && r.tile !== '0px' ? pass(`PDF layer radius ${r.tile} matches the page`) : fail(JSON.stringify(r));
 }},
-{ id: 'P25', kind: 'B', area: PEN, name: 'A finger scrolls with palm rejection on Strong, however large the touchscreen reports it; a palm-sized contact is still ignored', context: touchCtx, run: async (page, { base }) => {
+{ id: 'P25', kind: 'B', area: PEN, name: 'Palm rejection (a Labs feature) on Strong: fingers scroll however large the touchscreen reports them; a palm-sized contact is ignored', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
   for (let i = 0; i < 2; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
-  await page.evaluate(() => { const s = document.getElementById('palmMode'); s.value = 'strict'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.evaluate(() => { for (const id of ['labsEnabled', 'palmRejection']) { const b = document.getElementById(id); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); } const s = document.getElementById('palmMode'); s.value = 'strict'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   const vw = page.viewportSize(), x = vw.width / 2, y = vw.height * .7, top = () => scrollTop(page);
   const drag = async radius => {
     await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 0; }); await page.waitForTimeout(200);
@@ -85,6 +85,18 @@ export default [
   };
   const finger = await drag(8), wide = await drag(32), huge = await drag(110), after = await drag(8);
   return finger > 100 && wide > 100 && huge < 5 && after > 100 ? pass(`on Strong: a 16px fingertip scrolled ${Math.round(finger)}px, a 64px one ${Math.round(wide)}px, a 220px palm was ignored (${Math.round(huge)}px), and fingers still scroll after it`) : fail(JSON.stringify({ finger, wide, huge, after }));
+}},
+{ id: 'P26', kind: 'B', area: PEN, name: 'Palm rejection is a Labs feature and off by default: every finger scrolls, and the setting only appears under Labs', context: touchCtx, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 2; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
+  const state = await page.evaluate(() => ({ labs: document.getElementById('labsEnabled').checked, lab: document.getElementById('palmRejection').checked, inLabs: !!document.getElementById('palmRejection').closest('[data-settings-section="testing"]'), strictInLabs: !!document.getElementById('palmMode').closest('[data-settings-section="testing"]'), inPen: !!document.getElementById('palmMode').closest('[data-settings-section="writing"]') }));
+  const vw = page.viewportSize(), x = vw.width / 2, y = vw.height * .7;
+  const radius = 70; // a very wide contact: with rejection off it is just a finger
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1, radiusX: radius, radiusY: radius }] });
+  for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 18, id: 1, radiusX: radius, radiusY: radius }] }); await page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(600);
+  const moved = await scrollTop(page);
+  return !state.labs && !state.lab && state.inLabs && state.strictInLabs && !state.inPen && moved > 100 ? pass(`off by default; its switch and strictness live in Labs, not Pen; a ${radius * 2}px contact scrolled ${Math.round(moved)}px`) : fail(JSON.stringify({ state, moved }));
 }},
 { id: 'N7', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
   await openApp(page, base);
