@@ -27,7 +27,7 @@
     const { surface, root, corners } = api;
     const controls = [...corners.querySelectorAll('[data-book-turn]')];
     const capture = { capture: true, passive: false };
-    let turn = null, gesture = null, frame = 0, wheelTime = 0, ignoreClick = null;
+    let turn = null, gesture = null, frame = 0, wheelTime = -Infinity, ignoreClick = null;
     const touches = new Set();
 
     function possible(direction) {
@@ -262,9 +262,11 @@
     window.addEventListener('pointercancel', end, capture);
     root.addEventListener('lostpointercapture', end, capture);
     surface.addEventListener('wheel', event => {
-      if (event.ctrlKey || event.metaKey || !api.enabled() || !api.canStart() || !api.fitView()) return;
-      const delta = event.shiftKey ? event.deltaY : event.deltaX;
-      if (Math.abs(delta) < 3 || !event.shiftKey && Math.abs(delta) < Math.abs(event.deltaY)) return;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || !api.enabled() || !api.canStart() || !api.fitView() ||
+          event.target.closest('button, input, textarea, select, [contenteditable], .graph-plot')) return;
+      const { deltaMode, deltaX, deltaY } = event;
+      const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+      if (Math.abs(delta) < (deltaMode === 0 ? 3 : .25)) return;
       const now = performance.now(), fresh = now - wheelTime > 170;
       wheelTime = now;
       event.preventDefault();

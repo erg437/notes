@@ -572,6 +572,8 @@
 
   function renderCurrentNote() {
     bookTurn?.cancel();
+    takeLiveZoom();
+    stopBoardMotion();
     closePanel();
     var note = currentNote();
     if (!note) return;
@@ -595,6 +597,7 @@
     clearTimeout(app.cameraTimer);
     cameraDirty = false;
     gesturePointers.clear();
+    pinchAnchor = null;
     canvasScroller.classList.remove('paper-panning');
     touchPointers.clear();
     app.camera = Object.assign({ x: 0, y: 0, zoom: 1 }, note.camera);
@@ -822,15 +825,17 @@
     }
   }
 
-  function updatePagePosition() {
+  function updatePagePosition(fromScroll) {
     var note = currentNote();
     if (!note) return;
     var mode = displayMode();
     var label = document.getElementById('pagePositionLabel');
     var positionButton = document.getElementById('pagePosition');
-    positionButton.hidden = mode === 'canvas';
-    document.querySelector('.book-navigation').hidden = mode === 'canvas';
-    document.getElementById('bookCorners').hidden = mode !== 'spread';
+    if (!fromScroll) {
+      positionButton.hidden = mode === 'canvas';
+      document.querySelector('.book-navigation').hidden = mode === 'canvas';
+      document.getElementById('bookCorners').hidden = mode !== 'spread';
+    }
     if (mode === 'canvas') return;
     var pageCount = note.pageHeight / PAGE_HEIGHT;
     if (mode === 'book') {
@@ -847,6 +852,7 @@
     }
     var first = mode === 'spread' ? sheetGeometry().first : app.pageIndex;
     var text = (first + 1) + (mode === 'spread' && first + 1 < pageCount ? '–' + (first + 2) : '') + ' of ' + pageCount;
+    if (fromScroll && label.textContent === text) return;
     var book = mode === 'spread', nextExists = first + (book ? 2 : 1) < pageCount;
     var offerPage = book && !nextExists && canAddBookPage();
     var previous = document.getElementById('previousLeaf'), next = document.getElementById('nextLeaf');
@@ -890,6 +896,10 @@
     return Array.from({ length: Math.max(1, last - first + 1) }, function (_, index) { return first + index; });
   }
 
+  function samePages(a, b) {
+    return a.length === b.length && a.every(function (page, i) { return page === b[i]; });
+  }
+
   function canvasTiles(layer, indices) {
     var wanted = new Set(indices.map(String));
     Array.from(layer.children).forEach(function (item) {
@@ -923,8 +933,11 @@
       tile.style.height = cssH;
       var rasterWidth = Math.max(1, Math.round(w * density));
       var rasterHeight = Math.max(1, Math.round(h * density));
-      if (tile.width !== rasterWidth) tile.width = rasterWidth;
-      if (tile.height !== rasterHeight) tile.height = rasterHeight;
+      if (tile.width !== rasterWidth || tile.height !== rasterHeight) {
+        if (tile.width !== rasterWidth) tile.width = rasterWidth;
+        if (tile.height !== rasterHeight) tile.height = rasterHeight;
+        tile.renderKey = null;
+      }
       return tile;
     });
   }
@@ -1280,29 +1293,45 @@
         if (!dataUrl) { delete app.pdfCache[key]; setTimeout(next, 30); return; }
         var image = new Image();
         app.pdfCache[key] = image;
-        image.onload = function () { setTimeout(next, 40); };
+        image.onload = function () {
+          if (currentNote() === note && paintedPdfPages.some(function (index) { return pdfPageKey(note, index) === key; })) {
+            queuePdfFrame();
+          }
+          setTimeout(next, 40);
+        };
         image.onerror = function () { delete app.pdfCache[key]; setTimeout(next, 40); };
         image.src = dataUrl;
       }).catch(function () { delete app.pdfCache[key]; setTimeout(next, 40); });
     })();
   }
 
-  function drawPdfBackgrounds() {
+  var pdfFrame = 0, paintedPdfPages = [];
+  function queuePdfFrame() {
+    if (!pdfFrame) pdfFrame = requestAnimationFrame(function () { drawPdfBackgrounds(); });
+  }
+
+  function drawPdfBackgrounds(visible) {
+    cancelAnimationFrame(pdfFrame);
+    pdfFrame = 0;
     var note = currentNote();
-    if (note && lastPdfPage(note) && !pdfWarmed.has(note.id)) { pdfWarmed.add(note.id); setTimeout(function () { warmPdfImages(note); }, 1200); }
-    var indices = note && lastPdfPage(note) && displayMode() !== 'canvas' ?
-      visiblePageIndices().filter(function (index) { return pdfPageKey(note, index); }) : [];
+    if (note && !pdfWarmed.has(note.id) && lastPdfPage(note)) {
+      pdfWarmed.add(note.id);
+      setTimeout(function () { warmPdfImages(note); }, 1200);
+    }
+    paintedPdfPages = note && displayMode() !== 'canvas' ? (visible || visiblePageIndices()) : [];
+    var indices = paintedPdfPages.filter(function (index) { return pdfPageKey(note, index); });
     var tiles = canvasTiles(pdfCanvas, indices);
     warmPdfText(note, indices);
     var noteId = note?.id, renderEpoch = app.pdfCacheEpoch;
     tiles.forEach(function (tile, index) {
       var key = pdfPageKey(note, indices[index]);
       var cached = app.pdfCache[key];
-      var context = tile.getContext('2d');
-      context.clearRect(0, 0, tile.width, tile.height);
-      if (cached && cached.complete && cached.naturalWidth) {
-        context.drawImage(cached, 0, 0, tile.width, tile.height);
-        return;
+      var imageToDraw = cached && cached.complete && cached.naturalWidth ? cached : null;
+      if (tile.renderKey !== imageToDraw) {
+        var context = tile.getContext('2d');
+        context.clearRect(0, 0, tile.width, tile.height);
+        if (imageToDraw) context.drawImage(imageToDraw, 0, 0, tile.width, tile.height);
+        tile.renderKey = imageToDraw;
       }
       if (cached) return;
       app.pdfCache[key] = 'loading';
@@ -1314,7 +1343,8 @@
         var image = new Image();
         app.pdfCache[key] = image;
         image.onload = function () {
-          if (renderEpoch === app.pdfCacheEpoch && currentNote()?.id === noteId) drawPdfBackgrounds();
+          if (renderEpoch === app.pdfCacheEpoch && currentNote()?.id === noteId &&
+              paintedPdfPages.some(function (index) { return pdfPageKey(note, index) === key; })) queuePdfFrame();
         };
         image.onerror = function () { delete app.pdfCache[key]; };
         image.src = dataUrl;
@@ -1362,7 +1392,7 @@
 
   var inkScene = {};
   var inkBoundsCache = new WeakMap();
-  var inkFrame = 0;
+  var inkFrame = 0, paintedInkPages = [];
   function queueInkFrame() {
     if (!inkFrame) inkFrame = requestAnimationFrame(drawAll);
   }
@@ -1397,6 +1427,7 @@
     var active = app.heldShape || app.heldHighlight || app.activeStroke || (app.shapePreview && shapeFromDrag(app.shapePreview));
     var activeBounds = active && inkBounds(active);
     var indices = infinite ? [0] : visiblePageIndices();
+    paintedInkPages = indices;
     var erasing = active?.mode === 'erase';
     var highlight = active?.mode === 'highlight';
 
@@ -2544,8 +2575,9 @@
       }
     }
     if (app.activePointerTool === 'scroll' && app.barrelPan) {
-      panBoard(event.clientX - app.barrelPan.x, event.clientY - app.barrelPan.y, false);
-      app.barrelPan = { x: event.clientX, y: event.clientY };
+      dragBoard(app.barrelPan, event.clientX - app.barrelPan.x, event.clientY - app.barrelPan.y);
+      app.barrelPan.x = event.clientX;
+      app.barrelPan.y = event.clientY;
       return;
     }
     if (app.activePointerTool === 'stroke-eraser') {
@@ -6618,6 +6650,8 @@
   }
 
   function jumpToPage(index) {
+    commitLiveZoom();
+    stopBoardMotion();
     index = Math.max(0, Math.min(currentNote().pageHeight / PAGE_HEIGHT - 1, index));
     if (displayMode() === 'spread') {
       var changed = sheetGeometry().first !== 2*Math.floor(index/2);
@@ -7453,6 +7487,9 @@
 
   function rememberNoteView(note) {
     if (!note || note === emptyDesk) return;
+    commitLiveZoom();
+    stopBoardMotion();
+    if (scrollFrame) updatePagePosition(true);
     saveCamera();
     var scale = pageScale();
     noteSessions.delete(note.id);
@@ -8255,6 +8292,10 @@
     if (!PAGE_LAYOUTS.includes(layout) || note.layout === 'canvas') return;
     var reading = app.readOnly && note === currentNote() && !document.body.classList.contains('gallery-open');
     if (layout === (reading && app.readLayout || note.layout)) return;
+    if (note === currentNote()) {
+      commitLiveZoom();
+      stopBoardMotion();
+    }
     bookTurn?.cancel();
     if (reading) app.readLayout = layout;
     else note.layout = layout;
@@ -8291,6 +8332,11 @@
     cameraDirty = false;
     currentNote().camera = Object.assign({}, app.camera);
     saveSoon();
+  }
+
+  function saveCameraAfterPan() {
+    clearTimeout(app.cameraTimer);
+    app.cameraTimer = setTimeout(saveCamera, 240);
   }
 
   function zoomPaper(factor, cx, cy) {
@@ -8350,7 +8396,17 @@
     if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin', 'dx ' + Math.round(dx) + ' dy ' + Math.round(dy) + ' → top ' + Math.round(canvasScroller.scrollTop) + ' left ' + Math.round(canvasScroller.scrollLeft) + ' width ' + Math.round(r.width));
   }
   function zoomPinActive() { return zoomPin && performance.now() - zoomPin.t < 700; }
+  function releaseZoomPin() {
+    if (!zoomPin) return;
+    zoomPin = null;
+    cancelAnimationFrame(pinFrame);
+    pinFrame = pinFrames = 0;
+    lastPageWidth = sheetWidthNow(pageSheet.clientWidth) || lastPageWidth;
+  }
+
   function zoomAtScreen(factor, screenX, screenY, targetZoom) {
+    stopGlide();
+    stopWheelPan();
     commitLiveZoom();
     var rect = pageSheet.getBoundingClientRect();
     if (displayMode() === 'canvas') {
@@ -8409,15 +8465,21 @@
     clearTimeout(liveZoom.timer);
     if (idleMs) liveZoom.timer = setTimeout(commitLiveZoom, idleMs);
   }
-  function commitLiveZoom() {
-    if (!liveZoom) return;
+  function takeLiveZoom() {
     var z = liveZoom;
+    if (!z) return null;
     liveZoom = null;
     clearTimeout(z.timer);
     pageSheet.style.transform = '';
     pageSheet.style.transformOrigin = '';
     pageSheet.style.willChange = '';
     canvasScroller.style.overflow = z.overflow;
+    return z;
+  }
+
+  function commitLiveZoom() {
+    var z = takeLiveZoom();
+    if (!z) return;
     if (z.geo) zoomPin = { fx: z.geo.fx, fy: z.geo.fy, sx: z.sx, sy: z.sy, t: performance.now(), geo: z.geo };
     zoomAtScreen(1, z.sx, z.sy, z.base * z.scale);
     saveSoon();
@@ -8463,8 +8525,12 @@
   }
 
   function startPaperGesture(event) {
-    stopGlide();
     var temporaryScroll = isPenButtonHeld(event) && app.penButtonMode === 'scroll';
+    if (event.button !== 0 && event.button !== 1 && !temporaryScroll) return;
+    if (event.isPrimary) {
+      commitLiveZoom();
+      stopBoardMotion();
+    }
     if (placement || isPenButtonHeld(event) && !temporaryScroll) return;
     var target = event.target;
     var touch = event.pointerType === 'touch';
@@ -8475,7 +8541,7 @@
     var empty = !interactive && (app.readOnly || !objectTakesPointer || app.tool === 'scroll' && !movable);
     // The first finger of a touch is the primary pointer: no other finger is down, so anything still remembered from an earlier
     // touch (a finger lifted somewhere the page never heard about) is stale and must not pair with this finger as a pinch (5.23.2).
-    if (touch && event.isPrimary) { commitLiveZoom(); touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
+    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
     if (touch && !interactive) {
       touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (touchPointers.size === 2 && !app.drag && !app.selectionGesture && !movable) {
@@ -8495,32 +8561,54 @@
     }
     if (!app.readOnly && target === canvas && !temporaryScroll && !app.panKey && pdfWordAt(getPoint(event, null, true))) return;
     var fingersPan = touch && (app.penOnly || (app.tool === 'select' && app.selectMode === 'object'));
-    var wantsPan = temporaryScroll || fingersPan || app.panKey || app.tool === 'scroll' || event.button === 1;
+    var wantsPan = temporaryScroll || fingersPan || app.readOnly || app.panKey || app.tool === 'scroll' || event.button === 1;
     if (!temporaryScroll && !empty || !wantsPan || app.activePointerId !== null || app.drag || app.selectionGesture) return;
     if (gesturePointers.size >= (touch ? 2 : 1)) return;
     if (textEdit) finishTextEdit();
     event.preventDefault();
     event.stopPropagation();
+    canvasScroller.focus({ preventScroll: true });
     capturePaperPointer(event.pointerId, { x: event.clientX, y: event.clientY, temporary: temporaryScroll });
     if (temporaryScroll) showPenButtonState(true, 'scroll');
   }
 
-  function panBoard(dx, dy, pinching) {
+  function hasVerticalRoom() {
+    return app.pageZoom > 1 && canvasScroller.scrollHeight > canvasScroller.clientHeight + 2;
+  }
+
+  function extendHorizontalPaper(delta) {
+    if (!app.readOnly && delta > 0 &&
+        canvasScroller.scrollLeft + canvasScroller.clientWidth + Math.min(delta, 140) >= canvasScroller.scrollWidth - 1) {
+      extendCanvas();
+    }
+  }
+
+  function scrollBoardBy(dx, dy) {
+    if (!dx && !dy) return false;
     var mode = displayMode();
     if (mode === 'canvas') {
-      app.camera.x -= dx / app.camera.zoom;
-      app.camera.y -= dy / app.camera.zoom;
+      app.camera.x += dx / app.camera.zoom;
+      app.camera.y += dy / app.camera.zoom;
       cameraDirty = true;
       requestCameraUpdate();
-    } else if (mode === 'book') {
-      if (pinching || app.pageZoom > 1 && Math.abs(dy) > Math.abs(dx)) {
-        canvasScroller.scrollLeft -= dx;
-        canvasScroller.scrollTop -= dy;
-      } else scrollBook(Math.abs(dx) >= Math.abs(dy) ? -dx : -dy);
-    } else {
-      canvasScroller.scrollLeft -= dx;
-      canvasScroller.scrollTop -= dy;
+      saveCameraAfterPan();
+      return true;
     }
+    var left = canvasScroller.scrollLeft, top = canvasScroller.scrollTop;
+    if (mode === 'book') extendHorizontalPaper(dx);
+    canvasScroller.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+    return left !== canvasScroller.scrollLeft || top !== canvasScroller.scrollTop;
+  }
+
+  function dragBoard(drag, dx, dy) {
+    // Fitted horizontal pages accept either kind of swipe. Pick the axis once so diagonal
+    // jitter cannot change direction partway through the drag. Zoomed paper pans in both axes.
+    if (drag.axis === undefined) {
+      drag.axis = displayMode() === 'book' && !hasVerticalRoom() ? (Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y') : null;
+    }
+    var delta = { x: drag.axis === 'y' ? -dy : -dx, y: drag.axis ? 0 : -dy };
+    scrollBoardBy(delta.x, delta.y);
+    return delta;
   }
 
   var pinchAnchor = null;
@@ -8548,32 +8636,48 @@
       return;
     }
     if (before.pinched) { before.x = event.clientX; before.y = event.clientY; return; } // the finger left after a pinch does not scroll
-    panBoard(dx, dy, false);
-    if (event.pointerType === 'touch' && !other) trackFlick(before, dx, dy, event.timeStamp);
     before.x = event.clientX;
     before.y = event.clientY;
+    if (!before.dragged) {
+      dx = before.x - before.startX;
+      dy = before.y - before.startY;
+      if (Math.hypot(dx, dy) < (event.pointerType === 'touch' ? 6 : 4)) return;
+      before.dragged = true;
+    }
+    var delta = dragBoard(before, dx, dy);
+    if (event.pointerType === 'touch') trackFlick(before, delta.x, delta.y, event.timeStamp);
   }
 
-  // A flick keeps gliding and slows down, like native scrolling. Fingers scroll in JavaScript (the page must keep
-  // pen input, so the browser cannot scroll it), so the glide is done here.
-  var glide = { frame: 0, vx: 0, vy: 0, last: 0 };
-  function stopGlide() { cancelAnimationFrame(glide.frame); glide.frame = 0; }
-  function trackFlick(point, dx, dy, time) {
-    var dt = Math.max(1, time - (point.t || time - 16));
-    point.vx = .7 * (point.vx || 0) + .3 * dx / dt; point.vy = .7 * (point.vy || 0) + .3 * dy / dt; point.t = time;
+  var glideFrame = 0;
+  function stopGlide() { cancelAnimationFrame(glideFrame); glideFrame = 0; }
+  function boardMotionEnabled() {
+    return app.interfaceMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
+
+  function trackFlick(point, dx, dy, time) {
+    var dt = Math.max(6, time - (point.t ?? time - 16));
+    var weight = 1 - Math.exp(-dt / 30);
+    point.vx = (1 - weight) * (point.vx || 0) + weight * dx / dt;
+    point.vy = (1 - weight) * (point.vy || 0) + weight * dy / dt;
+    point.t = time;
+  }
+
   function startGlide(point) {
-    if (Math.hypot(point.vx || 0, point.vy || 0) < .25) return;
-    glide.vx = point.vx; glide.vy = point.vy; glide.last = performance.now();
+    var speed = Math.hypot(point.vx || 0, point.vy || 0);
+    if (speed < .25 || !boardMotionEnabled()) return;
+    var limit = Math.min(1, 3.5 / speed);
+    var vx = point.vx * limit, vy = point.vy * limit, last = performance.now();
     var step = function (now) {
-      var dt = Math.min(48, now - glide.last); glide.last = now;
-      var decay = Math.exp(-dt / 325);
-      glide.vx *= decay; glide.vy *= decay;
-      if (Math.hypot(glide.vx, glide.vy) < .03) { glide.frame = 0; if (displayMode() === 'canvas') saveCamera(); else saveSoon(); return; }
-      panBoard(glide.vx * dt, glide.vy * dt, false);
-      glide.frame = requestAnimationFrame(step);
+      glideFrame = 0;
+      var dt = Math.min(40, Math.max(1, now - last));
+      last = now;
+      var decay = Math.exp(-dt / 240);
+      vx *= decay;
+      vy *= decay;
+      if (Math.hypot(vx, vy) < .05 || !scrollBoardBy(vx * dt, vy * dt)) return;
+      glideFrame = requestAnimationFrame(step);
     };
-    glide.frame = requestAnimationFrame(step);
+    glideFrame = requestAnimationFrame(step);
   }
 
   function endPaperGesture(event) {
@@ -8586,17 +8690,16 @@
     if (gesturePointers.size < 2) { pinchAnchor = null; commitLiveZoom(); }
     if (position.temporary) showPenButtonState(false);
     // A finger tap on empty page deselects, as a click does with a mouse or pen. A finger that moved is a scroll, not a tap.
-    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.startT !== undefined &&
+    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && !position.dragged &&
         performance.now() - position.startT < 400 && Math.hypot(event.clientX - position.startX, event.clientY - position.startY) < 12 &&
         (app.selection.strokeIds.length || app.selection.objectIds.length || app.selection.rect) && !event.target.closest?.('.selection-frame, .note-object')) {
       app.selection = { strokeIds: [], objectIds: [], rect: null };
       renderSelectionOverlay(); refreshPageIntro();
     }
-    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched && position.t && event.timeStamp - position.t < 140) startGlide(position);
+    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched &&
+        position.dragged && event.timeStamp - position.t < 100) startGlide(position);
     if (gesturePointers.size) return;
     canvasScroller.classList.remove('paper-panning');
-    if (displayMode() === 'canvas') saveCamera();
-    else saveSoon();
   }
 
   canvasScroller.addEventListener('pointerdown', startPaperGesture, true);
@@ -8611,43 +8714,94 @@
       if (event.pointerType === 'touch' && (touchPointers.has(event.pointerId) || gesturePointers.has(event.pointerId))) endPaperGesture(event);
     }, true);
   });
-  function scrollBook(delta) {
-    if (delta > 0 && canvasScroller.scrollLeft + canvasScroller.clientWidth + Math.min(delta, 140) >= canvasScroller.scrollWidth - 1) {
-      extendCanvas();
-    }
-    canvasScroller.scrollLeft += delta;
+  var wheelPanFrame = 0, wheelPanDelta = 0, wheelPanTime = 0;
+  function stopWheelPan() {
+    cancelAnimationFrame(wheelPanFrame);
+    wheelPanFrame = wheelPanDelta = 0;
   }
+
+  function stopBoardMotion() {
+    stopGlide();
+    stopWheelPan();
+    releaseZoomPin();
+  }
+
+  function advanceWheelPan(now) {
+    wheelPanFrame = 0;
+    var dt = Math.min(40, Math.max(1, now - wheelPanTime));
+    wheelPanTime = now;
+    var remaining = Math.round(Math.abs(wheelPanDelta));
+    if (!remaining) return;
+    var step = Math.sign(wheelPanDelta) * Math.min(remaining, Math.max(1, Math.round(remaining * (1 - Math.exp(-dt / 40)))));
+    if (!scrollBoardBy(step, 0) || Math.abs(step) === remaining) {
+      wheelPanDelta = 0;
+      return;
+    }
+    wheelPanDelta -= step;
+    if (Math.abs(wheelPanDelta) >= .5) wheelPanFrame = requestAnimationFrame(advanceWheelPan);
+  }
+
+  function scrollSidewaysWithWheel(delta) {
+    if (!boardMotionEnabled()) {
+      stopWheelPan();
+      scrollBoardBy(delta, 0);
+      return;
+    }
+    if (Math.sign(wheelPanDelta) !== Math.sign(delta)) wheelPanDelta = 0;
+    wheelPanDelta += delta;
+    if (!wheelPanFrame) {
+      wheelPanTime = performance.now();
+      wheelPanFrame = requestAnimationFrame(advanceWheelPan);
+    }
+  }
+
+  // A fresh wheel gesture takes over from a finger flick or a settling pinch, including
+  // when the browser handles the scroll itself.
+  canvasScroller.addEventListener('wheel', function (event) {
+    stopGlide();
+    if (event.ctrlKey || event.metaKey) stopWheelPan();
+    else {
+      commitLiveZoom();
+      releaseZoomPin();
+    }
+  }, { capture: true, passive: true });
 
   canvasScroller.addEventListener('wheel', function (event) {
     if (event.defaultPrevented) return;
-    var mode = displayMode(), unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 240 : 1;
-    if (!(event.ctrlKey || event.metaKey)) commitLiveZoom();
+    var mode = displayMode(), units = event.deltaMode;
+    var unitX = units === 1 ? 16 : units === 2 ? canvasScroller.clientWidth : 1;
+    var unitY = units === 1 ? 16 : units === 2 ? canvasScroller.clientHeight : 1;
+    var dx = event.deltaX * unitX, dy = event.deltaY * unitY;
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
-      var factor = Math.exp(-Math.max(-480, Math.min(480, event.deltaY * unit)) * .002);
+      var factor = Math.exp(-Math.max(-480, Math.min(480, dy)) * .002);
       liveZoomBy(factor, event.clientX, event.clientY, 140);
-      clearTimeout(app.cameraTimer);
-      app.cameraTimer = setTimeout(displayMode() === 'canvas' ? saveCamera : saveSoon, 240);
+      if (mode === 'canvas') saveCameraAfterPan();
     } else if (mode === 'canvas') {
       event.preventDefault();
-      panBoard(-(event.shiftKey ? event.deltaY : event.deltaX) * unit, -(event.shiftKey ? 0 : event.deltaY) * unit);
-      clearTimeout(app.cameraTimer);
-      app.cameraTimer = setTimeout(saveCamera, 240);
+      scrollBoardBy(event.shiftKey ? dx || dy : dx, event.shiftKey ? 0 : dy);
     } else if (mode === 'book') {
-      var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-      if (!delta || app.pageZoom > 1 && !event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX) &&
-          canvasScroller.scrollHeight > canvasScroller.clientHeight + 2) return;
-      event.preventDefault();
-      scrollBook(delta * unit);
+      var remap = event.shiftKey || !hasVerticalRoom() && Math.abs(event.deltaY) > Math.abs(event.deltaX);
+      if (remap && (dx || dy)) {
+        event.preventDefault();
+        scrollSidewaysWithWheel(event.shiftKey ? dx || event.deltaY * unitX : event.deltaY * unitX);
+      } else {
+        stopWheelPan();
+        extendHorizontalPaper(dx);
+      }
     }
   }, { passive: false });
 
   canvasScroller.addEventListener('keydown', function (event) {
-    if (event.target !== canvasScroller || displayMode() !== 'book') return;
+    if (event.target !== canvasScroller || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+        !['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) return;
+    commitLiveZoom();
+    stopBoardMotion();
+    if (displayMode() !== 'book') return;
     var direction = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 }[event.key];
     if (!direction) return;
     event.preventDefault();
-    scrollBook(direction * (PAGE_WIDTH + PAGE_GAP) / pageScale());
+    scrollBoardBy(direction * (PAGE_WIDTH + PAGE_GAP) / pageScale(), 0);
   });
   document.addEventListener('keydown', function (event) {
     if (event.code !== 'Space' || displayMode() !== 'canvas' || document.querySelector('dialog[open]') ||
@@ -8665,6 +8819,8 @@
   window.addEventListener('blur', function () {
     app.panKey = false;
     canvasScroller.classList.remove('space-pan');
+    commitLiveZoom();
+    stopBoardMotion();
   });
   document.getElementById('zoomCanvasOut').addEventListener('click', function () { zoomFromCentre(.8); });
   document.getElementById('zoomCanvasIn').addEventListener('click', function () { zoomFromCentre(1.25); });
@@ -9402,19 +9558,33 @@
     if (!event.target.isContentEditable) event.preventDefault();
   });
 
-  var lastScroll = 0, lastHorizontalScroll = 0;
-  canvasScroller.addEventListener('scroll', function () {
+  var lastScroll = 0, lastHorizontalScroll = 0, scrollFrame = 0;
+  function paintScrolledPages() {
+    scrollFrame = 0;
+    if (app.printing || !canvasScroller.clientHeight) return;
     var top = canvasScroller.scrollTop, left = canvasScroller.scrollLeft, layout = displayMode();
-    updatePagePosition();
-    if (!app.readOnly && layout === 'vertical' && top > lastScroll && top + canvasScroller.clientHeight >= canvasScroller.scrollHeight - 180) extendCanvas();
-    if (!app.readOnly && layout === 'book' && left > lastHorizontalScroll && left + canvasScroller.clientWidth >= canvasScroller.scrollWidth - 3) extendCanvas();
+    var previousTop = lastScroll, previousLeft = lastHorizontalScroll;
     lastScroll = top;
     lastHorizontalScroll = left;
+    if (!app.readOnly && !liveZoom && !zoomPinActive()) {
+      if (layout === 'vertical' && top > previousTop &&
+          top + canvasScroller.clientHeight >= canvasScroller.scrollHeight - 180) extendCanvas();
+      if (layout === 'book' && left > previousLeft &&
+          left + canvasScroller.clientWidth >= canvasScroller.scrollWidth - 3) extendCanvas();
+    }
+    updatePagePosition(true);
     if (textEdit) scheduleTextLayout();
-    updatePlacement();
-    drawPdfBackgrounds();
-    queueInkFrame();
-  });
+    if (placement) updatePlacement();
+    if (layout === 'canvas') return;
+    // The browser moves the already painted paper. Only refresh tiles when pages enter
+    // or leave the viewport, or when their content or size changes elsewhere.
+    var pages = visiblePageIndices();
+    if (!samePages(paintedPdfPages, pages)) drawPdfBackgrounds(pages);
+    if (!samePages(paintedInkPages, pages)) drawAll();
+  }
+  canvasScroller.addEventListener('scroll', function () {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(paintScrolledPages);
+  }, { passive: true });
   var lastPageWidth = pageSheet.clientWidth;
   var canvasLayout = new ResizeObserver(function () {
     ensureScrollRoom();
@@ -10281,7 +10451,7 @@
     enabled:function(){return !document.body.classList.contains('gallery-open') && displayMode()==='spread';},
     canSwipe:function(){return app.pageZoom<=1 && (app.readOnly||app.tool==='scroll'||app.penOnly);},
     canStart:function(){return !app.drawing && !app.drag && !app.selectionGesture && !placement && !textEdit;},
-    motion:function(){return app.interfaceMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches;},
+    motion:boardMotionEnabled,
     go:function(index){jumpToPage(index);rememberNoteView(currentNote());}
   });
   function stepLeaf(direction){

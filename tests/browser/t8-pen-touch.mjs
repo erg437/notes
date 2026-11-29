@@ -31,8 +31,18 @@ export default [
   await fingerDrag(page, cdp, mid, [0, -220]);
   const after = await inkCount(page), s1 = await scrollTop(page);
   const mode = await page.evaluate(() => document.getElementById('fingerMode').value);
-  await penPath(page, cdp, [[mid[0] - 80, mid[1] - 60], [mid[0], mid[1] - 40], [mid[0] + 80, mid[1] - 60]]);
-  const written = await inkCount(page);
+  // The glide can end between pages on a tall screen. Put the pen on visible paper.
+  const y = await page.evaluate(() => {
+    const view = document.querySelector('.canvas-scroller').getBoundingClientRect();
+    const sections = [...document.querySelectorAll('.page-card')].map(card => {
+      const rect = card.getBoundingClientRect();
+      return { top: Math.max(rect.top + 24, view.top + 80), bottom: Math.min(rect.bottom - 24, view.bottom - 100) };
+    });
+    const best = sections.sort((a, b) => (b.bottom - b.top) - (a.bottom - a.top))[0];
+    return (best.top + best.bottom) / 2;
+  });
+  await penPath(page, cdp, [[mid[0] - 80, y], [mid[0], y + 20], [mid[0] + 80, y]]);
+  const written = (await current(page, n => n.strokes.length >= before + 1, 1800))?.strokes.length || 0;
   return after === before && s1 > s0 + 50 && written === before + 1 && mode === 'scroll' ? pass(`a finger drag scrolled ${Math.round(s1 - s0)}px and wrote nothing (Fingers: ${mode}); then the pen wrote a stroke`) : fail(JSON.stringify({ before, after, written, scrolled: s1 - s0, mode }));
 }},
 { id: 'P19', area: PEN, name: 'Sliders drag with a pen and a finger', context: touchCtx, run: async (page, { base }) => {

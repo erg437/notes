@@ -270,6 +270,51 @@ export default [
   const after = await true_(mid), off = Math.max(Math.abs(after.fx - before.fx), Math.abs(after.fy - before.fy));
   return after.w > before.w * 1.8 && off < .03 ? pass(`settled at ${(after.w / before.w).toFixed(2)}× with the pinched spot off by ${(off * 100).toFixed(1)}%`) : fail(JSON.stringify({ before, after, off }));
 }},
+{ id: 'X20', kind: 'B', area: EDITOR, name: 'A wheel scroll immediately after a pinch keeps its new position', run: async (page, { base }) => {
+  await openApp(page, base);
+  await newNotebook(page, 'Scroll after zoom', { layout: 'vertical' });
+  await page.locator('.canvas-scroller').evaluate(scroller => { scroller.scrollTop = 500; });
+  await page.mouse.move(page.viewportSize().width / 2, page.viewportSize().height * .46);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -168);
+  await page.keyboard.up('Control');
+  await page.waitForFunction(() => document.getElementById('pageSheet').style.transform.startsWith('scale('), null, { polling: 'raf' });
+  await page.waitForFunction(() => !document.getElementById('pageSheet').style.transform, null, { polling: 'raf' });
+  const before = await scrollTop(page);
+  await page.mouse.wheel(0, 265);
+  await page.waitForTimeout(425);
+  const moved = (await scrollTop(page)) - before;
+  return moved > 225 ? pass(`moved ${moved}px and stayed there`) : fail(`moved ${moved}px after a 265px scroll`);
+}},
+{ id: 'X21', kind: 'B', area: EDITOR, name: 'Scrolling reuses visible PDF pixels and paints the next page as it comes into view', matrix: 'once', run: async (page, { base }) => {
+  await openApp(page, base);
+  await newNotebook(page, 'Scroll a PDF', { layout: 'vertical' });
+  await page.locator('#pdfFileInput').setInputFiles(fixture);
+  const opaquePage = index => page.waitForFunction(i => {
+    const tile = document.querySelector(`#pdfCanvas canvas[data-tile="${i}"]`);
+    return tile?.getContext('2d').getImageData(tile.width / 2, tile.height / 2, 1, 1).data[3] === 255;
+  }, index, { timeout: 15000 });
+  const scroll = y => page.locator('.canvas-scroller').evaluate(async (scroller, value) => {
+    scroller.scrollTop = value;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }, y);
+  await opaquePage(0);
+  await scroll(80);
+  await page.evaluate(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.pdfTileDraws = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+      if (this.canvas.parentElement?.id === 'pdfCanvas') window.pdfTileDraws++;
+      return draw.apply(this, args);
+    };
+  });
+  for (let i = 0; i < 10; i++) await scroll(90 + i * 5);
+  const repeated = await page.evaluate(() => window.pdfTileDraws);
+  await scroll(1900);
+  await opaquePage(2);
+  const total = await page.evaluate(() => window.pdfTileDraws);
+  return repeated === 0 && total > repeated ? pass('no redundant paints while the same PDF page moved') : fail(JSON.stringify({ repeated, total }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

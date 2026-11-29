@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.23.10 (29 Nov 2026): smoother notebook scrolling
+### Fixed
+- A new drag, wheel input or page navigation takes over from a settling zoom or touch flick, so the view no longer fights the next gesture.
+- Horizontal dragging keeps the same axis at fit. Zoomed pages can pan in both directions. Scrolling a paged notebook no longer marks it as edited.
+
+### Improved
+- Wheel steps ease sideways in Horizontal, and the wheel turns one spread per gesture in Book at fit. Native vertical and trackpad scrolling keep their normal behaviour.
+- The editor keeps existing ink and PDF tiles as the pages move, updating the visible set as needed and reusing the raster for each PDF tile.
+
 ## 5.23.9 (29 Nov 2026): pinch settles where you pinched
 ### Fixed
 - **Letting go of a pinch jumped the view elsewhere** (5.23.8). The live zoom was right, but the commit measured the page with `getBoundingClientRect` straight after removing the transform and changing the width; this browser kept reporting the old (still scaled) geometry for a few frames, so the pinched spot's fractions and the scroll target came out wrong and the scroll range, still the old one, clamped the rest.
