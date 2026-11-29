@@ -2,6 +2,16 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.16 (29 Nov 2026): touch scrolling, steady pages, PDF export
+### Fixed
+- Fingers did not scroll on a touch laptop: the default, *Automatic*, let fingers write until a pen had been detected. Fingers now scroll and zoom by default and only the pen writes; the Fingers setting is *Scroll* or *Draw*. A saved *Automatic* becomes *Scroll*.
+- The horizontal (book) layout twitched when the screen showed scrollbars: the page is sized to the screen height, and a 1px sideways overflow made a scrollbar appear, which cut the height, which resized the page, which removed the overflow. Book and spread layouts no longer show native scrollbars (wheel, touch, pen, keys and the Pages panel scroll them). The tests had hidden scrollbars, which hid the bug; a new check runs with scrollbars visible (X1).
+- Exporting or printing a PDF notebook bled pages onto the next sheet (a 3-page PDF printed as 14 sheets). Each printed sheet is now A4-shaped and exactly one page tall, with the stack scaled to fit, so every page starts at the top of its own sheet (X3).
+- PDF pages showed square corners inside the rounded page; the PDF layer now has the page's radius (X4).
+- While customising the toolbar the cells were spaced differently from the normal toolbar; Customise had an extra 2px margin on a side toolbar. Every cell is now 4px apart (T16, T12).
+### Improved
+- A finger flick keeps gliding and slows down, like native scrolling (X2).
+
 ## 5.15 (29 Nov 2026): Google Drive backup and restore
 Added at the owner's request; how notebooks are stored in the browser is unchanged (decision 0013).
 ### Added

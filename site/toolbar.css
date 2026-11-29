@@ -216,9 +216,10 @@
   #floatingTools .toolbar.nt-bar .tool-button.nt-tool > span, .nt-tray, .nt-chip { transition: none; }
 }
 
-/* Every icon sits the same distance from the next, Undo, Redo and Customise included (5.14).
+/* Every icon sits the same distance from the next, Undo, Redo and Customise included, also while customising (5.16).
    The group spacers are hidden; groups stay named for screen readers. */
-#floatingTools .toolbar.nt-bar:not(.is-editing) .nt-sep { display: none; }
-#floatingTools .toolbar.nt-bar:not(.is-editing) { gap: 4px; }
-#floatingTools .toolbar.nt-bar:not(.is-editing) :is(.nt-tools, .nt-pinned) { gap: 4px; }
-#floatingTools .toolbar.nt-bar:not(.is-editing) .nt-customise { margin: 0; }
+#floatingTools .toolbar.nt-bar .nt-sep { display: none; }
+#floatingTools .toolbar.nt-bar, #floatingTools .toolbar.nt-bar :is(.nt-tools, .nt-pinned),
+#floatingTools .toolbar.nt-bar.is-editing .nt-tools { gap: 4px; }
+#floatingTools .toolbar.nt-bar .nt-customise,
+#floatingTools:is([data-position="left"], [data-position="right"]) .toolbar.nt-bar .nt-customise { margin: 0; }

@@ -564,3 +564,15 @@ select option, select optgroup { white-space: normal; }
 .drive-group[hidden] { display: none; }
 .settings-body fieldset > .drive-group > .menu-action { border-radius: 0; padding-inline: 0; }
 #settingsDialog fieldset > .drive-group > .menu-action { border: 0; }
+
+/* Horizontal and book layouts have no native scrollbars (5.16). The page is sized to fit the screen height, so a
+   scrollbar appearing and disappearing changed the height, which resized the page, which toggled the scrollbar: the
+   page twitched on screens that show scrollbars. Scrolling is done by wheel, touch, pen, keys and the Pages panel. */
+.canvas-scroller:is([data-layout="book"], [data-layout="spread"]) { scrollbar-width: none; }
+.canvas-scroller:is([data-layout="book"], [data-layout="spread"])::-webkit-scrollbar { display: none; }
+
+/* The PDF page image is drawn on its own layer; it takes the page's corner radius so its square corners never show
+   outside the rounded page (5.16). The spread layout has its own radii (outer corners only). */
+#pdfCanvas .paper-tile { border-radius: 4px 6px 6px 4px; }
+.page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(odd) { border-radius: 3px 0 0 3px; }
+.page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(even) { border-radius: 0 3px 3px 0; }

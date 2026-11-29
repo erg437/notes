@@ -212,8 +212,9 @@
       if (['ballpoint', 'fine', 'pencil', 'dotted', 'dashed', 'marker', 'calligraphy'].indexOf(prefs.penStyle) !== -1) app.penStyle = prefs.penStyle;
       app.sidebarCollapsed = prefs.sidebarCollapsed === true;
       app.pageNumbers = prefs.pageNumbers !== false;
-      // Fingers: 'auto' scrolls once a pen has been used on this device, 'scroll' always, 'draw' never.
-      app.fingerMode = ['auto', 'scroll', 'draw'].includes(prefs.fingerMode) ? prefs.fingerMode : prefs.penOnly === true ? 'scroll' : 'auto';
+      // Fingers scroll and zoom ('scroll', the default) or also write ('draw'). Earlier versions had 'auto', which
+      // let fingers write until a pen was found; on a touch laptop that read as scrolling being broken (5.16).
+      app.fingerMode = prefs.fingerMode === 'draw' ? 'draw' : 'scroll';
       app.penSeen = prefs.penSeen === true;
       app.smoothing = prefs.smoothing !== false;
       if (['light', 'medium', 'strong'].includes(prefs.stabilization) || prefs.inkVersion >= 2 && prefs.stabilization === 'off') {
@@ -8148,6 +8149,7 @@
   }
 
   function startPaperGesture(event) {
+    stopGlide();
     var temporaryScroll = isPenButtonHeld(event) && app.penButtonMode === 'scroll';
     if (placement || isPenButtonHeld(event) && !temporaryScroll) return;
     var target = event.target;
@@ -8214,8 +8216,31 @@
       dy /= 2;
     }
     panBoard(dx, dy, Boolean(other));
+    if (event.pointerType === 'touch' && !other) trackFlick(before, dx, dy, event.timeStamp);
     before.x = event.clientX;
     before.y = event.clientY;
+  }
+
+  // A flick keeps gliding and slows down, like native scrolling. Fingers scroll in JavaScript (the page must keep
+  // pen input, so the browser cannot scroll it), so the glide is done here.
+  var glide = { frame: 0, vx: 0, vy: 0, last: 0 };
+  function stopGlide() { cancelAnimationFrame(glide.frame); glide.frame = 0; }
+  function trackFlick(point, dx, dy, time) {
+    var dt = Math.max(1, time - (point.t || time - 16));
+    point.vx = .7 * (point.vx || 0) + .3 * dx / dt; point.vy = .7 * (point.vy || 0) + .3 * dy / dt; point.t = time;
+  }
+  function startGlide(point) {
+    if (Math.hypot(point.vx || 0, point.vy || 0) < .25) return;
+    glide.vx = point.vx; glide.vy = point.vy; glide.last = performance.now();
+    var step = function (now) {
+      var dt = Math.min(48, now - glide.last); glide.last = now;
+      var decay = Math.exp(-dt / 325);
+      glide.vx *= decay; glide.vy *= decay;
+      if (Math.hypot(glide.vx, glide.vy) < .03) { glide.frame = 0; if (displayMode() === 'canvas') saveCamera(); else saveSoon(); return; }
+      panBoard(glide.vx * dt, glide.vy * dt, false);
+      glide.frame = requestAnimationFrame(step);
+    };
+    glide.frame = requestAnimationFrame(step);
   }
 
   function endPaperGesture(event) {
@@ -8226,6 +8251,7 @@
     if (!position) return;
     gesturePointers.delete(event.pointerId);
     if (position.temporary) showPenButtonState(false);
+    if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && position.t && event.timeStamp - position.t < 90) startGlide(position);
     if (gesturePointers.size) return;
     canvasScroller.classList.remove('paper-panning');
     if (displayMode() === 'canvas') saveCamera();
@@ -8798,8 +8824,8 @@
     if (!app.betaTools && reviewCount !== null) { reviewCount = null; renderReviewMasks(); }
   }
 
-  // Fingers scroll and zoom instead of writing when the setting says so, or (automatically) once a pen has been used.
-  function applyFingerMode() { app.penOnly = app.fingerMode === 'scroll' || app.fingerMode === 'auto' && app.penSeen; }
+  // Fingers scroll and zoom instead of writing unless the setting is Draw.
+  function applyFingerMode() { app.penOnly = app.fingerMode !== 'draw'; }
   // A Labs feature is active only while Labs is on; switching Labs off keeps the choices for next time.
   var labFields = [['showBetaTools', 'betaTools'], ['autoRecognition', 'autoRecognition'], ['pdfTextSelect', 'pdfTextSelect']];
   function applyLabs() { labFields.forEach(function ([, key]) { app[key] = app.labs && app.labChoice[key]; }); }
@@ -8879,12 +8905,6 @@
   document.getElementById('fingerMode').addEventListener('change', function (event) {
     app.fingerMode = event.target.value; refreshSettings(); savePreferences();
   });
-  // The first time a pen touches the app, fingers switch to scrolling (in Automatic mode).
-  window.addEventListener('pointerdown', function (event) {
-    if (event.pointerType !== 'pen' || app.penSeen) return;
-    app.penSeen = true; applyFingerMode(); savePreferences();
-    if (app.fingerMode === 'auto') showToast('Pen found. Fingers now scroll and zoom; only the pen writes.', 'tool');
-  }, true);
   document.getElementById('labsEnabled').addEventListener('change', function (event) {
     app.labs = event.target.checked; refreshSettings(); refreshToolDocks(); savePreferences();
   });
@@ -9282,6 +9302,32 @@
     app.noteMenuId = currentNote().id;
     document.getElementById('printNote').click();
   });
+  // Printing and Save as PDF: one notebook page per sheet. The pages are stacked on screen with a gap between them and
+  // everything on them (ink, objects, PDF pages) is positioned in that stack, so each sheet is made exactly as tall as one
+  // page plus its gap and the stack is scaled to fit the sheet. Every page then starts at the top of its own sheet instead of
+  // running on to the next one (5.16). Runs for every print, including the browser's own Print command.
+  var printStyle = null;
+  function preparePrint() {
+    removePrintStyle();
+    if (document.body.classList.contains('gallery-open')) return;
+    var cards = pageSheet.querySelectorAll('.page-card');
+    if (!cards.length) return;
+    var card = cards[0], width = pageSheet.offsetWidth, height = card.offsetHeight;
+    var period = cards.length > 1 ? cards[1].offsetTop - card.offsetTop : height + PAGE_GAP;
+    if (!width || !height || period < height) return;
+    var sheetW = 794, sheetH = Math.round(sheetW * height / width);
+    var zoom = Math.min(sheetW / width, sheetH / period);
+    printStyle = document.createElement('style');
+    printStyle.textContent = '@media print {' +
+      '@page { size: ' + sheetW + 'px ' + sheetH + 'px; margin: 0; }' +
+      'html, body, .app-shell, .main-shell, .workspace, .canvas-scroller { width: ' + sheetW + 'px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }' +
+      '.canvas-scroller .page-sheet { width: ' + width + 'px !important; max-width: none !important; zoom: ' + zoom + '; margin: 0 auto !important; }' +
+      '.canvas-scroller { height: auto !important; }' +
+      '}';
+    document.head.appendChild(printStyle);
+  }
+  function removePrintStyle() { if (printStyle) { printStyle.remove(); printStyle = null; } }
+
   function loadAllPdfPages(note) {
     var keys = Object.values(note.pdfPages || {});
     return Promise.all(keys.map(function (key) {
@@ -9401,8 +9447,10 @@
     setCanvasHeight(currentNote().pageHeight);
     positionNoteObjects();
     drawAll();
+    preparePrint();
   });
   window.addEventListener('afterprint', function () {
+    removePrintStyle();
     app.printing = false;
     setCanvasHeight(currentNote().pageHeight);
     positionNoteObjects();

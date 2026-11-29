@@ -21,19 +21,19 @@ const scrollTop = page => page.evaluate(() => document.querySelector('.canvas-sc
 const inkCount = async page => (await current(page, () => true, 1200))?.strokes.length || 0;
 
 export default [
-{ id: 'P18', area: PEN, name: 'Fingers scroll once a pen is used; only the pen writes', context: touchCtx, run: async (page, { base }) => {
+{ id: 'P18', area: PEN, name: 'Fingers scroll and zoom by default, with no pen needed; only the pen writes', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
   for (let i = 0; i < 2; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
   const vw = page.viewportSize(); const mid = [vw.width / 2, vw.height * .55];
   await tool(page, 'pen'); await page.keyboard.press('Escape');
   await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 200; });
-  await penPath(page, cdp, [[mid[0] - 80, mid[1] - 60], [mid[0], mid[1] - 40], [mid[0] + 80, mid[1] - 60]]);
   const before = await inkCount(page), s0 = await scrollTop(page);
-  await page.waitForTimeout(600); // a touch within the palm delay right after the pen lifts is treated as a palm
   await fingerDrag(page, cdp, mid, [0, -220]);
   const after = await inkCount(page), s1 = await scrollTop(page);
-  const mode = await page.evaluate(() => JSON.parse(localStorage.getItem('mathpad-preferences-v1') || '{}').fingerMode || 'auto');
-  return before >= 1 && after === before && s1 > s0 + 50 ? pass(`pen wrote (${before} stroke); then a finger drag scrolled ${Math.round(s1 - s0)}px and wrote nothing (Fingers: ${mode})`) : fail(JSON.stringify({ before, after, scrolled: s1 - s0 }));
+  const mode = await page.evaluate(() => document.getElementById('fingerMode').value);
+  await penPath(page, cdp, [[mid[0] - 80, mid[1] - 60], [mid[0], mid[1] - 40], [mid[0] + 80, mid[1] - 60]]);
+  const written = await inkCount(page);
+  return after === before && s1 > s0 + 50 && written === before + 1 && mode === 'scroll' ? pass(`a finger drag scrolled ${Math.round(s1 - s0)}px and wrote nothing (Fingers: ${mode}); then the pen wrote a stroke`) : fail(JSON.stringify({ before, after, written, scrolled: s1 - s0, mode }));
 }},
 { id: 'P19', area: PEN, name: 'Sliders drag with a pen and a finger', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
