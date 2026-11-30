@@ -700,20 +700,50 @@
     return [];
   }
 
+  function unicodeMathLatex(value) {
+    return (value.includes('≈') ? '\\approx ' : '') + window.NotesMathInput.plainEquationToLatex(value.replaceAll('≈', '')
+      .replaceAll('π', 'pi').replaceAll('·', '*').replaceAll('×', '*').replaceAll('−', '-'));
+  }
+
   function mathListLatex(text) {
     return text.split('\n').map(line => {
+      if (/^\+\d+ more$/.test(line)) return '\\text{' + line + '}';
       const open = line.indexOf('('), close = line.lastIndexOf(')');
       if (open < 0 || close < open) return null;
       const coordinates = line.slice(open + 1, close).split(', ');
       if (coordinates.length !== 2) return null;
-      const formula = value => (value.includes('≈') ? '\\approx ' : '') + window.NotesMathInput.plainEquationToLatex(value.replaceAll('≈', '')
-        .replaceAll('π', 'pi').replaceAll('·', '*').replaceAll('×', '*').replaceAll('−', '-'));
       try {
         const prefix = line.slice(0, open).trim();
-        return (prefix ? '\\mathrm{' + prefix + '}\\;' : '') +
-          '\\left(' + coordinates.map(formula).join(',\\,') + '\\right)';
+        const family = line.slice(close + 1).includes('k ∈ ℤ') ? ',\\quad k\\in\\mathbb{Z}' : '';
+        return (prefix ? '\\text{' + prefix + '}\\;' : '') +
+          '\\left(' + coordinates.map(unicodeMathLatex).join(',\\,') + '\\right)' + family;
       } catch (error) { return null; }
     });
+  }
+
+  function behaviourLatex(text) {
+    try {
+      const family = text.includes('k ∈ ℤ') ? ',\\quad k\\in\\mathbb{Z}' : '';
+      const pieces = text.replace(/, k ∈ ℤ.*$/, '').split(' ∪ ');
+      const spans = pieces.map(piece => {
+        const match = piece.match(/^([[(])(.*), (.*)([)\]])$/);
+        return match && match[1] + unicodeMathLatex(match[2]) + ',\\,' + unicodeMathLatex(match[3]) + match[4];
+      });
+      return spans.every(Boolean) ? spans.join('\\,\\cup\\,') + family : null;
+    } catch (error) { return null; }
+  }
+
+  function featureLineLatex(text) {
+    try {
+      if (/^\+\d+ more$/.test(text)) return '\\text{' + text + '}';
+      const asymptote = text.match(/^(.*) \((vertical|horizontal|oblique)\)$/);
+      if (asymptote) return unicodeMathLatex(asymptote[1]) + '\\quad\\text{(' + asymptote[2] + ')}';
+      const tail = text.match(/^(.*) as x → (.*)$/);
+      if (tail) return unicodeMathLatex(tail[1]) + ',\\quad x\\to ' + unicodeMathLatex(tail[2]);
+      const jump = text.match(/^(Jump at|Open endpoint at) (x = .*)$/);
+      if (jump) return '\\text{' + jump[1] + '}\\;' + unicodeMathLatex(jump[2]);
+      return null;
+    } catch (error) { return null; }
   }
 
   function valueRecord(value, node) {
@@ -1020,18 +1050,6 @@
       points(data.inflections.filter(point => !point.stationary), position) : 'Unavailable');
     add('First derivative f′(x)', asFormula(model.derivativeNode));
     add('Second derivative f″(x)', asFormula(model.secondDerivativeNode));
-    const real = point => Number.isFinite(point.y);
-    const domain = intervalText(intervals, interval => interval.defined,
-      (start, end) => [real(start), real(end)], format, real, period);
-    const isolated = cuts.filter((point, i) => real(point) && !intervals[i - 1]?.defined && !intervals[i]?.defined);
-    const isolatedDomain = points(isolated, point => '{' + format(point.x) + '}');
-    let realDomain = [domain === 'None found' ? '' : domain, isolatedDomain === 'None found' ? '' : isolatedDomain]
-      .filter(Boolean).join(' ∪ ') || 'None found';
-    if (period && spec.timeAxis) realDomain = realDomain === '(' + format(-Infinity) + ', ' + format(Infinity) + ')' ?
-      '[0, ' + format(Infinity) + ')' : '(' + realDomain + ') ∩ [0, ' + format(Infinity) + ')';
-    add('Domain', realDomain);
-    const reachable = cuts.flatMap(point => [point.y, point.left, point.right]).filter(value => !Number.isNaN(value));
-    if (reachable.length) add('y-value bounds (estimated)', format(Math.min(...reachable)) + ' to ' + format(Math.max(...reachable)));
     const open = () => [false, false];
     add('Increasing', model.derivative ? intervalText(intervals, part => part.slope > 0, open, format, undefined, period) : 'Unavailable');
     add('Decreasing', model.derivative ? intervalText(intervals, part => part.slope < 0, open, format, undefined, period) : 'Unavailable');
@@ -1125,11 +1143,12 @@
         try { node = window.math.parse(row.text.replaceAll(' × ', ' * ')); } catch (error) { /* Keep the available relation description. */ }
       }
       if (node) row = { ...row, text: unicodeFormula(node), latex: actionTex(node, { handler: formatEquationNode, parenthesis: 'auto' }) };
-      const listRow = ['x-intercepts', 'y-intercepts', 'Turning points', 'Stationary inflections (SPOI)', 'Other inflections (POI)', 'Asymptotes', 'Holes and jumps'].includes(row.label);
+      const listRow = ['x-intercepts', 'y-intercept', 'y-intercepts', 'Turning points', 'Stationary inflections (SPOI)', 'Other inflections (POI)', 'Asymptotes', 'Holes and jumps'].includes(row.label);
       const intervalRow = ['Increasing', 'Decreasing', 'Concave up', 'Concave down'].includes(row.label);
       row.text = row.text.replaceAll('; ', listRow ? '\n' : intervalRow ? ' ∪ ' : ', ');
+      if (intervalRow && !row.latex) row.latex = behaviourLatex(row.text);
       if (listRow && !row.latex) {
-        const lines = mathListLatex(row.text);
+        const lines = mathListLatex(row.text).map((line, i) => line || featureLineLatex(row.text.split('\n')[i]));
         if (lines.every(Boolean)) row.latexLines = lines;
       }
       row.approximate ||= row.text.includes('≈');

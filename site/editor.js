@@ -4177,10 +4177,9 @@ window.NotesReady = (async function () {
   function graphInformationValue(cell, row) {
     var lines = row.latexLines || (row.latex ? row.latex.split(/\\,\\cup\\,/) : row.text.split('\n'));
     lines.forEach(function (line, index) {
-      if (index && row.latex) cell.append(document.createTextNode(' ∪ '));
       var value = document.createElement('span');
       value.className = 'graph-information-value';
-      value.textContent = row.latex || row.latexLines ? '\\(' + line + '\\)' : row.empty ? 'None' : line;
+      value.textContent = row.latex || row.latexLines ? '\\(' + (index && row.latex ? '\\cup ' : '') + line + '\\)' : row.empty ? 'None' : line;
       cell.appendChild(value);
     });
     if (row.approximate) {
