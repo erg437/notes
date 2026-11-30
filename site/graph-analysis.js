@@ -225,7 +225,7 @@
     const [a, b] = node.args.map(part => nodeValue(part, x));
     if (node.isOperatorNode) {
       if (node.op === '/') return b !== 0;
-      if (node.op === '^') return !(a === 0 && b <= 0) && !(a < 0 && !Number.isInteger(b));
+      if (node.op === '^') return !(a === 0 && b < 0) && !(a < 0 && !Number.isInteger(b));
     }
     if (node.isFunctionNode) {
       const name = node.fn.name;
