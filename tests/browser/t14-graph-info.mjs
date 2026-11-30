@@ -41,7 +41,7 @@ export default [
       log['Domain'] === '(0, ∞)' && log['x-intercepts'] === '(1, 0)' &&
       hole['Holes and jumps'].startsWith('Hole near (1, 2') && hole['Asymptotes'] === 'None found' &&
       circle['x-intercepts'] === '(−2, 0)\n(2, 0)' && circle['y-intercepts'] === '(0, −2)\n(0, 2)' &&
-      circle['Implicit slope dy/dx'].includes('x / y') && tangent['Asymptotes'] === 'x = π/2 + k·π (vertical)' &&
+      circle['Implicit slope dy/dx'] === '−(x/y)' && tangent['Asymptotes'] === 'x = π/2 + k·π (vertical)' &&
       radical['Domain'] === '(−∞, −√2] ∪ [√2, ∞)' && radical['x-intercepts'] === '(−√2, 0)\n(√2, 0)' ?
       pass('poles, holes and included endpoints are distinct, and the circle has four axis intercepts') :
       fail(JSON.stringify(values.map(r => [r['Asymptotes'], r['Domain'], r['Holes and jumps'], r['x-intercepts'], r['y-intercepts']])).slice(0, 1000));

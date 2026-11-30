@@ -23,10 +23,14 @@ jobs:
           git rev-parse HEAD
           python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
           for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
-      - name: Re-run previous failure alone
+      - name: Re-run previous failures alone
         run: |
           node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v528-GI3-alone --config 0 --only GI3
           node -e "const r=require('./tests/browser/results/v528-GI3-alone.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
+      - name: Re-run relation notation check alone
+        run: |
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v528-GI2-alone --config 0 --only GI2
+          node -e "const r=require('./tests/browser/results/v528-GI2-alone.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
       - name: Graph checks
         run: |
           node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v528-graph --config 0 --only GI1,GI2,GI3,GI4,GI5,GI6,GI7,GI8
