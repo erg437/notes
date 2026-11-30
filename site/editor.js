@@ -2841,7 +2841,7 @@ window.NotesReady = (async function () {
   document.addEventListener('pointerdown', finishTextOnOutside, true);
   document.addEventListener('focusin', finishTextOnOutside);
 
-  function commitNoteBox(dialog, draft, changes) {
+  function commitNoteBox(dialog, draft, changes, anchor = app.selection.rect) {
     var note = currentNote();
     if (!draft || draft.noteId !== note.id) return;
     var initial = draft.item;
@@ -2863,7 +2863,7 @@ window.NotesReady = (async function () {
     if (index >= 0) commit({ x: object.x, y: object.y });
     else {
       var height = 42 + object.rows.reduce(function (sum, _, i) { return sum + (object.rowHeights[i] || 40); }, 0);
-      previewPlacement('Table', object.w, Math.min(PAGE_HEIGHT - 12, height), app.selection.rect, commit);
+      previewPlacement('Table', object.w, Math.min(PAGE_HEIGHT - 12, height), anchor, commit);
     }
   }
 
@@ -3772,7 +3772,8 @@ window.NotesReady = (async function () {
         tangentLine.setAttribute('x2', view.px(ends[1].x)); tangentLine.setAttribute('y2', view.py(ends[1].y));
       }
       if (point) {
-        var coordinates = (point.approximate ? '≈ ' : '') + '(' + Number(point.x.toPrecision(6)) + ', ' + Number(point.y.toPrecision(6)) + ')';
+        var coordinate = function (value) { return point.approximate ? Number(value.toPrecision(6)) : formatCoordinate(value, false, 6); };
+        var coordinates = (point.approximate ? '≈ ' : '') + '(' + coordinate(point.x) + ', ' + coordinate(point.y) + ')';
         if (spec.hoverTangent) coordinates += direction ? (direction.dx === 0 ? ' · Vertical tangent' :
           ' · Slope ≈ ' + Number((direction.dy / direction.dx).toPrecision(5))) : ' · Tangent undefined';
         readout.textContent = coordinates;
@@ -3832,9 +3833,11 @@ window.NotesReady = (async function () {
       button.type = 'button';
       button.className = 'graph-icon-button';
       button.setAttribute('aria-label', label);
+      button.title = label;
       button.appendChild(makeIcon(icon));
       button.addEventListener('click', action);
       controls.appendChild(button);
+      return button;
     }
 
     try {
@@ -3873,6 +3876,9 @@ window.NotesReady = (async function () {
     }
 
     if (preview) return;
+    chartButton('info', 'Graph information', function () {
+      openGraphInformation(spec, object.id, model.compiled);
+    }).setAttribute('aria-haspopup', 'dialog');
     if (!expanded) chartButton('expand', 'Expand graph', function () { openExpandedGraph(object.id); });
     if (!expanded && !model.relation) chartButton('table', 'Table of values', function () {
       var latest = currentNote().objects.find(function (item) { return item.id === object.id; });
@@ -4101,6 +4107,7 @@ window.NotesReady = (async function () {
     var result = document.getElementById('graphResult');
     var formula = document.getElementById('graphFormulaPreview');
     var insert = document.getElementById('insertGraph');
+    var information = document.getElementById('previewGraphInformation');
     try {
       var draft = prepareGraphDraft();
       var graph = makeGraphVisualization(draft.spec, draft.model);
@@ -4109,14 +4116,14 @@ window.NotesReady = (async function () {
       graphDialog.dataset.relation = String(Boolean(draft.model.relation));
       result.classList.remove('input-error');
       result.textContent = graph.summary;
-      insert.disabled = false;
+      insert.disabled = information.disabled = false;
     } catch (error) {
       preview.replaceChildren();
       renderMathPreview(formula, '', false);
       graphDialog.dataset.relation = 'false';
       result.classList.add('input-error');
       result.textContent = error.message || 'Check the function.';
-      insert.disabled = true;
+      insert.disabled = information.disabled = true;
     }
   }
 
@@ -4141,6 +4148,76 @@ window.NotesReady = (async function () {
   }
 
   function closeGraphDialog() { graphDialog.close(); }
+
+  var graphInformation = document.getElementById('graphInformation');
+  var graphInformationDraft;
+  function openGraphInformation(spec, graphId, compiled) {
+    try {
+      var model = prepareGraph(Object.assign({}, spec, { derivative: true, secondDerivative: true, area: false }), compiled);
+      var format = function (value) { return formatCoordinate(value, false, 6); };
+      var windowText = 'x from ' + format(spec.timeAxis ? Math.max(0, spec.xMin) : spec.xMin) + ' to ' + format(spec.xMax);
+      if (model.relation) windowText += ' · y from ' + format(spec.yMin) + ' to ' + format(spec.yMax);
+      var rows = window.NotesGraphAnalysis.report(spec, model, format);
+      var note = currentNote();
+      var parameters = ['a', 'b', 'c'].filter(function (name) {
+        return new RegExp('\\b' + name + '\\b').test(model.expression);
+      }).map(function (name) { return name + ' = ' + format(model.params[name]); });
+      var parameterText = parameters.length ? ' · ' + parameters.join(', ') : '';
+      graphInformationDraft = { noteId: note.id, graphId, rows, windowText, expression: spec.expression + parameterText };
+      var body = document.getElementById('graphInformationRows');
+      var expression = document.getElementById('graphInformationExpression');
+      window.MathJax?.typesetClear?.([body, expression]);
+      body.replaceChildren(...rows.map(function (row) {
+        var line = document.createElement('tr'), heading = document.createElement('th'), value = document.createElement('td');
+        heading.scope = 'row'; heading.textContent = row.label;
+        value.textContent = row.latex ? '\\(' + row.latex + '\\)' : row.text;
+        line.append(heading, value);
+        return line;
+      }));
+      expression.textContent = '\\(' + graphFormulaLatex(spec, model) + '\\)' + parameterText;
+      document.getElementById('graphInformationWindow').textContent = windowText;
+      document.getElementById('graphInformationNote').textContent = model.relation ?
+        'Intercepts use the shown axes. The implicit slope applies where the curve locally gives y as a function of x.' :
+        'Points and intervals use the shown x-window. Numerical searches can miss closely spaced features.';
+      document.getElementById('insertGraphInformation').hidden = app.readOnly;
+      graphInformation.querySelector('.dialog-actions').hidden = app.readOnly;
+      graphInformation.showModal();
+      graphInformation.scrollTop = 0;
+      window.MathJax?.typesetPromise?.([body, expression])?.catch(function () { /* The expressions can still be read as text. */ });
+    } catch (error) {
+      if (graphDialog.open) {
+        var result = document.getElementById('graphResult');
+        result.textContent = 'Graph information could not be calculated.';
+      } else showToast('Graph information could not be calculated.');
+    }
+  }
+
+  document.getElementById('previewGraphInformation').addEventListener('click', function () {
+    try {
+      var { spec, model } = prepareGraphDraft();
+      openGraphInformation(spec, app.graphEditId, model.compiled);
+    } catch (error) { updateGraphPreview(); }
+  });
+  document.getElementById('insertGraphInformation').addEventListener('click', function () {
+    var data = graphInformationDraft, note = currentNote();
+    if (!data || data.noteId !== note.id || app.readOnly) return;
+    var graph = note.objects.find(function (object) { return object.id === data.graphId; });
+    var rows = [['Feature', 'Graph information'], ['Graph', data.expression], ['Analysis window', data.windowText]];
+    data.rows.filter(function (row) { return row.text !== 'None found'; }).forEach(function (row) {
+      rows.push([row.label, row.text]);
+    });
+    var width = Math.min(550, PAGE_WIDTH - 24);
+    var rowHeights = rows.map(function (row) {
+      return Math.max(27, 21 * Math.max(Math.ceil(row[0].length / (width / 22)), Math.ceil(row[1].length / (width / 13))) + 6);
+    });
+    if (graphDialog.open) closeGraphDialog();
+    var expanded = document.getElementById('graphFocus');
+    if (expanded.open) expanded.close();
+    commitNoteBox(graphInformation, { noteId: note.id, item: { w: width } }, {
+      type: 'table', rows, columns: [.38, .62], header: true, rowHeights, borders: 'rows', cellStyles: {}
+    }, graph ? objectBounds(graph) : app.selection.rect);
+  });
+  graphInformation.addEventListener('close', function () { if (!graphInformation.open) graphInformationDraft = null; });
 
   function insertGraphObject(spec, equation, useCheckpoint, position) {
     var width = 620, height = 342;

@@ -2,6 +2,16 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.26 (30 Nov 2026) · graph information and summary tables
+### Improved
+
+- Open Graph information from a preview or a placed graph. It lists intercepts, maxima and minima, stationary and other inflection points, derivatives, intervals and asymptotes. Insert the useful rows as an editable notebook table.
+- Relations list both axis intercepts and an implicit slope where available.
+
+### Fixed
+
+- Graph markers and summaries use zero for confirmed axis crossings while keeping genuinely small nonzero values.
+
 ## 5.25 (30 Nov 2026) · notebook code overhaul
 ### Changed
 

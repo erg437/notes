@@ -3,11 +3,13 @@
   'use strict';
   const GRAPH_WIDTH = 600, GRAPH_HEIGHT = 310;
   const { GRAPH_PLOT, evaluateCompiled, graphWave, graphAreaBounds, estimateGraphArea,
-    validGraphRange, niceStep, findRoots, traceRelation } = window.MathpadGraphMaths;
+    validGraphRange, niceStep, traceRelation } = window.MathpadGraphMaths;
   const { compileGraphExpression, formatEquationNode, validateGraphNode } = window.NotesMathInput;
+  const { sampledZeros, sameNumber } = window.NotesGraphAnalysis;
+  const { actionTex } = window.MathpadCalculate;
 
   function graphExpressionLatex(compiled) {
-    return compiled.node.toTex({ handler: formatEquationNode, parenthesis: 'auto' });
+    return actionTex(compiled.node, { handler: formatEquationNode, parenthesis: 'auto' });
   }
 
   function prepareGraph(spec, compiled) {
@@ -16,6 +18,7 @@
     if (compiled.relation) {
       var [left, right] = compiled.relation;
       return {
+        compiled, params,
         expression: compiled.expression,
         formulaLatex: graphExpressionLatex(left) + ' = ' + graphExpressionLatex(right),
         relation: function (x, y) { return evaluateCompiled(left.code, x, params, y) - evaluateCompiled(right.code, x, params, y); }
@@ -29,13 +32,14 @@
     var needDerivative = spec.roots || spec.derivative || spec.secondDerivative || spec.turning || spec.tangent || spec.hoverTangent || spec.inflection;
     var derivativeCode = null;
     var secondDerivativeCode = null;
+    var derivativeNode, secondDerivativeNode;
     if (needDerivative) {
       try {
-        var derivativeNode = window.math.derivative(compiled.node, 'x');
+        derivativeNode = window.math.derivative(compiled.node, 'x');
         if (validateGraphNode(derivativeNode)) {
           derivativeCode = derivativeNode.compile();
           if (spec.secondDerivative || spec.inflection) {
-            var secondDerivativeNode = window.math.derivative(derivativeNode, 'x');
+            secondDerivativeNode = window.math.derivative(derivativeNode, 'x');
             if (validateGraphNode(secondDerivativeNode)) secondDerivativeCode = secondDerivativeNode.compile();
           }
         }
@@ -64,6 +68,7 @@
       area = estimateGraphArea(integrand, bounds, spec.timeAxis ? null : wave);
     }
     return {
+      compiled, params, derivativeNode, secondDerivativeNode,
       hole: wave?.kind === 'sinc' ? { x: 0, y: wave.amplitude * wave.frequency } : null,
       fn: fn, expression: compiled.expression, derivative: derivativeFn, secondDerivative: secondDerivativeFn,
       formulaLatex: graphExpressionLatex(compiled),
@@ -180,12 +185,12 @@
         if (contour) appendPlotNode(svgElement('path', { d: contour, fill: 'none', stroke: 'var(--plot-primary)',
           'stroke-width': 2.8, 'stroke-linecap': 'round' }));
         if (spec.roots && yMin <= 0 && yMax >= 0) {
-          findRoots(function (x) { return relation(x, 0); }, xMin, xMax, 460).slice(0, 12).forEach(function (x) {
+          sampledZeros(function (x) { return relation(x, 0); }, xMin, xMax, 460).slice(0, 12).forEach(function (x) {
             addMarker('x-intercept', x, 0, 'var(--plot-intercept)');
           });
         }
         if (spec.yIntercept && xMin <= 0 && xMax >= 0) {
-          findRoots(function (y) { return relation(0, y); }, yMin, yMax, 460).slice(0, 12).forEach(function (y) {
+          sampledZeros(function (y) { return relation(0, y); }, yMin, yMax, 460).slice(0, 12).forEach(function (y) {
             addMarker('y-intercept', 0, y, 'var(--plot-intercept)');
           });
         }
@@ -271,59 +276,64 @@
       }
       var analysisSteps = 580;
       var analysisDelta = Math.max(1e-8, (xMax - xMin) / 10000);
-      if (spec.roots) {
-        var roots = findRoots(fn, xMin, xMax, analysisSteps);
+      var roots = [];
+      if (spec.roots || spec.inflection) {
+        roots = sampledZeros(fn, xMin, xMax, analysisSteps);
         if (derivativeFn) {
-          findRoots(derivativeFn, xMin, xMax, analysisSteps).forEach(function (candidate) {
-            if (Math.abs(fn(candidate)) < 1e-8 && !roots.some(function (root) { return Math.abs(root - candidate) < analysisDelta; })) roots.push(candidate);
+          sampledZeros(derivativeFn, xMin, xMax, analysisSteps).forEach(function (candidate) {
+            var noise = 32 * Number.EPSILON * Math.max(Math.abs(fn(candidate - analysisDelta)), Math.abs(fn(candidate + analysisDelta)));
+            if ((fn(candidate) === 0 || Math.abs(fn(candidate)) <= noise) && !roots.some(function (root) { return Math.abs(root - candidate) < analysisDelta; })) roots.push(candidate);
           });
           roots.sort(function (left, right) { return left - right; });
         }
+      }
+      var yAtFeature = function (x) { return roots.some(function (root) { return sameNumber(root, x); }) ? 0 : fn(x); };
+      if (spec.roots) {
         if (yMin <= 0 && yMax >= 0) roots.slice(0, 12).forEach(function (root) {
           addMarker('x-intercept', root, 0, 'var(--plot-intercept)');
         });
         summary.push('x-intercepts: ' + (roots.length ? roots.slice(0, 6).map(function (root) { return formatCoordinate(root); }).join(', ') : 'none found in this range'));
       }
       if (spec.turning && derivativeFn) {
-        var turning = findRoots(derivativeFn, xMin, xMax, analysisSteps).filter(function (root) {
+        var turning = sampledZeros(derivativeFn, xMin, xMax, analysisSteps).filter(function (root) {
           return derivativeFn(root - analysisDelta) * derivativeFn(root + analysisDelta) < 0 && Number.isFinite(fn(root));
         });
         turning.slice(0, 10).forEach(function (root) {
           var kind = derivativeFn(root - analysisDelta) > 0 ? 'Local maximum' : 'Local minimum';
-          addMarker(kind, root, fn(root), 'var(--plot-turning)');
+          addMarker(kind, root, yAtFeature(root), 'var(--plot-turning)');
         });
         summary.push('Turning points: ' + (turning.length ? turning.slice(0, 5).map(function (root) {
           var kind = derivativeFn(root - analysisDelta) > 0 ? 'max' : 'min';
-          return kind + ' (' + formatCoordinate(root) + ', ' + formatCoordinate(fn(root)) + ')';
+          return kind + ' (' + formatCoordinate(root) + ', ' + formatCoordinate(yAtFeature(root)) + ')';
         }).join(', ') : 'none found in this range'));
       }
-      var yIntercept = fn(0);
+      var yIntercept = yAtFeature(0);
       if (spec.yIntercept !== false && Number.isFinite(yIntercept) && yMin <= yIntercept && yIntercept <= yMax && xMin <= 0 && xMax >= 0) {
         addMarker('y-intercept', 0, yIntercept, 'var(--plot-intercept)');
         summary.push('y-intercept: (0, ' + formatCoordinate(yIntercept) + ')');
       }
       if (spec.inflection && secondDerivativeFn) {
-        var inflections = findRoots(secondDerivativeFn, xMin, xMax, analysisSteps).filter(function (root) {
+        var inflections = sampledZeros(secondDerivativeFn, xMin, xMax, analysisSteps).filter(function (root) {
           return secondDerivativeFn(root - analysisDelta) * secondDerivativeFn(root + analysisDelta) < 0 && Number.isFinite(fn(root));
         });
         inflections.slice(0, 10).forEach(function (root) {
-          addMarker('Inflection point', root, fn(root), 'var(--plot-tangent)');
+          addMarker('Inflection point', root, yAtFeature(root), 'var(--plot-tangent)');
         });
         summary.push('Inflection points: ' + (inflections.length ? inflections.slice(0, 5).map(function (root) {
-          return '(' + root.toPrecision(3) + ', ' + fn(root).toPrecision(3) + ')';
+          return '(' + formatCoordinate(root) + ', ' + formatCoordinate(yAtFeature(root)) + ')';
         }).join(', ') : 'none found in this range'));
       }
       markers.forEach(function (marker) { appendPlotNode(marker.element); });
       return { svg: svg, markers: markers, px: px, py: py, summary: summary.join('\n') };
     }
 
-    function formatCoordinate(value, latex) {
+    function formatCoordinate(value, latex, precision = 4) {
       if (value === Infinity) return latex ? '\\infty' : '∞';
       if (value === -Infinity) return latex ? '-\\infty' : '−∞';
       var exact = useExactValues() && window.MathpadMath.exactNumber(value);
       if (exact) return latex ? exact.latex : exact.text;
-      var decimal = String(Number(value.toPrecision(4))); // four significant figures keep readouts readable; exact values cover the rest
-      return latex ? decimal : decimal.replaceAll('-', '−');
+      var decimal = String(Number(value.toPrecision(precision)));
+      return latex ? decimal.replace(/e\+?(-?\d+)$/, '\\times 10^{$1}') : decimal.replaceAll('-', '−');
     }
 
     function formatGraphTick(value, step) {

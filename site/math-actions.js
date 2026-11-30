@@ -676,6 +676,6 @@
 
   window.MathpadMath = { exactNumber: exactNumber, realRoots: realRoots, variableName: variableName, greekLetters: greekLetters, primitive: primitive, reciprocalQuadratic: reciprocalQuadratic,
     constant: constant, dependsOn: dependsOn, variables: variables, rationalValue: rationalValue, simplifyExact: simplifyExact,
-    polynomialForm: polynomialForm,
+    polynomialForm: polynomialForm, rationalPolynomial: rationalPolynomial,
     evaluateReal: evaluateReal, integrationBreaks: integrationBreaks };
 })();
