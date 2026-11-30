@@ -4155,15 +4155,15 @@ window.NotesReady = (async function () {
     try {
       var model = prepareGraph(Object.assign({}, spec, { derivative: true, secondDerivative: true, area: false }), compiled);
       var format = function (value) { return formatCoordinate(value, false, 6); };
-      var windowText = 'x from ' + format(spec.timeAxis ? Math.max(0, spec.xMin) : spec.xMin) + ' to ' + format(spec.xMax);
-      if (model.relation) windowText += ' · y from ' + format(spec.yMin) + ' to ' + format(spec.yMax);
+      var domainText = spec.timeAxis && !model.relation ? 'Real time domain · 0 to ∞' : 'All real x · −∞ to ∞';
+      if (model.relation) domainText += ' · all real y';
       var rows = window.NotesGraphAnalysis.report(spec, model, format);
       var note = currentNote();
       var parameters = ['a', 'b', 'c'].filter(function (name) {
         return new RegExp('\\b' + name + '\\b').test(model.expression);
       }).map(function (name) { return name + ' = ' + format(model.params[name]); });
       var parameterText = parameters.length ? ' · ' + parameters.join(', ') : '';
-      graphInformationDraft = { noteId: note.id, graphId, rows, windowText, expression: spec.expression + parameterText };
+      graphInformationDraft = { noteId: note.id, graphId, rows, domainText, expression: spec.expression + parameterText };
       var body = document.getElementById('graphInformationRows');
       var expression = document.getElementById('graphInformationExpression');
       window.MathJax?.typesetClear?.([body, expression]);
@@ -4175,10 +4175,11 @@ window.NotesReady = (async function () {
         return line;
       }));
       expression.textContent = '\\(' + graphFormulaLatex(spec, model) + '\\)' + parameterText;
-      document.getElementById('graphInformationWindow').textContent = windowText;
+      document.getElementById('graphInformationWindow').textContent = domainText;
       document.getElementById('graphInformationNote').textContent = model.relation ?
-        'Intercepts use the shown axes. The implicit slope applies where the curve locally gives y as a function of x.' :
-        'Points and intervals use the shown x-window. Numerical searches can miss closely spaced features.';
+        'Both axes are analysed across the real domain. The implicit slope applies where the curve locally gives y as a function of x.' :
+        (rows.some(function (row) { return row.label === 'Repeating period'; }) ? 'Repeating families use k ∈ ℤ. ' : '') +
+        'Automatic analysis over the real domain. Numerical searches can miss closely spaced or oscillating features.';
       document.getElementById('insertGraphInformation').hidden = app.readOnly;
       graphInformation.querySelector('.dialog-actions').hidden = app.readOnly;
       graphInformation.showModal();
@@ -4202,7 +4203,7 @@ window.NotesReady = (async function () {
     var data = graphInformationDraft, note = currentNote();
     if (!data || data.noteId !== note.id || app.readOnly) return;
     var graph = note.objects.find(function (object) { return object.id === data.graphId; });
-    var rows = [['Feature', 'Graph information'], ['Graph', data.expression], ['Analysis window', data.windowText]];
+    var rows = [['Feature', 'Graph information'], ['Graph', data.expression], ['Analysis domain', data.domainText]];
     data.rows.filter(function (row) { return row.text !== 'None found'; }).forEach(function (row) {
       rows.push([row.label, row.text]);
     });

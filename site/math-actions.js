@@ -434,6 +434,69 @@
 
   function near(a, b) { return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)); }
 
+  function sameRoot(a, b) {
+    return a === b || Number.isFinite(a) && Number.isFinite(b) &&
+      Math.abs(a - b) <= 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
+  }
+
+  function polynomialValue(coefficients, x) {
+    return coefficients.reduceRight(function (sum, coefficient) { return sum * x + coefficient; }, 0);
+  }
+
+  function polynomialRootBound(coefficients) {
+    const degree = coefficients.length - 1, lead = Math.abs(coefficients[degree]);
+    if (!degree || !lead) return 1;
+    // Every root is inside this coefficient bound, including roots beyond the graph viewport.
+    const logLead = Math.log(lead);
+    const sizes = coefficients.slice(0, degree).filter(Number.isFinite).map(function (value, index) {
+      return value ? Math.exp((Math.log(Math.abs(value)) - logLead) / (degree - index)) : 0;
+    });
+    return Math.max(1, 2 * Math.max(...sizes));
+  }
+
+  function polynomialRoots(coefficients, min = -Infinity, max = Infinity) {
+    coefficients = coefficients.slice();
+    while (coefficients.length > 1 && !coefficients.at(-1)) coefficients.pop();
+    if (coefficients.length < 2 || !coefficients.every(Number.isFinite)) return [];
+    if (!coefficients[0]) {
+      return [...(min <= 0 && max >= 0 ? [0] : []), ...polynomialRoots(coefficients.slice(1), min, max)]
+        .sort(function (a, b) { return a - b; }).filter(function (x, i, values) { return !i || !sameRoot(x, values[i - 1]); });
+    }
+    if (coefficients.length === 2) {
+      const x = -coefficients[0] / coefficients[1];
+      return Number.isFinite(x) && x >= min && x <= max ? [x] : [];
+    }
+    const bound = polynomialRootBound(coefficients);
+    if (!Number.isFinite(bound)) return [];
+    min = Math.max(min, -bound); max = Math.min(max, bound);
+    if (min > max) return [];
+    const derivative = coefficients.slice(1).map(function (value, i) { return value * (i + 1); });
+    const cuts = [min, ...polynomialRoots(derivative, min, max), max].sort(function (a, b) { return a - b; })
+      .filter(function (x, i, values) { return !i || !sameRoot(x, values[i - 1]); });
+    const magnitude = Math.max(...coefficients.map(Math.abs));
+    const scaled = coefficients.map(function (value) { return value / magnitude; });
+    const absolute = scaled.map(Math.abs), at = x => polynomialValue(scaled, x);
+    const values = cuts.map(function (x) {
+      const value = at(x), error = 8 * Number.EPSILON * polynomialValue(absolute, Math.abs(x));
+      return Number.isFinite(error) && Math.abs(value) <= error ? 0 : value;
+    });
+    const roots = [];
+    cuts.forEach(function (x, index) {
+      if (values[index] === 0) { roots.push(x); return; }
+      if (!index || !values[index - 1] || Math.sign(values[index - 1]) === Math.sign(values[index])) return;
+      let left = cuts[index - 1], right = x, fl = values[index - 1];
+      for (let step = 0; step < 1100; ++step) {
+        const middle = left / 2 + right / 2, value = at(middle);
+        if (middle === left || middle === right) break;
+        if (value === 0) { left = right = middle; break; }
+        if (Math.sign(value) === Math.sign(fl)) { left = middle; fl = value; }
+        else right = middle;
+      }
+      roots.push(left + (right - left) / 2);
+    });
+    return roots.filter(function (x, i) { return !i || !sameRoot(x, roots[i - 1]); });
+  }
+
   function realRoots(left, right, variable, approximate, bounds) {
     var math = window.math;
     var lhs = left.compile(), rhs = right.compile();
@@ -451,14 +514,12 @@
       var unrestricted = l.bottom.length === 1 && r.bottom.length === 1 && l.bottom[0] && r.bottom[0];
       return { message: p[0] ? 'No real solutions' : unrestricted ? 'All real values of ' + variable : 'True wherever both sides are defined' };
     }
-    if (p && p.length <= 4 && math.polynomialRoot) {
-      try { solutions = math.polynomialRoot(...p); } catch (error) { /* No polynomial roots; the general solver runs instead. */ }
-    }
+    if (p) solutions = polynomialRoots(p);
     var numerically = !solutions;
     if (!solutions) solutions = approximate(function (x) { return value(lhs, x) - value(rhs, x); }, bounds[0], bounds[1]);
     var values = solutions.map(function (root) { return typeof root === 'number' ? root : Math.abs(root.im) < 1e-9 ? root.re : NaN; })
       .filter(function (root) { return Number.isFinite(root) && equal(root); }).sort(function (x, y) { return x - y; });
-    values = values.filter(function (root, i) { return !i || !near(root, values[i - 1]); });
+    values = values.filter(function (root, i) { return !i || !sameRoot(root, values[i - 1]); });
     if (!values.length) return { message: numerically ? 'No roots found in the search interval' : 'No real solutions', approximate: numerically };
     return { values: values, approximate: numerically };
   }
@@ -677,5 +738,6 @@
   window.MathpadMath = { exactNumber: exactNumber, realRoots: realRoots, variableName: variableName, greekLetters: greekLetters, primitive: primitive, reciprocalQuadratic: reciprocalQuadratic,
     constant: constant, dependsOn: dependsOn, variables: variables, rationalValue: rationalValue, simplifyExact: simplifyExact,
     polynomialForm: polynomialForm, rationalPolynomial: rationalPolynomial,
+    polynomialRoots: polynomialRoots, polynomialRootBound: polynomialRootBound, sameRoot: sameRoot,
     evaluateReal: evaluateReal, integrationBreaks: integrationBreaks };
 })();

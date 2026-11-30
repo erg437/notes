@@ -2,6 +2,17 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.27 (30 Nov 2026) · global graph information and cleaner maths
+### Improved
+
+- Graph information analyses the real domain independently of the plot. Polynomial roots use coefficient bounds, standard invertible expressions are solved directly, and periodic curves use repeating families. Intervals extend to infinity and summary tables record the domain.
+- General numerical searches sample both tails and neighbourhoods of expression boundaries.
+
+### Fixed
+
+- Solve and graph information share polynomial root isolation. Exact zero roots display as zero, while distinct tiny nonzero roots stay separate.
+- Displayed maths moves negative terms into subtraction and pulls minus signs out of fractions.
+
 ## 5.26 (30 Nov 2026) · graph information and summary tables
 ### Improved
 

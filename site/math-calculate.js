@@ -135,7 +135,37 @@
 
   function actionTex(node, options) {
     var math = window.math;
-    var implicit = node.transform(function (part) {
+    function positive(part) {
+      if (part.isParenthesisNode) {
+        const result = positive(part.content);
+        return result.negative ? result : { node: part, negative: false };
+      }
+      if (part.isOperatorNode && part.op === '-' && part.args.length === 1) return { node: part.args[0], negative: true };
+      if (part.isConstantNode && (typeof part.value === 'number' && part.value < 0 || math.isFraction(part.value) && part.value.s < 0n)) {
+        return { node: new math.ConstantNode(math.isFraction(part.value) ? part.value.abs() : -part.value), negative: true };
+      }
+      return { node: part, negative: false };
+    }
+    function signs(part) {
+      part = part.map(signs);
+      if (!part.isOperatorNode) return part;
+      const terms = part.args.map(positive);
+      if (part.op === '+' || part.op === '-' && terms.length > 1) {
+        return terms.slice(1).reduce(function (left, term, i) {
+          const subtract = term.negative !== (part.op === '-' && i === 0);
+          return new math.OperatorNode(subtract ? '-' : '+', subtract ? 'subtract' : 'add', [left, term.node]);
+        }, terms[0].negative ? new math.OperatorNode('-', 'unaryMinus', [terms[0].node]) : terms[0].node);
+      }
+      if (part.op === '-' && terms.length === 1) return terms[0].negative ? terms[0].node : part;
+      if (part.op !== '*' && part.op !== '/') return part;
+      const negative = terms.filter(term => term.negative).length % 2;
+      const args = terms.map(term => term.node).filter(function (arg) {
+        return part.op !== '*' || !arg.isConstantNode || !(arg.value === 1 || math.isFraction(arg.value) && arg.value.equals(1));
+      });
+      const absolute = args.length === 1 ? args[0] : args.length ? new math.OperatorNode(part.op, part.fn, args, part.implicit) : new math.ConstantNode(1);
+      return negative ? new math.OperatorNode('-', 'unaryMinus', [absolute]) : absolute;
+    }
+    var implicit = signs(node).transform(function (part) {
       if (!part.isOperatorNode || part.op !== '*') return part;
       var numeric = [], symbolic = [];
       part.args.forEach(function (factor) {
