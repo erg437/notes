@@ -396,6 +396,29 @@
       .map(([value, end]) => 'y = ' + format(value) + ' as x → ' + end);
   }
 
+  function branchDerivatives(node) {
+    const math = window.math, pending = [node], derivatives = [];
+    for (let count = 0; pending.length; count++) {
+      if (count >= 64) return null;
+      const current = pending.pop();
+      let choice;
+      current.traverse(part => {
+        if (!choice && part.isFunctionNode && ['min', 'max', 'abs', 'sign'].includes(part.fn.name)) choice = part;
+      });
+      if (!choice) {
+        try { derivatives.push(math.derivative(current, 'x')); }
+        catch (error) { return null; }
+        continue;
+      }
+      const key = choice.toString();
+      const alternatives = choice.fn.name === 'abs' ? [choice.args[0], new math.OperatorNode('-', 'unaryMinus', [choice.args[0]])] :
+        choice.fn.name === 'sign' ? [-1, 0, 1].map(value => new math.ConstantNode(value)) : choice.args;
+      alternatives.forEach(alternative => pending.push(current.transform(part =>
+        part.isFunctionNode && part.toString() === key ? alternative : part)));
+    }
+    return derivatives;
+  }
+
   function features(spec, model) {
     const scope = analysisScope(spec, model);
     const { min, max } = scope;
@@ -414,11 +437,16 @@
     const second = model.secondDerivativeNode && substitute(model.secondDerivativeNode, model.params);
     const slopeAt = stableDerivative(first, derivative), bendAt = stableDerivative(second, secondDerivative);
     const roots = solve(node, fn, min, max);
-    const stationary = slopeAt ? solve(first, slopeAt, min, max) : { points: [] };
+    const criticalNodes = first ? [] : branchDerivatives(node);
+    const branchRoots = (criticalNodes || []).flatMap(derivative => {
+      const code = derivative.compile();
+      return solve(derivative, x => evaluateCompiled(code, x, {}), min, max).points;
+    });
+    const stationary = slopeAt ? solve(first, slopeAt, min, max) : { points: branchRoots };
     const curvature = bendAt ? solve(second, bendAt, min, max) : { points: [] };
     const boundaries = featureBoundaries(node, min, max);
     const finiteCuts = distinct([...(Number.isFinite(min) ? [min] : []), ...(Number.isFinite(max) ? [max] : []),
-      ...boundaries.map(point => point.x), ...stationary.points, ...curvature.points]);
+      ...boundaries.map(point => point.x), ...stationary.points, ...branchRoots, ...curvature.points]);
     const xs = [...(min === -Infinity ? [min] : []), ...finiteCuts, ...(max === Infinity ? [max] : [])];
     const cuts = xs.map((x, i) => {
       if (!Number.isFinite(x)) {
@@ -472,7 +500,7 @@
     const points = distinct([...roots.points, ...cuts.filter(point => point.y === 0).map(point => point.x),
       ...(!rationalPolynomial(node, 'x') ? unknownTangencies : [])]).filter(x => Number.isFinite(pointAt(x)?.y ?? fn(x)));
     if (roots.everywhere) points.length = 0;
-    return { ...analysis, cuts, intervals, roots: { points, everywhere: roots.everywhere }, node, scope, boundaries };
+    return { ...analysis, cuts, intervals, roots: { points, everywhere: roots.everywhere }, node, scope, boundaries, criticalNodes, branchUnresolved: !first && criticalNodes === null };
   }
 
   function intervalText(intervals, accept, ends, format, connects = point => point.joins, period = 0) {
@@ -776,7 +804,7 @@
       } catch (error) { /* Some symbolic candidates have no real value. */ }
     };
     [data.node, model.derivativeNode && substitute(model.derivativeNode, model.params),
-      model.secondDerivativeNode && substitute(model.secondDerivativeNode, model.params)].filter(Boolean)
+      model.secondDerivativeNode && substitute(model.secondDerivativeNode, model.params), ...(data.criticalNodes || [])].filter(Boolean)
       .forEach(node => exactRoots(node).forEach(add));
     for (const boundary of data.boundaries || []) {
       exactRoots(math.parse(boundary.pivot), new math.ConstantNode(boundary.value)).forEach(add);
@@ -860,6 +888,7 @@
   }
 
   function unionIntervals(intervals) {
+    const simpler = (a, b) => b.exact && (!a.exact || b.text.length < a.text.length) ? b : a;
     const result = [];
     intervals.filter(part => !Number.isNaN(part.lo.value) && !Number.isNaN(part.hi.value) &&
       part.lo.value <= part.hi.value).sort((a, b) => a.lo.value - b.lo.value || Number(b.lc) - Number(a.lc)).forEach(part => {
@@ -869,8 +898,8 @@
       if (!last || part.lo.value > last.hi.value && !touching || touching && !part.lc && !last.hc) { result.push(part); return; }
       if (part.hi.value > last.hi.value && !sameRoot(part.hi.value, last.hi.value)) {
         last.hi = part.hi; last.hc = part.hc;
-      } else if (sameRoot(part.hi.value, last.hi.value)) last.hc ||= part.hc;
-      if (sameRoot(part.lo.value, last.lo.value)) last.lc ||= part.lc;
+      } else if (sameRoot(part.hi.value, last.hi.value)) { last.hc ||= part.hc; last.hi = simpler(last.hi, part.hi); }
+      if (sameRoot(part.lo.value, last.lo.value)) { last.lc ||= part.lc; last.lo = simpler(last.lo, part.lo); }
     });
     return result;
   }
@@ -906,6 +935,7 @@
   }
 
   function pieceImages(data, model, context) {
+    if (data.branchUnresolved) return null;
     const pieces = [];
     for (const interval of data.intervals) {
       if (!interval.defined) continue;
@@ -932,9 +962,12 @@
         ...valueRecord(model.fn(0), data.node), attained: true
       });
       if (candidates.length && candidates.every(value => sameRoot(value.value, candidates[0].value)) && Number.isFinite(candidates[0].value)) {
+        // Confirm attainment of an established bound; this probe cannot introduce a new bound.
         const midpoint = interior(piece.start.x, piece.end.x);
         const expression = data.node.transform(part => part.isSymbolNode && part.name === 'x' ? new window.math.ConstantNode(midpoint) : part);
-        candidates.push({ ...valueRecord(model.fn(midpoint), expression), attained: true });
+        const value = valueRecord(model.fn(midpoint), expression);
+        if (!sameRoot(value.value, candidates[0].value)) return null;
+        candidates.push({ ...value, attained: true });
       }
       const finiteCandidates = candidates.filter(value => !Number.isNaN(value.value));
       if (!finiteCandidates.length) return null;
