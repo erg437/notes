@@ -22,11 +22,27 @@ jobs:
         run: |
           python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
           for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
-      - name: Graph baseline
-        run: node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label range-baseline --config 0 --only GI1,GI2,GI3,GI4,GI5
+      - name: Graph checks
+        run: |
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label range-check --config 0 --only GI1,GI2,GI3,GI4,GI5,GI6,GI7,GI8
+          node -e "const r=require('./tests/browser/results/range-check.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
+      - name: Screenshots
+        if: always()
+        run: node tests/browser/graph-information-screens.mjs http://127.0.0.1:8110/site/
+      - name: Visual evidence
+        if: always()
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),root='tests/browser/results/graph-information-screens/';
+          if(fs.existsSync(root))for(const file of fs.readdirSync(root).filter(x=>x.endsWith('-evidence.png'))){
+            console.log('SCREEN_BEGIN '+file);
+            console.log(fs.readFileSync(root+file).toString('base64'));
+            console.log('SCREEN_END');
+          }
+          NODE
       - name: Save check results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: graph-information-checks
-          path: tests/browser/results/range-*
+          path: tests/browser/results/
