@@ -37,7 +37,7 @@ export default [
     });
     const [rational, log, hole, circle, tangent, radical] = values;
     return rational['Asymptotes'].includes('x = 0 (vertical)') && rational['Asymptotes'].includes('y = x (oblique)') &&
-      rational['x-intercepts'] === 'None found' && rational['y-intercept'] === 'Undefined at x = 0' &&
+      rational['x-intercepts'] === 'None found' && rational['y-intercept'] === 'No intercept' &&
       log['Domain'] === '(0, ∞)' && log['x-intercepts'] === '(1, 0)' &&
       hole['Holes and jumps'].startsWith('Hole near (1, 2') && hole['Asymptotes'] === 'None found' &&
       circle['x-intercepts'] === '(−2, 0)\n(2, 0)' && circle['y-intercepts'] === '(0, −2)\n(0, 2)' &&
@@ -57,7 +57,7 @@ export default [
     const info = page.locator('#graphInformation[open]');
     const stationary = info.getByRole('row', { name: /Stationary.*SPOI/ });
     await stationary.waitFor();
-    if (!(await stationary.textContent()).includes('(0, 0)')) return fail('stationary point missing from preview information');
+    if (!(await stationary.textContent()).replace(/\s+/g, '').includes('(0,0)')) return fail('stationary point missing from preview information');
     const secondDerivative = info.getByRole('row', { name: /Second derivative/ });
     await secondDerivative.locator('mjx-container').waitFor();
     if (await secondDerivative.locator('mjx-merror').count()) return fail('second derivative has a typesetting error');
@@ -191,11 +191,13 @@ export default [
     const content = await table.evaluate(table => ({
       rows: [...table.rows].filter(row => row.cells.length === 2).slice(1, 3).map(row => row.cells[0].textContent),
       text: table.textContent, span: [...table.querySelectorAll('.graph-summary-section')].every(cell => cell.colSpan === 2),
+      fontSize: parseFloat(getComputedStyle(table.querySelector('td')).fontSize),
+      width: table.getBoundingClientRect().width,
       clipped: table.closest('.table-object').scrollHeight > table.closest('.table-object').clientHeight + 2
     }));
     const printed = await page.pdf({ format: 'A4', printBackground: true });
     return content.rows.join(',') === 'Domain,Range' && !/Analysis domain|e-\d|NaN|undefined|\\[a-z]/.test(content.text) &&
-      content.span && !content.clipped && printed.length > 1000 ? pass('real rows, Unicode maths, section spans and measured heights survive printing') :
+      content.span && !content.clipped && content.fontSize >= content.width / 620 * 13 && printed.length > 1000 ? pass('real rows, Unicode maths, section spans and measured heights survive printing') :
       fail(JSON.stringify(content).slice(0, 800));
   }}
 

@@ -357,6 +357,7 @@
       if (op === '^' && a > 0 && Number.isFinite(a)) return a ** b;
     }
     if (node.isFunctionNode) {
+      if (Number.isFinite(a) && ['sin', 'cos'].includes(node.fn.name)) return Math[node.fn.name](a);
       if (['min', 'max'].includes(node.fn.name)) return Math[node.fn.name](...args.map(part => infiniteLimit(part, direction)));
       if (node.fn.name === 'sign') return Math.sign(a);
       const f = { exp: Math.exp, atan: Math.atan, tanh: Math.tanh, abs: Math.abs, sqrt: Math.sqrt, cbrt: Math.cbrt };
@@ -562,9 +563,12 @@
         return atom(node.args[0], args[0]) + '^(' + args[1] + ')';
       }
       if (node.op === '*') {
-        const factors = args.filter(text => text !== '1');
-        if (factors[0] === '−1') return '−' + factors.slice(1).join(' × ');
-        return factors.length ? factors.map((text, i) => atom(node.args[args.indexOf(text)], text)).join(' × ') : '1';
+        if (args[0] === '−1') return '−' + atom(node.args[1], args[1]);
+        if (args[1] === '−1') return '−' + atom(node.args[0], args[0]);
+        if (args[0] === '1') return args[1];
+        if (args[1] === '1') return args[0];
+        const compact = node.args[0].isConstantNode && !node.args[1].isConstantNode && node.args[1].op !== '/';
+        return atom(node.args[0], args[0]) + (compact ? '' : ' × ') + atom(node.args[1], args[1]);
       }
       if (node.op === '/') return atom(node.args[0], args[0]) + '/' + atom(node.args[1], args[1]);
       if (node.op === '-' && args.length === 1) return '−' + atom(node.args[0], args[0]);
@@ -593,13 +597,19 @@
   function tidyConstant(node) {
     const math = window.math, utils = window.MathpadMath;
     node = node.transform(part => part.isConstantNode && math.isFraction(part.value) ? math.parse(part.value.toFraction()) : part);
-    const folded = node.transform(part => {
+    const fold = node => node.transform(part => {
       if (part.op === '^') {
         let base = part.args[0];
         while (base.isParenthesisNode || base.op === '-' && base.args.length === 1) base = base.content || base.args[0];
         const power = utils.constant(part.args[1]);
-        if (base.fn?.name === 'sqrt' && Number.isInteger(power) && power > 0 && power % 2 === 0) {
-          return new math.OperatorNode('^', 'pow', [base.args[0], new math.ConstantNode(power / 2)]);
+        if (base.fn?.name === 'sqrt' && Number.isInteger(power) && power > 0 && power <= 32) {
+          const even = new math.OperatorNode('^', 'pow', [base.args[0], new math.ConstantNode(Math.floor(power / 2))]);
+          if (power % 2 === 0) return even;
+          let result = new math.OperatorNode('*', 'multiply', [even, base]);
+          let original = part.args[0];
+          while (original.isParenthesisNode) original = original.content;
+          if (original.op === '-' && original.args.length === 1) result = new math.OperatorNode('-', 'unaryMinus', [result]);
+          return result;
         }
       }
       if (part.isFunctionNode && ['min', 'max', 'sign'].includes(part.fn.name)) {
@@ -610,12 +620,29 @@
           return math.parse(String(value));
         }
       }
+      if (part.isFunctionNode && ['asin', 'acos', 'atan'].includes(part.fn.name)) {
+        const value = utils.rationalValue(part.args[0]);
+        if (value && [-1, 0, 1].includes(Number(value.valueOf()))) {
+          const n = Number(value.valueOf());
+          return math.parse(part.fn.name === 'asin' ? n + '*pi/2' : part.fn.name === 'acos' ? (1-n) + '*pi/2' : n + '*pi/4');
+        }
+      }
       if (part.fn?.name === 'exp' && part.args[0]?.fn?.name === 'log') return part.args[0].args[0];
       if (part.fn?.name === 'log' && part.args[0]?.fn?.name === 'exp') return part.args[0].args[0];
       return part;
     });
-    const fraction = utils.rationalValue(folded);
-    return fraction ? math.parse(fraction.toFraction()) : utils.simplifyExact(folded);
+    let result = utils.simplifyExact(fold(utils.simplifyExact(fold(node))));
+    const fraction = utils.rationalValue(result);
+    if (fraction) return math.parse(fraction.toFraction());
+    return result.transform(part => {
+      if (part.op !== '*') return part;
+      const left = utils.rationalValue(part.args[0]), right = utils.rationalValue(part.args[1]);
+      const coefficient = left || right, base = left ? part.args[1] : part.args[0];
+      if (!coefficient || left && right) return part;
+      let result = coefficient.n === 1n ? base : new math.OperatorNode('*', 'multiply', [math.parse(String(coefficient.n)), base]);
+      if (coefficient.s < 0n) result = new math.OperatorNode('-', 'unaryMinus', [result]);
+      return coefficient.d === 1n ? result : new math.OperatorNode('/', 'divide', [result, math.parse(String(coefficient.d))]);
+    });
   }
 
   function exactRoots(source, target, depth = 0) {
@@ -679,7 +706,7 @@
       if (open < 0 || close < open) return null;
       const coordinates = line.slice(open + 1, close).split(', ');
       if (coordinates.length !== 2) return null;
-      const formula = value => window.NotesMathInput.plainEquationToLatex(value.replaceAll('≈', '')
+      const formula = value => (value.includes('≈') ? '\\approx ' : '') + window.NotesMathInput.plainEquationToLatex(value.replaceAll('≈', '')
         .replaceAll('π', 'pi').replaceAll('·', '*').replaceAll('×', '*').replaceAll('−', '-'));
       try {
         const prefix = line.slice(0, open).trim();
@@ -968,7 +995,7 @@
         if (dy.toString() !== '0') add('Implicit slope dy/dx', asFormula(math.simplify(
           new math.OperatorNode('/', 'divide', [new math.OperatorNode('-', 'unaryMinus', [dx]), dy])
         )));
-        else add('Implicit slope dy/dx', 'Undefined for a vertical relation');
+        else add('Implicit slope dy/dx', 'Vertical relation');
       } catch (error) { add('Implicit slope dy/dx', 'Unavailable for this relation'); }
       return rows;
     }
@@ -985,7 +1012,7 @@
     if (period) add('Repeating period', format(period) + ' · k ∈ ℤ' + (spec.timeAxis ? ' · x ≥ 0' : ''));
     add('x-intercepts', period && !rootList.everywhere ? interceptFamilies(data.roots.points, period, format) :
       intercepts(rootList, x => '(' + format(x) + ', 0)'));
-    add('y-intercept', Number.isFinite(yIntercept) ? coordinates(0, yIntercept) : 'Undefined at x = 0');
+    add('y-intercept', Number.isFinite(yIntercept) ? coordinates(0, yIntercept) : 'No intercept');
     add('Turning points', points(data.turning, point => (point.maximum ? 'Max ' : 'Min ') + position(point)));
     add('Stationary inflections (SPOI)', model.secondDerivative || data.inflections.length ?
       points(data.inflections.filter(point => point.stationary), position) : 'Unavailable');

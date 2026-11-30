@@ -509,7 +509,7 @@ input[type="range"] { touch-action: none; }
 .graph-information-table :is(th, td) { padding: var(--sp-2) 0; text-align: left; vertical-align: top; font-weight: 400; }
 .graph-information-table tr:not(.graph-information-section) th { width: 34%; padding-inline-end: var(--sp-4); color: var(--muted); font-size: var(--fs-xs); }
 .graph-information-section th { border-top: 1px solid var(--line); padding-block: var(--sp-4) var(--sp-2); color: var(--muted); font-size: var(--fs-xs); }
-.graph-information-table tbody:first-child .graph-information-section th { border-top: 0; padding-top: 0; }
+.graph-information-table tbody:first-of-type .graph-information-section th { border-top: 0; padding-top: 0; }
 .graph-information-table td { overflow-wrap: anywhere; }
 .graph-information-value { display: block; max-width: 100%; }
 .graph-information-description, .graph-information-approx { display: block; margin-block-start: var(--sp-1); color: var(--muted); font: inherit; font-size: var(--fs-xs); }

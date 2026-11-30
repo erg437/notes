@@ -4163,7 +4163,9 @@ window.NotesReady = (async function () {
     var tokens = getComputedStyle(document.documentElement);
     [['--graph-summary-value', '--fs-sm'], ['--graph-summary-label', '--fs-xs'], ['--graph-summary-space', '--sp-1']]
       .forEach(function ([property, token]) {
-        element.style.setProperty(property, parseFloat(tokens.getPropertyValue(token)) * scale / width * 100 + 'cqw');
+        var value = tokens.getPropertyValue(token).trim();
+        var pixels = parseFloat(value) * (value.endsWith('rem') ? parseFloat(tokens.fontSize) : 1);
+        element.style.setProperty(property, pixels * scale / width * 100 + 'cqw');
       });
   }
 
@@ -4205,7 +4207,9 @@ window.NotesReady = (async function () {
       var body = document.getElementById('graphInformationRows');
       var expression = document.getElementById('graphInformationExpression');
       window.MathJax?.typesetClear?.([body, expression]);
-      body.replaceChildren();
+      var columns = document.createElement('colgroup');
+      [.34, .66].forEach(function (width) { var column = document.createElement('col'); column.style.width = (width * 100) + '%'; columns.appendChild(column); });
+      body.replaceChildren(columns);
       var currentSection, group;
       rows.filter(function (row) { return !row.empty; }).forEach(function (row, index) {
         if (row.section !== currentSection) {
@@ -4275,8 +4279,8 @@ window.NotesReady = (async function () {
         cellStyles[rows.length + ':0'] = { fill: 'var(--surface-muted)', align: 'left', section: true, span: 2 };
         rows.push([section, '']);
       }
-      var label = graphInformationLabel(row) + (row.description ? '\n' + row.description : '');
-      rows.push([label, row.text + (row.approximate && !row.text.includes('≈') ? '\n≈ approximate' : '')]);
+      var label = graphInformationLabel(row) + (row.description ? '\n' + row.description : '') + (row.approximate ? '\n≈ approximate' : '');
+      rows.push([label, row.text]);
     });
     var object = { type: 'table', w: Math.min(620, PAGE_WIDTH - 24), rows, columns: [.34, .66], header: true,
       borders: 'rows', cellStyles };

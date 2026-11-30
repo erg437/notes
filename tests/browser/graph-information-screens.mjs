@@ -39,6 +39,7 @@ try {
     const tableCheck=await table.evaluate(element=>({
       overflow:element.closest('.table-object').scrollHeight>element.closest('.table-object').clientHeight+2,
       width:element.getBoundingClientRect().width,height:element.getBoundingClientRect().height,
+      fontSize:parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
       text:element.textContent
     }));
     const preview=await page.evaluate(async({a,b,palette})=>{
@@ -62,5 +63,5 @@ try {
   }
   fs.writeFileSync(path.join(out,'checks.json'),JSON.stringify(checks,null,2));
   console.log(JSON.stringify(checks.map(check=>({...check,table:{...check.table,text:undefined}})),null,2));
-  if(checks.some(check=>!check.dialog.fits||check.dialog.errors||check.table.overflow||check.errors.length))process.exitCode=1;
+  if(checks.some(check=>!check.dialog.fits||check.dialog.errors||check.table.overflow||check.table.fontSize<check.table.width/620*13||check.errors.length))process.exitCode=1;
 }finally{await browser.close();}

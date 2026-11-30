@@ -2,8 +2,8 @@
    Anything unlayered (toolbar.css, ui.css) wins over them by order alone, so new
    rules never need !important or inflated selectors. Delete a file from here once
    its rules have all moved into ui.css. */
-@import url("./app.css?v=5.27") layer(legacy);
-@import url("./workspace.css?v=5.27") layer(legacy);
-@import url("./themes.css?v=5.27") layer(legacy);
-@import url("./studio.css?v=5.27") layer(legacy);
-@import url("./notebook-editor.css?v=5.27") layer(legacy);
+@import url("./app.css?v=5.28") layer(legacy);
+@import url("./workspace.css?v=5.28") layer(legacy);
+@import url("./themes.css?v=5.28") layer(legacy);
+@import url("./studio.css?v=5.28") layer(legacy);
+@import url("./notebook-editor.css?v=5.28") layer(legacy);

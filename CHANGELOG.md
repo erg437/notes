@@ -2,6 +2,18 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.28 (1 Dec 2026) · exact Domain and Range, quieter graph summaries
+### Improved
+
+- Domain and Range lead Graph information. Range unions continuous-piece images from critical values, one-sided endpoint limits and attained endpoints, retaining excluded values, jump gaps and isolated points. Standard periodic curves use repeating extrema; quadratic relation projections include circles.
+- Symbolic values keep fractions, radicals and familiar constants. Numerical fallback values use ≈ with six significant figures and an approximate marker.
+- The dialog and inserted table share quiet section headings, compact point lists and a narrow label column. Dialog maths is typeset; notebook cells remain plain Unicode with measured row heights and spanning section rows.
+
+### Fixed
+
+- Removed the fixed “Analysis domain” claim and estimated y-value bounds. Empty feature rows are omitted from inserted tables.
+- Summary typography scales with the page, wraps at tablet widths and prints with readable ink in Paper and Midnight. Notebook storage and existing object formats are unchanged.
+
 ## 5.27 (30 Nov 2026) · global graph information and cleaner maths
 ### Improved
 
