@@ -505,22 +505,26 @@ input[type="range"] { touch-action: none; }
 .graph-information-body { padding: var(--sp-4) var(--sp-5); }
 .graph-information-expression { overflow-wrap: anywhere; line-height: 1.45; margin-block-end: var(--sp-4); }
 .graph-information-note { margin: var(--sp-4) 0 0; color: var(--muted); font-size: var(--fs-xs); }
-.graph-information-table { width: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.4; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.graph-information-table :is(th, td) { padding: var(--sp-2) 0; text-align: left; vertical-align: top; font-weight: 400; }
-.graph-information-table tr:not(.graph-information-section) th { width: 34%; padding-inline-end: var(--sp-4); color: var(--muted); font-size: var(--fs-xs); }
-.graph-information-section th { border-top: 1px solid var(--line); padding-block: var(--sp-4) var(--sp-2); color: var(--muted); font-size: var(--fs-xs); }
+.graph-information-table { width: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.4; font-size: var(--fs-sm); }
+.graph-information-table :is(th, td) { padding: var(--sp-2) 0; text-align: left; vertical-align: baseline; font-weight: 400; }
+.graph-information-table tr:not(.graph-information-section) th { width: 34%; padding-inline-end: var(--sp-4); color: var(--muted); font-size: var(--fs-sm); }
+.graph-information-table tr:not(.graph-information-section) + tr:not(.graph-information-section) :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.graph-information-section th { border-top: 1px solid var(--line); padding-block: var(--sp-5) var(--sp-1); color: var(--muted); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 .graph-information-table tbody:first-of-type .graph-information-section th { border-top: 0; padding-top: 0; }
 .graph-information-table td { overflow-wrap: anywhere; }
 .graph-information-value { display: block; max-width: 100%; }
+.graph-information-value.is-piece { display: inline-block; margin-inline-end: .4em; }
 .graph-information-description, .graph-information-approx { display: block; margin-block-start: var(--sp-1); color: var(--muted); font: inherit; font-size: var(--fs-xs); }
-.graph-information-table mjx-container { max-width: 100%; margin: 0 !important; }
+.graph-information-table mjx-container { max-width: 100%; margin: 0 !important; font-size: 100% !important; }
 #graphInformation .dialog-actions { position: sticky; bottom: 0; background: var(--panel); }
 #graphInformation [hidden] { display: none; }
 .graph-summary-measure { position: absolute; inset: 0 auto auto 0; visibility: hidden; pointer-events: none; container-type: inline-size; }
-.graph-summary-table { font-size: var(--graph-summary-value, var(--fs-sm)); font-variant-numeric: tabular-nums; }
+.graph-summary-table { font-size: var(--graph-summary-value, var(--fs-sm)); }
 .graph-summary-table :is(td, th) { padding: calc(var(--graph-summary-space, var(--sp-1)) * 2); font-weight: 400; line-height: 1.45; }
-.graph-summary-table th { color: var(--muted); background: transparent; font-size: var(--graph-summary-label, var(--fs-xs)); }
-.graph-summary-table .graph-summary-section { border-block-start: 1px solid var(--line); padding-block-start: calc(var(--graph-summary-space, var(--sp-1)) * 4); }
+.graph-summary-table th { color: var(--muted); background: transparent; font-size: var(--graph-summary-label, var(--fs-sm)); }
+.graph-summary-table tr:first-child th { color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--line); }
+.graph-summary-table tr:first-child th + th, .graph-summary-table tr:first-child td { font-weight: 400; color: var(--muted); }
+.graph-summary-table .graph-summary-section { border-block-start: 1px solid var(--line); padding-block-start: calc(var(--graph-summary-space, var(--sp-1)) * 4); padding-block-end: calc(var(--graph-summary-space, var(--sp-1)) * 1); background: transparent !important; font-size: var(--graph-summary-label, var(--fs-xs)); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 .graph-summary-table tr:first-child :is(th, td) { border-top: 0; }
 @media (max-width: 440px) {
   .graph-information-body { padding-inline: var(--sp-4); }

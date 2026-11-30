@@ -2,6 +2,12 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.28.1 (1 Dec 2026) · Graph information polish
+### Improved
+- Section headings in the dialog and the table are small uppercase labels in a heavier weight, so they read apart from the row labels, which are a size larger and muted. Rows have light dividers; vertical alignment is on the text baseline.
+- The inserted table's title row is emphasised, its section rows no longer have a fill (they keep the rule above them), and numbers no longer use tabular figures.
+- ∪ pieces of a domain or range stay on one line when they fit (`.graph-information-value.is-piece`), wrapping at a ∪ only when needed, with a thin space after the ∪. Dialog maths is no longer scaled up by MathJax's default.
+
 ## 5.28 (1 Dec 2026) · exact Domain and Range, quieter graph summaries
 ### Improved
 
