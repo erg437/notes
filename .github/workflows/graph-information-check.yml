@@ -1,26 +1,46 @@
-name: Review Graph information print evidence
+name: Isolate PDF check against frozen source and main
 on:
   push:
     branches: [graph-information-polish]
 permissions:
   contents: read
-  actions: read
 jobs:
-  print:
+  isolate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: graph-information-visuals-v528
-          path: evidence
-          run-id: 46521903367
-          github-token: ${{ github.token }}
-      - name: Print evidence and notebook context
+          ref: d832476111f6ccb36a61c9ccb00ae663b2d9e4b6
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d1773c01c28144a743bee4615524b36c908abe7
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
+          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
+      - name: Serve both frozen trees
+        run: |
+          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
+          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
+      - name: X22 alone on the proposed release
+        run: node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v528-X22-alone --config 0 --only X22
+      - name: X22 alone on unchanged main
+        run: node tests/browser/run.mjs --base http://127.0.0.1:8110/baseline/site/ --label main-X22-alone --config 0 --only X22
+      - name: Record comparison
         run: |
           node - <<'NODE'
-          const fs=require('node:fs'),root='evidence/graph-information-screens/';
-          for(const file of ['1440-paper-print.png','1440-midnight-print.png','1280-midnight-notebook.png']){
-            console.log('SCREEN_BEGIN '+file);console.log(fs.readFileSync(root+file).toString('base64'));console.log('SCREEN_END');
-          }
+          const fs=require('node:fs'),root='tests/browser/results/';
+          const release=JSON.parse(fs.readFileSync(root+'v528-X22-alone.json')),baseline=JSON.parse(fs.readFileSync(root+'main-X22-alone.json'));
+          console.log('X22_COMPARISON '+JSON.stringify({release:release.results,baseline:baseline.results}));
           NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-information-X22-comparison
+          path: tests/browser/results/
