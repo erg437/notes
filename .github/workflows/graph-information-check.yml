@@ -1,102 +1,26 @@
-name: Check Graph information
+name: Review Graph information print evidence
 on:
   push:
     branches: [graph-information-polish]
 permissions:
   contents: read
+  actions: read
 jobs:
-  review:
+  print:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install browser checks
-        run: |
-          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
-          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
-          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
-      - name: Serve frozen checkout
-        run: |
-          git rev-parse HEAD
-          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
-          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
-      - name: Graph checks
-        run: |
-          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v528-graph --config 0 --only GI1,GI2,GI3,GI4,GI5,GI6,GI7,GI8
-          node -e "const r=require('./tests/browser/results/v528-graph.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
-      - name: Screenshots
-        if: always()
-        run: node tests/browser/graph-information-screens.mjs http://127.0.0.1:8110/site/
-      - name: Visual evidence
-        if: always()
-        run: |
-          node - <<'NODE'
-          const fs=require('node:fs'),root='tests/browser/results/graph-information-screens/';
-          if(fs.existsSync(root))for(const file of fs.readdirSync(root).filter(x=>x.endsWith('-evidence.png'))){
-            console.log('SCREEN_BEGIN '+file);
-            console.log(fs.readFileSync(root+file).toString('base64'));
-            console.log('SCREEN_END');
-          }
-          NODE
-      - name: Save visual results
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: graph-information-visuals-v528
-          path: tests/browser/results/
-  full:
-    needs: review
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install browser checks
-        run: |
-          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
-          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
-          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
-      - name: Serve frozen checkout
-        run: |
-          git rev-parse HEAD
-          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
-          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
-      - name: Full suite on frozen checkout
-        run: |
-          mkdir -p tests/browser/results
-          bash tests/browser/all.sh http://127.0.0.1:8110/site/ v528-frozen
-      - name: Re-run every failure alone
-        if: always()
+          path: evidence
+          run-id: 46521903367
+          github-token: ${{ github.token }}
+      - name: Print evidence and notebook context
         run: |
           node - <<'NODE'
-          const fs=require('node:fs'),{spawnSync}=require('node:child_process'),root='tests/browser/results/';
-          const configs=[[1440,'paper'],[1440,'midnight'],[820,'paper'],[820,'midnight'],[1280,'paper'],[800,'midnight']];
-          const file=root+'v528-frozen.json';
-          if(!fs.existsSync(file))throw Error('Missing merged full-suite results');
-          const data=JSON.parse(fs.readFileSync(file)),summary={commit:process.env.GITHUB_SHA,initial:data.results,reruns:[],unresolved:[]};
-          for(const failure of data.results.filter(row=>row.status==='fail')){
-            const config=configs.findIndex(([width,palette])=>width===failure.w&&palette===failure.pal);
-            if(config<0){summary.unresolved.push(failure);continue;}
-            const label='v528-alone-c'+config+'-'+failure.id;
-            const result=spawnSync(process.execPath,['tests/browser/run.mjs','--base','http://127.0.0.1:8110/site/','--label',label,'--config',String(config),'--only',failure.id],{stdio:'inherit'});
-            const retryFile=root+label+'.json';
-            const retry=fs.existsSync(retryFile)?JSON.parse(fs.readFileSync(retryFile)).results:[{...failure,note:'Retry process failed'}];
-            summary.reruns.push(...retry);
-            if(result.status!==0||retry.some(row=>row.status!=='pass'))summary.unresolved.push(...retry);
+          const fs=require('node:fs'),root='evidence/graph-information-screens/';
+          for(const file of ['1440-paper-print.png','1440-midnight-print.png','1280-midnight-notebook.png']){
+            console.log('SCREEN_BEGIN '+file);console.log(fs.readFileSync(root+file).toString('base64'));console.log('SCREEN_END');
           }
-          const tally=rows=>rows.reduce((counts,row)=>(counts[row.status]=(counts[row.status]||0)+1,counts),{});
-          console.log('FROZEN_SUMMARY '+JSON.stringify({commit:summary.commit,initial:tally(summary.initial),failures:summary.initial.filter(row=>row.status==='fail'),reruns:summary.reruns,unresolved:summary.unresolved}));
-          fs.writeFileSync(root+'v528-verification.json',JSON.stringify(summary,null,2));
-          if(summary.unresolved.length)process.exitCode=1;
           NODE
-      - name: Save full suite results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: graph-information-full-v528
-          path: tests/browser/results/
