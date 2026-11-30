@@ -36,12 +36,18 @@ site/
                       and mounts the toolbar
   library.js          the Library: shelf, views, folders, search, sorting, Continue writing,
                       and the cover dialog
-  editor.js           the notebook editor: ink, objects, pages, selection, placement, PDFs,
-                      graphs, maths dialogs and the settings it owns
+  editor.js           connects notebook tools, objects, pages, selection, and dialogs
+  ink-renderer.js     ink layers for editing, printing and page previews
+  paper-viewport.js   page zoom anchors and the transition at the end of a pinch
+  notebook-storage.js   local notebook metadata and library persistence
+  notebook-assets.js    IndexedDB access for PDFs and images
+  notebook-transfer.js  backup and Google Drive attachment formats
   toolbar.js/.css     the toolbar (see docs/decisions/0001)
   drive.js            Google sign-in, sync between devices and Drive snapshots (docs/decisions/0013)
   stroke-geometry.js  shape outlines, stroke widths and the eraser, lasso and selection hit tests
   graph-maths.js      graph ranges, fitting, zoom, roots, areas and implicit relations
+  graph-renderer.js   prepares graph data and draws the SVG plot
+  math-input.js       parses equation, graph and calculation input
   math-calculate.js   the maths actions (solve, d/dx, integrate, simplify) and their LaTeX
   ink-reading.js      tidies handwriting recognition results and orders the choices
   pen-touch.js        sliders that follow a pen or finger; no on-screen keyboard when a dialog opens by touch

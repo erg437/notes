@@ -1,13 +1,17 @@
 window.NotesReady = (async function () {
   'use strict';
-  var { readLatexBound, declaredFunction, inferMathAction, mathAnswerNumber, fractionLatex, calculateMath, definiteMathIntegral, actionTex, trigSolutions, angleInput, simplifyMath, simplifyMathNode, isolatedExactRoots } = window.MathpadCalculate;
+  var { declaredFunction, inferMathAction, mathAnswerNumber, fractionLatex, calculateMath, definiteMathIntegral, actionTex, trigSolutions, angleInput, simplifyMath, simplifyMathNode, isolatedExactRoots } = window.MathpadCalculate;
   var { inkEndsWithCross, inkEndsWithUpright, integralSideLimits, inkHasTheta, inkEndsWithBang, inkProofSymbol, cleanHandwrittenLog, cleanRecognisedMath, writingChoices } = window.MathpadInkReading;
-  var { graphFormulaLatex, evaluateCompiled, niceStep, findRoots, unwrappedGraphNode, graphConstant, scaledGraphNode, graphWave, estimateIntegral, graphAreaBounds, estimateGraphArea, traceRelation, nearestRelationPoint, validGraphRange, graphDefaults, legacyAutoRange, fitGraphRanges, panGraphSpec, zoomGraphSpec } = window.MathpadGraphMaths;
-  var { strokePaintWidth, applyStrokePattern, paintInkPath, shapeFromDrag, scaleShape, shapePaths, polygonPoints, sweepBounds, eraserHitsBox, pointSegmentDistance, strokeBounds, boxesIntersect, selectionRect, pointInLasso, lassoHitsPolyline, rectangleOutline, insideSelection, segmentsIntersect, segmentDistance, strokeHitsSweep, pathHitsSweep, angleShape } = window.MathpadStrokeGeometry;
+  var { graphFormulaLatex, evaluateCompiled, findRoots, unwrappedGraphNode, nearestRelationPoint, validGraphRange, graphDefaults, legacyAutoRange, fitGraphRanges, panGraphSpec, zoomGraphSpec } = window.MathpadGraphMaths;
+  var { strokePaintWidth, paintInkPath, shapeFromDrag, scaleShape, shapePaths, sweepBounds, eraserHitsBox, pointSegmentDistance, strokeBounds, boxesIntersect, selectionRect, pointInLasso, lassoHitsPolyline, rectangleOutline, insideSelection, strokeHitsSweep, pathHitsSweep, angleShape } = window.MathpadStrokeGeometry;
 
   var PREFS_KEY = 'mathpad-preferences-v1';
   var FOLDER_REVISION_KEY = 'mathpad-default-folder-v2';
   var notebookStorage = window.NotesNotebookStorage;
+  var { open: openAssetStorage, savePdfPage, loadPdfPage, loadPdfRaster, saveImageRaster,
+    loadImageRaster, removeAssets } = window.NotesNotebookAssets;
+  var notebookTransfer = window.NotesNotebookTransfer;
+  var { fingerprint: noteFingerprint, untouched: untouchedNote, referenceKey: referenceStorageKey } = notebookTransfer;
   document.body.inert = true;
   var migrateInbox = true;
   var PAGE_WIDTH = 840;
@@ -33,9 +37,13 @@ window.NotesReady = (async function () {
       window.innerWidth > window.innerHeight && window.innerWidth >= 900 ? 'left' : 'bottom';
   }
   var MIN_PAGE_HEIGHT = PAGE_HEIGHT;
-  var GRAPH_WIDTH = 600;
-  var GRAPH_HEIGHT = 310;
   var GRAPH_PLOT = window.MathpadGraphMaths.GRAPH_PLOT;
+  var { compileGraphExpression, equationGraphOptions, graphInputFromLatex, parseMathAction,
+    mathsActionBound, formatEquationNode, plainEquationToLatex } = window.NotesMathInput;
+  var { prepareGraph, updateGraphLabels, graphPointer, inGraphPlot } = window.NotesGraphRenderer;
+  var { makeGraphVisualization, formatCoordinate, graphAreaSummary } = window.NotesGraphRenderer.createView({
+    svgElement, makeId, useExactValues: function () { return app.exactValues; }
+  });
   var NOTE_COLOURS = {
     iris: ['#a65c45', 'Clay'],
     blue: ['#3d5a80', 'Slate'],
@@ -132,7 +140,6 @@ window.NotesReady = (async function () {
   var markerCanvas = document.getElementById('markerCanvas');
   var markerPreview = document.getElementById('markerPreview');
   var inkPreview = document.getElementById('inkPreview');
-  var ctx;
   var pageSheet = document.getElementById('pageSheet');
   var canvasScroller = document.querySelector('.canvas-scroller');
   var objectsLayer = document.getElementById('objectsLayer');
@@ -597,8 +604,7 @@ window.NotesReady = (async function () {
 
   function renderCurrentNote() {
     bookTurn?.cancel();
-    cancelPinchHandoff();
-    takeLiveZoom();
+    paperViewport.discardLiveZoom();
     stopBoardMotion();
     closePanel();
     var note = currentNote();
@@ -1044,97 +1050,6 @@ window.NotesReady = (async function () {
     }));
   }
 
-  var pdfDbPromise;
-  function openPdfDb() {
-    if (!window.indexedDB) return Promise.reject(new Error('This browser does not support local PDF storage.'));
-    if (!pdfDbPromise) {
-      pdfDbPromise = new Promise(function (resolve, reject) {
-        var request = window.indexedDB.open('mathpad-pdf-pages', 2);
-        request.onupgradeneeded = function () {
-          if (!request.result.objectStoreNames.contains('pages')) request.result.createObjectStore('pages');
-          if (!request.result.objectStoreNames.contains('images')) request.result.createObjectStore('images');
-        };
-        request.onsuccess = function () {
-          var db = request.result;
-          db.onversionchange = function () { db.close(); pdfDbPromise = null; };
-          resolve(db);
-        };
-        request.onerror = function () { reject(request.error || new Error('Could not open local PDF storage.')); };
-      });
-    }
-    return pdfDbPromise;
-  }
-
-  function savePdfPage(key, page) {
-    return openPdfDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction('pages', 'readwrite');
-        tx.objectStore('pages').put(page, key);
-        tx.onabort = function () { reject(tx.error || new Error('Could not save a PDF page.')); };
-        tx.oncomplete = resolve;
-        tx.onerror = function () { reject(tx.error || new Error('Could not save a PDF page.')); };
-      });
-    });
-  }
-
-  function loadPdfPage(key) {
-    return openPdfDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction('pages', 'readonly');
-        var request = tx.objectStore('pages').get(key);
-        request.onsuccess = function () {
-          var entry = request.result;
-          resolve(typeof entry === 'string' ? { dataUrl: entry } : entry || null);
-        };
-        request.onerror = function () { reject(request.error || new Error('Could not load a PDF page.')); };
-      });
-    });
-  }
-
-  async function loadPdfRaster(key) {
-    return (await loadPdfPage(key))?.dataUrl;
-  }
-
-  function saveImageRaster(key, dataUrl) {
-    return openPdfDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction('images', 'readwrite');
-        tx.objectStore('images').put(dataUrl, key);
-        tx.oncomplete = resolve;
-        tx.onerror = function () { reject(tx.error || new Error('Could not save this image.')); };
-      });
-    });
-  }
-
-  function loadImageRaster(key) {
-    return openPdfDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction('images', 'readonly');
-        var request = tx.objectStore('images').get(key);
-        request.onsuccess = function () { resolve(request.result || null); };
-        request.onerror = function () { reject(request.error || new Error('Could not load this image.')); };
-      });
-    });
-  }
-
-  function removeAllImageRasters(noteId) {
-    return openPdfDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction('images', 'readwrite');
-        var store = tx.objectStore('images');
-        var request = store.openCursor();
-        request.onsuccess = function () {
-          var cursor = request.result;
-          if (!cursor) return;
-          if (String(cursor.key).indexOf(noteId + ':') === 0) cursor.delete();
-          cursor.continue();
-        };
-        tx.oncomplete = resolve;
-        tx.onerror = function () { reject(tx.error || new Error('Could not remove saved images.')); };
-      });
-    }).catch(function () {});
-  }
-
   var pdfWords = new Map(), pdfTextSelection = null, scanQueue = Promise.resolve();
   var pdfHighlights = document.getElementById('pdfHighlights');
   var pdfCopy = document.getElementById('copyPdfText');
@@ -1378,267 +1293,20 @@ window.NotesReady = (async function () {
     });
   }
 
-  function clipPage(context, top, width) {
-    width=width||PAGE_WIDTH;
-    context.beginPath();
-    if (context.roundRect) context.roundRect(0, top, width, PAGE_HEIGHT, PAGE_RADIUS);
-    else context.rect(0, top, width, PAGE_HEIGHT);
-    context.clip();
-  }
-
-
-
-  function drawStroke(stroke, darkPaper) {
-    if (!stroke.points || !stroke.points.length) return;
-    var erase = stroke.mode === 'erase', highlight = stroke.mode === 'highlight';
-    var faded = app.strokeErasePreview && app.penEraseHits.includes(stroke.id);
-    ctx.save();
-    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
-    ctx.lineCap = erase && stroke.brush === 'square' ? 'square' : highlight && stroke.flat ? 'butt' : 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = strokePaintWidth(stroke);
-    var colour = highlight ? stroke.color || app.highlightColor : inkForPaper(stroke.color || app.color, darkPaper);
-    ctx.strokeStyle = erase ? '#000' : faded ? (darkPaper ? '#c2b9cb' : '#9da6b7') : colour;
-    ctx.fillStyle = ctx.strokeStyle;
-    ctx.globalAlpha = erase ? 1 : highlight ? (stroke.opacity ?? .38) : ({
-      fine: .96, pencil: .66, marker: .78, dashed: .95, dotted: .95
-    }[stroke.style] || 1);
-    if (faded && !erase) ctx.globalAlpha *= .43;
-    applyStrokePattern(ctx, stroke.style);
-    if (highlight && !app.highlightOverlap) {
-      ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'destination-out';
-      paintInkPath(ctx, stroke.points, stroke.smooth);
-      ctx.restore();
-    }
-    paintInkPath(ctx, stroke.points, stroke.smooth);
-    ctx.restore();
-  }
-
-  var inkScene = {};
-  var inkBoundsCache = new WeakMap();
-  var inkFrame = 0, paintedInkPages = [];
-  function queueInkFrame() {
-    if (!inkFrame) inkFrame = requestAnimationFrame(drawAll);
-  }
-
-  function drawAll() {
-    if (inkFrame) cancelAnimationFrame(inkFrame);
-    inkFrame = 0;
-    var note = currentNote();
-    if (!note) return;
-    var infinite = displayMode() === 'canvas';
-    var shapes = inkScene.objects === note.objects ? inkScene.shapes :
-      note.objects.filter(function (object) { return object.type === 'shape'; });
-    var shapesChanged = !inkScene.shapes || shapes.length !== inkScene.shapes.length ||
-      shapes.some(function (shape, i) { return shape !== inkScene.shapes[i]; });
-    if (inkScene.strokes !== note.strokes || shapesChanged || inkScene.height !== note.pageHeight) {
-      var pages = Array.from({ length: note.pageHeight / PAGE_HEIGHT }, function () { return []; });
-      var items = note.strokes.concat(shapes);
-      items.sort(function (a, b) { return a.inkOrder - b.inkOrder; });
-      items.forEach(function (item) {
-        if (!inkBoundsCache.has(item)) inkBoundsCache.set(item, inkBounds(item));
-        var bounds = inkBoundsCache.get(item);
-        if (!bounds) return;
-        var first = inkPageAt(bounds.y, note.pageHeight);
-        var last = inkPageAt(bounds.y + bounds.h, note.pageHeight);
-        for (var index = first; index <= last; index += 1) pages[index].push(item);
-      });
-      var hasMarker = function (page) { return page.some(function (item) { return item.mode === 'highlight'; }); };
-      inkScene = { strokes: note.strokes, shapes: shapes, height: note.pageHeight, pages: pages, items: items,
-        markerPages: pages.map(hasMarker), canvasMarkers: hasMarker(items) };
-    }
-    inkScene.objects = note.objects;
-    var active = app.heldShape || app.heldHighlight || app.activeStroke || (app.shapePreview && shapeFromDrag(app.shapePreview));
-    var activeBounds = active && inkBounds(active);
-    var indices = infinite ? [0] : visiblePageIndices();
-    paintedInkPages = indices;
-    var erasing = active?.mode === 'erase';
-    var highlight = active?.mode === 'highlight';
-
-    function tileView(index) {
-      return infinite ?
-        { x: app.camera.x, y: app.camera.y, w: canvasScroller.clientWidth * pageScale(), h: canvasScroller.clientHeight * pageScale() } :
-        { x: 0, y: index * PAGE_HEIGHT, w: PAGE_WIDTH, h: PAGE_HEIGHT };
-    }
-
-    function drawLayer(layer, channel, live) {
-      var layerIndices = indices.filter(function (index) {
-        if (live) return boxesIntersect(activeBounds, tileView(index));
-        // Printing: an imported PDF page with nothing written on it needs no ink canvas at all (the PDF layer is the page), which
-        // halves the canvas memory, and large canvases are what a browser quietly leaves blank (5.23).
-        if (channel === 'ink') return !(app.printing && !infinite && pdfPageKey(note, index) && !(inkScene.pages[index] || []).length);
-        return infinite ? inkScene.canvasMarkers || highlight : inkScene.markerPages[index] || highlight && boxesIntersect(activeBounds, tileView(index));
-      });
-      canvasTiles(layer, layerIndices).forEach(function (tile, position) {
-        var index = layerIndices[position], view = tileView(index);
-        var items = live ? null : infinite ? inkScene.items : inkScene.pages[index];
-        var darkPaper = (app.paperDark ?? app.darkMode) && !app.printing && (infinite || !pdfPageKey(note, index));
-        var directHighlight = highlight && !app.highlightOverlap && channel === 'marker';
-        var preview = live || (erasing || directHighlight) && boxesIntersect(activeBounds, view) ? active : null;
-        var key = [items, view.x, view.y, view.w, view.h, tile.width, tile.height, darkPaper, app.highlightOverlap];
-        if (!preview && !app.strokeErasePreview && tile.renderKey?.every(function (part, i) { return part === key[i]; })) return;
-        tile.renderKey = preview || app.strokeErasePreview ? null : key;
-        drawInkRegion(tile, view, items || [], preview, darkPaper, !infinite, channel);
-      });
-    }
-
-    drawLayer(markerCanvas, 'marker', false);
-    drawLayer(canvas, 'ink', false);
-    if (highlight && app.highlightOverlap) drawLayer(markerPreview, 'marker', true);
-    else if (markerPreview.childElementCount) markerPreview.replaceChildren();
-    if (active && !highlight && !erasing) drawLayer(inkPreview, 'ink', true);
-    else if (inkPreview.childElementCount) inkPreview.replaceChildren();
-    drawWritingStrip();
-  }
-
-  var inkComposite;
-  function drawInkRegion(tile, view, items, active, darkPaper, roundPage, channel) {
-    if (channel) {
-      drawInkChannel(tile, view, items, active, darkPaper, roundPage, channel);
-      return;
-    }
-    if (!items.some(function (item) { return item.mode === 'highlight'; }) && active?.mode !== 'highlight') {
-      drawInkChannel(tile, view, items, active, darkPaper, roundPage, 'ink');
-      return;
-    }
-    drawInkChannel(tile, view, items, active, darkPaper, roundPage, 'marker');
-    inkComposite = inkComposite || document.createElement('canvas');
-    if (inkComposite.width !== tile.width) inkComposite.width = tile.width;
-    if (inkComposite.height !== tile.height) inkComposite.height = tile.height;
-    drawInkChannel(inkComposite, view, items, active, darkPaper, roundPage, 'ink');
-    tile.getContext('2d').drawImage(inkComposite, 0, 0);
-  }
-
-  function drawInkChannel(tile, view, items, active, darkPaper, roundPage, channel) {
-    ctx = tile.getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, tile.width, tile.height);
-    if (!view.w || !view.h) return;
-    ctx.save();
-    ctx.scale(tile.width / view.w, tile.height / view.h);
-    ctx.translate(-view.x, -view.y);
-    if (roundPage) clipPage(ctx, view.y,view.w);
-    function onChannel(item) {
-      return item.mode === 'erase' || (item.mode === 'highlight') === (channel === 'marker');
-    }
-    items.forEach(function (item) {
-      if (!onChannel(item)) return;
-      if (!inkBoundsCache.has(item)) inkBoundsCache.set(item, inkBounds(item));
-      if (boxesIntersect(inkBoundsCache.get(item), view)) paintInkItem(item, darkPaper);
-    });
-    if (active && onChannel(active)) paintInkItem(active, darkPaper);
-    ctx.restore();
-  }
-
-  function inkBounds(item) {
-    return item.type === 'shape' ? objectBounds(item) : strokeBounds(item);
-  }
-
-  function paintInkItem(item, darkPaper) {
-    if (item.type === 'shape') drawShape(item, darkPaper);
-    else drawStroke(item, darkPaper);
-  }
-
-  var shapeRaster;
-  function drawShape(shape, darkPaper) {
-    var greyed = app.strokeErasePreview && app.penEraseHits.includes(shape.id);
-    if (!shape.cuts || !shape.cuts.length) {
-      paintShape(ctx, shape, greyed, darkPaper);
-      return;
-    }
-    // Mask one shape at a time so a cut moves with its outline.
-    var box = objectBounds(shape);
-    var scale = Math.min(1, 2048 / Math.max(box.w, box.h));
-    shapeRaster = shapeRaster || document.createElement('canvas');
-    shapeRaster.width = Math.ceil(box.w * scale);
-    shapeRaster.height = Math.ceil(box.h * scale);
-    var raster = shapeRaster.getContext('2d');
-    raster.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
-    paintShape(raster, shape, greyed, darkPaper);
-    raster.globalCompositeOperation = 'destination-out';
-    raster.lineCap = raster.lineJoin = 'round';
-    raster.fillStyle = raster.strokeStyle = '#000';
-    shape.cuts.forEach(function (cut) {
-      raster.save();
-      raster.translate(shape.x + (shape.flipX ? shape.w : 0), shape.y + (shape.flipY ? shape.h : 0));
-      raster.scale((shape.flipX ? -1 : 1) * shape.w / cut.w, (shape.flipY ? -1 : 1) * shape.h / cut.h);
-      raster.lineWidth = cut.width;
-      raster.lineCap = cut.brush === 'square' ? 'square' : 'round';
-      paintInkPath(raster, cut.points);
-      raster.restore();
-    });
-    ctx.drawImage(shapeRaster, box.x, box.y, shapeRaster.width / scale, shapeRaster.height / scale);
-  }
-
-  var fillBlooms=new WeakMap();
-  function clipFillBloom(context, shape) {
-    var fx=fillBlooms.get(shape);if(!fx)return;
-    var progress=Math.min(1,(performance.now()-fx.start)/390);
-    context.beginPath();context.arc(fx.x,fx.y,Math.max(.01,fx.radius*(1-(1-progress)**2)),0,2*Math.PI);context.clip();
-  }
-  function animateFill(shape,point) {
-    if(!app.interfaceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    var fx={x:point.x,y:point.y,radius:Math.hypot(shape.w,shape.h)+4,start:performance.now()};
-    fillBlooms.set(shape,fx);
-    function animate(t){
-      if(t-fx.start>=390)fillBlooms.delete(shape);
-      canvas.querySelectorAll('[data-tile]').forEach(function(tile){tile.renderKey=null;});
-      queueInkFrame();
-      if(fillBlooms.has(shape))requestAnimationFrame(animate);
-    }
-    requestAnimationFrame(animate);
-  }
-  function paintShape(context, shape, greyed, darkPaper) {
-    context.save();
-    context.globalCompositeOperation = 'source-over';
-    context.strokeStyle = greyed ? (darkPaper ? '#b1a8b7' : '#9da6b7') : inkForPaper(shape.color || app.color, darkPaper);
-    context.globalAlpha = greyed ? (darkPaper ? .46 : .34) : 1;
-    context.lineWidth = shape.lineWidth || 4;
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
-    applyStrokePattern(context, shape.style);
-    context.beginPath();
-    shapePaths(shape).forEach(function (path) {
-      context.moveTo(path[0].x, path[0].y);
-      for (var i = 1; i < path.length; i += 1) context.lineTo(path[i].x, path[i].y);
-      if (path[0] === path[path.length - 1] || ['ellipse', 'circle'].includes(shape.shape)) context.closePath();
-    });
-    if (shape.fill) {
-      context.fillStyle=shape.fill;
-      if(shape.shape==='region') {
-        clipFillBloom(context,shape);
-        // Paint behind any ink already on this layer so the outline always stays on top of the fill.
-        context.globalCompositeOperation='destination-over';
-        context.translate(shape.x+(shape.flipX?shape.w:0),shape.y+(shape.flipY?shape.h:0));
-        context.scale((shape.flipX?-1:1)*shape.w/Math.max(1,shape.regionW),(shape.flipY?-1:1)*shape.h/Math.max(1,shape.regionH));
-        context.beginPath();(shape.boxes||[]).forEach(function(rect){context.rect(rect[0],rect[1],rect[2],rect[3]);});context.fill();
-        context.restore();return;
+  var inkRenderer = window.NotesInkRenderer.create({
+    state: app, layers: { canvas, markerCanvas, inkPreview, markerPreview },
+    pageHeight: PAGE_HEIGHT, pageRadius: PAGE_RADIUS,
+    currentNote, isInfinite: function () { return displayMode() === 'canvas'; },
+    visiblePageIndices, canvasTiles, inkPageAt, objectBounds, inkForPaper, afterDraw: drawWritingStrip,
+    viewForPage: function (index, infinite) {
+      if (infinite) {
+        var scale = pageScale();
+        return { x: app.camera.x, y: app.camera.y, w: canvasScroller.clientWidth * scale, h: canvasScroller.clientHeight * scale };
       }
-      if(fillBlooms.has(shape)){
-        var outline=new Path2D();shapePaths(shape).forEach(function(path){outline.moveTo(path[0].x,path[0].y);path.slice(1).forEach(function(p){outline.lineTo(p.x,p.y);});outline.closePath();});
-        context.save();clipFillBloom(context,shape);context.fill(outline);context.restore();
-        context.stroke(outline);context.restore();return;
-      }
-      context.fill();
+      return { x: 0, y: index * PAGE_HEIGHT, w: PAGE_WIDTH, h: PAGE_HEIGHT };
     }
-    context.stroke();
-    var label = shape.label;
-    if (!label && shape.shape === 'angle') {
-      var [first, vertex, second] = shapePaths(shape)[0];
-      var a = Math.atan2(first.y - vertex.y, first.x - vertex.x);
-      var b = Math.atan2(second.y - vertex.y, second.x - vertex.x);
-      label = Math.round(Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI) + '°';
-    }
-    if (label) {
-      context.font = '600 15px system-ui';
-      context.fillStyle = context.strokeStyle;
-      context.textAlign = 'center';
-      context.fillText(label, shape.x + shape.w / 2, shape.y - 6);
-    }
-    context.restore();
-  }
+  });
+  var { drawAll, queueInkFrame, drawInkRegion, inkBounds, cachedInkBounds, animateFill } = inkRenderer;
 
   function recordShapeCuts(note, eraser) {
     var eraseBounds = strokeBounds(eraser);
@@ -1741,14 +1409,12 @@ window.NotesReady = (async function () {
     var hits = new Set(app.penEraseHits), sweep = sweepBounds(previous, point, radius);
     note.strokes.forEach(function (stroke) {
       if (hits.has(stroke.id) || stroke.mode === 'erase') return;
-      if (!inkBoundsCache.has(stroke)) inkBoundsCache.set(stroke, strokeBounds(stroke));
-      if (boxesIntersect(inkBoundsCache.get(stroke), sweep) && strokeHitsSweep(stroke, previous, point, radius)) hits.add(stroke.id);
+      if (boxesIntersect(cachedInkBounds(stroke), sweep) && strokeHitsSweep(stroke, previous, point, radius)) hits.add(stroke.id);
     });
     note.objects.forEach(function (object) {
       if (object.type !== 'shape' || hits.has(object.id)) return;
-      if (!inkBoundsCache.has(object)) inkBoundsCache.set(object, objectBounds(object));
       var limit = radius + (object.lineWidth || 4) / 2;
-      if (boxesIntersect(inkBoundsCache.get(object), sweep) && shapePaths(object).some(function (path) {
+      if (boxesIntersect(cachedInkBounds(object), sweep) && shapePaths(object).some(function (path) {
         return pathHitsSweep(path, previous, point, limit);
       })) hits.add(object.id);
     });
@@ -3957,417 +3623,11 @@ window.NotesReady = (async function () {
     return icon;
   }
 
-  var graphFunctions = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'asin', 'acos', 'atan', 'asec', 'acsc', 'acot',
-    'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'abs', 'sqrt', 'cbrt', 'exp', 'log', 'log2', 'log10',
-    'floor', 'ceil', 'round', 'sign', 'min', 'max', 'factorial', 'nthRoot'];
-  var graphSymbols = ['x', 'a', 'b', 'c', 'pi', 'e', 'tau'];
-  var functionNames = graphFunctions.concat('ln').sort(function (a, b) { return b.length - a.length; }).join('|');
-  var bareArgument = '(?:(?:\\d+(?:\\.\\d*)?|\\.\\d+)\\s*)?(?:pi|tau|[xyabce])|\\d+(?:\\.\\d+)?';
-  var shorthandFunction = new RegExp(
-    '(?<![A-Za-z_])([abcxy]*?)(' + functionNames + ')' +
-    '(?:\\s*(' + bareArgument + ')(?![\\w.])|(?=\\s*\\())', 'gi'
-  );
-
-  function expandMathShorthand(source, graph) {
-    return source.replace(shorthandFunction, function (whole, prefix, name, argument) {
-      var actualName = name.toLowerCase() === 'nthroot' ? 'nthRoot' : name.toLowerCase();
-      if (argument && ['min', 'max', 'nthRoot'].includes(actualName)) return whole;
-      return (prefix ? prefix.split('').join('*') + '*' : '') + actualName + (argument ? '(' + argument.trim() + ')' : '');
-    }).replace(/(?<![A-Za-z_])([abcxy]{2,})(?![\w])/g, function (product) {
-      return product.split('').join('*');
-    }).replace(graph ? /\b(x|y|a|b|c|pi|tau|e)(?=\s*\()/g : /\b(x|y)(?=\s*\()/g, '$1*');
-  }
-
-  function validateGraphNode(node, allowY) {
-    if (!node) return false;
-    function valid(child) { return validateGraphNode(child, allowY); }
-    if (node.isConstantNode) return typeof node.value === 'number' && Number.isFinite(node.value);
-    if (node.isSymbolNode) return graphSymbols.includes(node.name) || allowY && node.name === 'y';
-    if (node.isParenthesisNode) return valid(node.content);
-    if (node.isOperatorNode) return ['+', '-', '*', '/', '^', '%', '!'].includes(node.op) && node.args.every(valid);
-    return node.isFunctionNode && node.fn?.isSymbolNode && graphFunctions.includes(node.fn.name) && node.args.every(valid);
-  }
-
-  function compileGraphExpression(expression, allowRelation) {
-    if (!window.math) throw new Error('Graph tools could not load. Check your connection and try again.');
-    var source = String(expression || '').trim();
-    if (!source || source.length > 320 || /[\r\n]/.test(source)) throw new Error('Enter one expression up to 320 characters.');
-    var sides = source.split(/(?<![<>=!])={1,2}(?!=)/);
-    if (sides.length > 2) throw new Error('Use one equals sign per graph.');
-
-    function compile(source, allowY) {
-      var clean = expandMathShorthand(normaliseEquation(source.trim()), true).replace(/\bln\s*\(/g, 'log(');
-      if (!clean) throw new Error('Fill in both sides of the equation.');
-      var node;
-      try { node = window.math.parse(clean); }
-      catch (error) { throw new Error('Check the brackets and operators in the expression.'); }
-      if (!validateGraphNode(node, allowY)) {
-        throw new Error(allowY ? 'Use x, y, a, b, c, numbers and standard maths functions.' :
-          'Use x, a, b, c, numbers and standard maths functions.');
-      }
-      return { expression: clean, node: node, code: node.compile() };
-    }
-
-    if (sides.length === 1) return compile(sides[0], false);
-    var left = sides[0].trim(), right = sides[1].trim();
-    if (/^(?:[A-Z]|[dfghsuvzw]|[A-Za-z]\s*\(\s*(?:[A-Za-z]|theta)\s*\))$/.test(left)) {
-      try {
-        var declaration=declaredFunction(parseMathAction(source));
-        if (declaration) {
-          var variable=declaration.variable || 'x';
-          var body=declaration.body.transform(function(part) {
-            return part.isSymbolNode && part.name===variable ? new window.math.SymbolNode('x') : part;
-          });
-          return compile(body.toString(),false);
-        }
-      }catch (error) { /* Not a function definition; compiled as a plain expression below. */ }
-    }
-    if (/^[a-z]\s*\(\s*x\s*\)$/i.test(left) && !/^[xyabce]\b/i.test(left)) return compile(right, false);
-    if (left === 'y' || right === 'y') {
-      try { return compile(left === 'y' ? right : left, false); }
-      catch (error) { if (!allowRelation) throw error; }
-    }
-    if (!allowRelation) throw new Error('Enter a function of x.');
-    var lhs = compile(left, true), rhs = compile(right, true);
-    var hasCoordinate = false;
-    [lhs, rhs].forEach(function (side) {
-      side.node.traverse(function (node) { if (node.isSymbolNode && ['x', 'y'].includes(node.name)) hasCoordinate = true; });
-    });
-    if (!hasCoordinate) throw new Error('Include x or y in the relation.');
-    return { expression: lhs.expression + ' = ' + rhs.expression, relation: [lhs, rhs] };
-  }
-
-  function graphExpressionLatex(compiled) {
-    return compiled.node.toTex({ handler: formatEquationNode, parenthesis: 'auto' });
-  }
-
-  function prepareGraph(spec, compiled) {
-    compiled = compiled || compileGraphExpression(spec.expression, true);
-    var params = Object.assign({ a: 1, b: 0, c: 0 }, spec.params);
-    if (compiled.relation) {
-      var [left, right] = compiled.relation;
-      return {
-        expression: compiled.expression,
-        formulaLatex: graphExpressionLatex(left) + ' = ' + graphExpressionLatex(right),
-        relation: function (x, y) { return evaluateCompiled(left.code, x, params, y) - evaluateCompiled(right.code, x, params, y); }
-      };
-    }
-    var wave = graphWave(compiled.node, params);
-    var fn = function (x) {
-      if (spec.timeAxis && x < 0) return NaN;
-      return evaluateCompiled(compiled.code, x, params);
-    };
-    var needDerivative = spec.roots || spec.derivative || spec.secondDerivative || spec.turning || spec.tangent || spec.hoverTangent || spec.inflection;
-    var derivativeCode = null;
-    var secondDerivativeCode = null;
-    if (needDerivative) {
-      try {
-        var derivativeNode = window.math.derivative(compiled.node, 'x');
-        if (validateGraphNode(derivativeNode)) {
-          derivativeCode = derivativeNode.compile();
-          if (spec.secondDerivative || spec.inflection) {
-            var secondDerivativeNode = window.math.derivative(derivativeNode, 'x');
-            if (validateGraphNode(secondDerivativeNode)) secondDerivativeCode = secondDerivativeNode.compile();
-          }
-        }
-      } catch (derivativeError) {}
-    }
-    var derivativeFn = derivativeCode ? function (x) {
-      if (wave?.kind === 'sinc' && x === 0 || spec.timeAxis && x < 0) return NaN;
-      if (wave?.kind === 'sinc' && Math.abs(wave.frequency * x) < 1e-4) return -wave.amplitude * wave.frequency ** 3 * x / 3;
-      return evaluateCompiled(derivativeCode, x, params);
-    } : null;
-    var secondDerivativeFn = secondDerivativeCode ? function (x) {
-      if (wave?.kind === 'sinc' && x === 0 || spec.timeAxis && x < 0) return NaN;
-      if (wave?.kind === 'sinc' && Math.abs(wave.frequency * x) < 1e-4) return -wave.amplitude * wave.frequency ** 3 / 3;
-      return evaluateCompiled(secondDerivativeCode, x, params);
-    } : null;
-    var bounds = graphAreaBounds(spec);
-    var exactArea = spec.area && window.MathpadMath?.reciprocalQuadratic(compiled.node, 'x');
-    var area;
-    if (exactArea) {
-      var [from, to] = bounds, factor = exactArea.gain, offset = exactArea.offset, spread = exactArea.spread;
-      var signed = factor * (Math.atan((to + offset) / spread) - Math.atan((from + offset) / spread));
-      area = { signed: signed, total: Math.abs(signed), exactSigned: true };
-    } else if (spec.area) {
-      // A removable hole contributes no area. Its limiting value belongs only in quadrature.
-      var integrand = wave?.kind === 'sinc' ? function (x) { return x === 0 ? wave.amplitude * wave.frequency : fn(x); } : fn;
-      area = estimateGraphArea(integrand, bounds, spec.timeAxis ? null : wave);
-    }
-    return {
-      hole: wave?.kind === 'sinc' ? { x: 0, y: wave.amplitude * wave.frequency } : null,
-      fn: fn, expression: compiled.expression, derivative: derivativeFn, secondDerivative: secondDerivativeFn,
-      formulaLatex: graphExpressionLatex(compiled),
-      areaBounds: bounds, area: area || null
-    };
-  }
-
-  function graphAreaSummary(area, bounds) {
-    var total = Number.isFinite(area.total) ? 'Shaded area ≈ ' + formatCoordinate(area.total) :
-      area.total === Infinity ? 'Shaded area = ∞' : 'Shaded area could not be estimated';
-    var sign = app.exactValues && area.exactSigned && window.MathpadMath.exactNumber(area.signed) ? ' = ' : ' ≈ ';
-    var signed = Number.isFinite(area.signed) ? 'Signed integral' + sign + formatCoordinate(area.signed) :
-      area.divergent ? 'Signed integral diverges' :
-        bounds.every(Number.isFinite) ? 'Check for a break or asymptote within the bounds' : 'Could not confirm convergence at infinity';
-    return [total, signed];
-  }
-
-  function makeGraphVisualization(spec, model) {
-    var svg = svgElement('svg', { viewBox: '0 0 ' + GRAPH_WIDTH + ' ' + GRAPH_HEIGHT, 'aria-hidden': 'true' });
-    var plot = GRAPH_PLOT;
-    var xMin = spec.xMin, xMax = spec.xMax, yMin = spec.yMin, yMax = spec.yMax;
-    if (!validGraphRange(spec)) throw new Error('This graph view is out of range.');
-    var fn = model.fn, derivativeFn = model.derivative, secondDerivativeFn = model.secondDerivative;
-    var px = function (x) { return plot.x + (x - xMin) / (xMax - xMin) * plot.w; };
-    var py = function (y) { return plot.y + (yMax - y) / (yMax - yMin) * plot.h; };
-    var clampY = function (y) { return Math.max(-2000, Math.min(2000, py(y))); };
-    var markers = [];
-    var clipId = 'plot-' + makeId();
-    var defs = svgElement('defs');
-    var clip = svgElement('clipPath', { id: clipId });
-    clip.appendChild(svgElement('rect', { x: plot.x, y: plot.y, width: plot.w, height: plot.h }));
-    defs.appendChild(clip);
-    svg.appendChild(defs);
-    function appendPlotNode(node) {
-      node.setAttribute('clip-path', 'url(#' + clipId + ')');
-      svg.appendChild(node);
-    }
-    function addMarker(kind, x, y, fill) {
-      if (!Number.isFinite(y) || x < xMin || x > xMax || y < yMin || y > yMax) return;
-      var existing = markers.find(function (marker) {
-        return Math.abs(marker.x - x) < (xMax - xMin) * 1e-7 && Math.abs(marker.y - y) < (yMax - yMin) * 1e-7;
-      });
-      if (existing) {
-        existing.labels.push(kind);
-        return;
-      }
-      var circle = svgElement('circle', { cx: px(x), cy: py(y), r: 5.4, fill: fill, class: 'graph-marker' });
-      markers.push({ x: x, y: y, labels: [kind], element: circle });
-    }
-    svg.appendChild(svgElement('rect', { x: plot.x, y: plot.y, width: plot.w, height: plot.h, fill: 'var(--panel)' }));
-    var xStep = niceStep(xMax - xMin, 8), yStep = niceStep(yMax - yMin, 7);
-    if (app.exactValues && /\b(?:sin|cos|tan|sec|cot|csc)\s*\(/.test(model.expression || '')) {
-      var wanted = (xMax - xMin) / 8;
-      var radians = [1/12, 1/8, 1/6, 1/4, 1/3, 1/2, 1, 2, 3, 4, 6, 8].map(function (f) { return f * Math.PI; });
-      if (wanted >= radians[0] * .7 && wanted <= radians.at(-1) * 1.5) {
-        xStep = radians.reduce(function (best, step) {
-          return Math.abs(Math.log(step / wanted)) < Math.abs(Math.log(best / wanted)) ? step : best;
-        });
-      }
-    }
-    var firstX = Math.ceil(xMin / xStep), firstY = Math.ceil(yMin / yStep);
-    for (var xi = 0; xi <= 12; xi += 1) {
-      var xt = (firstX + xi) * xStep;
-      if (xt > xMax + xStep * .001) break;
-      var gx = px(xt);
-      svg.appendChild(svgElement('line', { x1: gx, y1: plot.y, x2: gx, y2: plot.y + plot.h, stroke: 'var(--plot-grid)', 'stroke-width': 1 }));
-      if (xt !== 0) {
-        var tickY = Math.min(plot.y + plot.h, Math.max(plot.y, py(0))) + 5;
-        svg.appendChild(svgElement('text', { x: gx, y: tickY, 'text-anchor': 'middle', class: 'graph-axis graph-axis-x' }, formatGraphTick(xt, xStep)));
-      }
-    }
-    for (var yi = 0; yi <= 12; yi += 1) {
-      var yt = (firstY + yi) * yStep;
-      if (yt > yMax + yStep * .001) break;
-      var gy = py(yt);
-      svg.appendChild(svgElement('line', { x1: plot.x, y1: gy, x2: plot.x + plot.w, y2: gy, stroke: 'var(--plot-grid)', 'stroke-width': 1 }));
-      if (yt !== 0) {
-        svg.appendChild(svgElement('text', { x: plot.x - 7, y: gy, 'text-anchor': 'end', class: 'graph-axis graph-axis-y' }, formatGraphTick(yt, yStep)));
-      }
-    }
-    if (spec.timeAxis) {
-      svg.appendChild(svgElement('text', { x: plot.x + plot.w / 2, y: GRAPH_HEIGHT - 8, 'text-anchor': 'middle', class: 'graph-axis' }, 'Time (s)'));
-    }
-    if (xMin <= 0 && xMax >= 0) svg.appendChild(svgElement('line', { x1: px(0), y1: plot.y, x2: px(0), y2: plot.y + plot.h, stroke: 'var(--plot-axis)', 'stroke-width': 1.35 }));
-    if (yMin <= 0 && yMax >= 0) svg.appendChild(svgElement('line', { x1: plot.x, y1: py(0), x2: plot.x + plot.w, y2: py(0), stroke: 'var(--plot-axis)', 'stroke-width': 1.35 }));
-    if (model.relation) {
-      var relation = model.relation, segments = traceRelation(spec, relation);
-      var contour = segments.map(function (segment) {
-        return segment.map(function (point, i) { return (i ? 'L' : 'M') + px(point.x).toFixed(2) + ' ' + py(point.y).toFixed(2); }).join(' ');
-      }).join(' ');
-      if (contour) appendPlotNode(svgElement('path', { d: contour, fill: 'none', stroke: 'var(--plot-primary)',
-        'stroke-width': 2.8, 'stroke-linecap': 'round' }));
-      if (spec.roots && yMin <= 0 && yMax >= 0) {
-        findRoots(function (x) { return relation(x, 0); }, xMin, xMax, 460).slice(0, 12).forEach(function (x) {
-          addMarker('x-intercept', x, 0, 'var(--plot-intercept)');
-        });
-      }
-      if (spec.yIntercept && xMin <= 0 && xMax >= 0) {
-        findRoots(function (y) { return relation(0, y); }, yMin, yMax, 460).slice(0, 12).forEach(function (y) {
-          addMarker('y-intercept', 0, y, 'var(--plot-intercept)');
-        });
-      }
-      markers.forEach(function (marker) { appendPlotNode(marker.element); });
-      return { svg: svg, markers: markers, px: px, py: py, relationSegments: segments,
-        summary: contour ? 'Relation in x and y' : 'No curve found in this view' };
-    }
-    var summary = [];
-    if (!derivativeFn && (spec.derivative || spec.turning)) summary.push('The symbolic derivative is unavailable for this function.');
-    if (spec.area) {
-      var [from, to] = model.areaBounds;
-      var a = Math.max(xMin, Math.min(from, to)), b = Math.min(xMax, Math.max(from, to));
-      summary.push(...graphAreaSummary(model.area, model.areaBounds));
-      if (a < b) {
-        var baseline = clampY(0), path = '', previousX, previousY;
-        function closeArea() {
-          if (path) appendPlotNode(svgElement('path', {
-            d: path + ' L ' + px(previousX) + ' ' + baseline + ' Z',
-            fill: 'var(--plot-primary)', 'fill-opacity': .19
-          }));
-          path = '';
-        }
-        for (var ai = 0; ai <= 330; ai += 1) {
-          var ax = a + (b - a) * ai / 330, ay = fn(ax);
-          if (!Number.isFinite(ay)) { closeArea(); previousY = NaN; continue; }
-          if (hasJump(fn, previousX, previousY, ax, ay)) closeArea();
-          if (!path) path = 'M ' + px(ax) + ' ' + baseline;
-          path += ' L ' + px(ax).toFixed(2) + ' ' + clampY(ay).toFixed(2);
-          previousX = ax;
-          previousY = ay;
-        }
-        closeArea();
-      }
-    }
-
-    function hasJump(func, x0, y0, x1, y1) {
-      return window.MathpadGraphInspection.curveBreak(func, x0, y0, x1, y1, yMax - yMin);
-    }
-
-    function plotFunction(func, color, strokeWidth, dash) {
-      var d = '', started = false, lastX, lastY;
-      var samples = 900;
-      for (var i = 0; i <= samples; i += 1) {
-        var x = xMin + (xMax - xMin) * i / samples;
-        var y = func(x);
-        if (!Number.isFinite(y)) { started = false; lastY = NaN; continue; }
-        if (hasJump(func, lastX, lastY, x, y)) started = false;
-        d += (started ? ' L ' : ' M ') + px(x).toFixed(2) + ' ' + clampY(y).toFixed(2);
-        started = true;
-        lastX = x;
-        lastY = y;
-      }
-      if (d) appendPlotNode(svgElement('path', { d: d, fill: 'none', stroke: color, 'stroke-width': strokeWidth,
-        'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': dash || '' }));
-    }
-    plotFunction(fn, 'var(--plot-primary)', 2.8);
-    if (model.hole && xMin <= 0 && xMax >= 0 && model.hole.y >= yMin && model.hole.y <= yMax) {
-      appendPlotNode(svgElement('circle', { cx: px(0), cy: py(model.hole.y), r: 3.6, fill: 'var(--panel)', stroke: 'var(--plot-primary)', 'stroke-width': 1.5 }));
-      summary.push('Open circle at x = 0, where the expression is undefined.');
-    }
-    if (spec.derivative && derivativeFn) {
-      plotFunction(derivativeFn, 'var(--plot-derivative)', 1.8, '6 5');
-      summary.push('f′(x) is shown as the purple curve.');
-    }
-    if (spec.secondDerivative && secondDerivativeFn) {
-      plotFunction(secondDerivativeFn, 'var(--plot-second-derivative)', 1.8, '3 5');
-      summary.push('f″(x) is shown as the orange curve.');
-    } else if ((spec.secondDerivative || spec.inflection) && !secondDerivativeFn) {
-      summary.push('The second derivative was not available for this function.');
-    }
-    if (spec.tangent) {
-      var x0 = Number(spec.tangentX), anchor = { x: x0, y: fn(x0) };
-      var direction = window.MathpadGraphInspection.tangentAt(model, anchor, spec);
-      var ends = window.MathpadGraphInspection.clipLine(anchor, direction, spec);
-      if (ends) {
-        appendPlotNode(svgElement('line', { x1: px(ends[0].x), y1: py(ends[0].y), x2: px(ends[1].x), y2: py(ends[1].y),
-          stroke: 'var(--plot-tangent)', 'stroke-width': 1.8, 'stroke-dasharray': '7 5' }));
-        addMarker('Tangent', x0, anchor.y, 'var(--plot-tangent)');
-      }
-      if (direction) summary.push('Tangent at x = ' + formatCoordinate(x0) +
-        (direction.dx === 0 ? ' is vertical.' : ', slope ≈ ' + Number((direction.dy / direction.dx).toPrecision(5))));
-      else summary.push('The tangent is undefined at this x value.');
-    }
-    var analysisSteps = 580;
-    var analysisDelta = Math.max(1e-8, (xMax - xMin) / 10000);
-    if (spec.roots) {
-      var roots = findRoots(fn, xMin, xMax, analysisSteps);
-      if (derivativeFn) {
-        findRoots(derivativeFn, xMin, xMax, analysisSteps).forEach(function (candidate) {
-          if (Math.abs(fn(candidate)) < 1e-8 && !roots.some(function (root) { return Math.abs(root - candidate) < analysisDelta; })) roots.push(candidate);
-        });
-        roots.sort(function (left, right) { return left - right; });
-      }
-      if (yMin <= 0 && yMax >= 0) roots.slice(0, 12).forEach(function (root) {
-        addMarker('x-intercept', root, 0, 'var(--plot-intercept)');
-      });
-      summary.push('x-intercepts: ' + (roots.length ? roots.slice(0, 6).map(function (root) { return formatCoordinate(root); }).join(', ') : 'none found in this range'));
-    }
-    if (spec.turning && derivativeFn) {
-      var turning = findRoots(derivativeFn, xMin, xMax, analysisSteps).filter(function (root) {
-        return derivativeFn(root - analysisDelta) * derivativeFn(root + analysisDelta) < 0 && Number.isFinite(fn(root));
-      });
-      turning.slice(0, 10).forEach(function (root) {
-        var kind = derivativeFn(root - analysisDelta) > 0 ? 'Local maximum' : 'Local minimum';
-        addMarker(kind, root, fn(root), 'var(--plot-turning)');
-      });
-      summary.push('Turning points: ' + (turning.length ? turning.slice(0, 5).map(function (root) {
-        var kind = derivativeFn(root - analysisDelta) > 0 ? 'max' : 'min';
-        return kind + ' (' + formatCoordinate(root) + ', ' + formatCoordinate(fn(root)) + ')';
-      }).join(', ') : 'none found in this range'));
-    }
-    var yIntercept = fn(0);
-    if (spec.yIntercept !== false && Number.isFinite(yIntercept) && yMin <= yIntercept && yIntercept <= yMax && xMin <= 0 && xMax >= 0) {
-      addMarker('y-intercept', 0, yIntercept, 'var(--plot-intercept)');
-      summary.push('y-intercept: (0, ' + formatCoordinate(yIntercept) + ')');
-    }
-    if (spec.inflection && secondDerivativeFn) {
-      var inflections = findRoots(secondDerivativeFn, xMin, xMax, analysisSteps).filter(function (root) {
-        return secondDerivativeFn(root - analysisDelta) * secondDerivativeFn(root + analysisDelta) < 0 && Number.isFinite(fn(root));
-      });
-      inflections.slice(0, 10).forEach(function (root) {
-        addMarker('Inflection point', root, fn(root), 'var(--plot-tangent)');
-      });
-      summary.push('Inflection points: ' + (inflections.length ? inflections.slice(0, 5).map(function (root) {
-        return '(' + root.toPrecision(3) + ', ' + fn(root).toPrecision(3) + ')';
-      }).join(', ') : 'none found in this range'));
-    }
-    markers.forEach(function (marker) { appendPlotNode(marker.element); });
-    return { svg: svg, markers: markers, px: px, py: py, summary: summary.join('\n') };
-  }
-
-  function formatCoordinate(value, latex) {
-    if (value === Infinity) return latex ? '\\infty' : '∞';
-    if (value === -Infinity) return latex ? '-\\infty' : '−∞';
-    var exact = app.exactValues && window.MathpadMath.exactNumber(value);
-    if (exact) return latex ? exact.latex : exact.text;
-    var decimal = String(Number(value.toPrecision(4))); // four significant figures keep readouts readable; exact values cover the rest
-    return latex ? decimal : decimal.replaceAll('-', '−');
-  }
-
-  function formatGraphTick(value, step) {
-    var exact = app.exactValues && window.MathpadMath.exactNumber(value, true);
-    if (exact) return exact.text;
-    var digits = Math.max(3, Math.min(15, Math.ceil(Math.log10(Math.abs(value) / step)) + 2));
-    return String(Number(value.toPrecision(digits))).replaceAll('-', '−');
-  }
-
   function refreshGraphReadouts() {
     document.querySelectorAll('.graph-object').forEach(function (card) {
       card.dispatchEvent(new Event('refresh-graph-values'));
     });
     if (graphDialog.open) updateGraphPreview();
-  }
-
-  function updateGraphLabels(plot) {
-    if (!plot) return; // a graph still waiting for the maths engine has no plot yet
-    var scale = Math.min(plot.clientWidth / GRAPH_WIDTH, plot.clientHeight / GRAPH_HEIGHT);
-    if (scale) plot.style.setProperty('--axis-font', Math.max(12, Math.min(22, 10 / scale)) + 'px');
-  }
-
-  function graphPointer(svg, event) {
-    var rect = svg.getBoundingClientRect();
-    var scale = Math.min(rect.width / GRAPH_WIDTH, rect.height / GRAPH_HEIGHT);
-    if (!scale) return null;
-    return {
-      x: (event.clientX - rect.left - (rect.width - GRAPH_WIDTH * scale) / 2) / scale,
-      y: (event.clientY - rect.top - (rect.height - GRAPH_HEIGHT * scale) / 2) / scale,
-      scale: scale
-    };
-  }
-
-  function inGraphPlot(point) {
-    return point && point.x >= GRAPH_PLOT.x && point.x <= GRAPH_PLOT.x + GRAPH_PLOT.w &&
-      point.y >= GRAPH_PLOT.y && point.y <= GRAPH_PLOT.y + GRAPH_PLOT.h;
   }
 
   // When the maths engine arrives, graphs in the second notebook and the Pages panel are drawn again too.
@@ -4919,176 +4179,6 @@ window.NotesReady = (async function () {
         showGraphChange(insertGraphObject(spec, null, true, position));
       });
     }
-  }
-
-  function graphInputFromLatex(latex) {
-    var expression = latex
-      .replace(/\\(?:left|right)\b/g, '')
-      .replace(/\\(?:operatorname|mathrm|mathit|mathbf|mathsf)\s*\{([a-z]+)\}/gi, '$1')
-      .replace(/\\(?:[,;! ]|qquad\b|quad\b)/g, ' ')
-      .replace(/~/g, ' ')
-      .replace(/\\(?:cdot|times)\b/g, '*')
-      .replace(/\\div\b/g, '/')
-      .replace(/\\(pi|tau|theta)\b/g, ' $1 ')
-      .replace(/\\([a-z]+)\b/g,function(command,name){
-        return name.length>1 && window.MathpadMath.variableName(name) ? ' '+name+' ' : command;
-      })
-      .replace(/\\infty\b/g, '∞')
-      .replace(/\\(sin|cos|tan)\s*\^\{\s*-1\s*\}(?=\s*\()/g, 'a$1')
-      .replace(/\\log\s*_\{(2|10)\}(?=\s*\()/g, 'log$1')
-      .replace(/\\(sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|arcsin|arccos|arctan|exp|ln|log|min|max)\b/g, '$1 ')
-      .replace(/\barc(sin|cos|tan)\b/g, 'a$1');
-    // Convert the innermost fraction, radical, or power first so nesting keeps its meaning.
-    while (expression.includes('{')) {
-      var converted = expression
-        .replace(/\\(?:frac|dfrac|tfrac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '(($1)/($2))')
-        .replace(/\\sqrt\[(\d+)\]\s*\{([^{}]*)\}/g, 'nthRoot($2,$1)')
-        .replace(/\\sqrt\s*\{([^{}]*)\}/g, 'sqrt($1)')
-        .replace(/\^\s*\{([^{}]*)\}/g, '^($1)')
-        .replace(new RegExp('(' + functionNames + ')\\s*\\{([^{}]*)\\}', 'gi'), '$1($2)')
-        .replace(/\{([^{}]*)\}(?=\s*\^)/g, '($1)');
-      if (converted === expression) break;
-      expression = converted;
-    }
-    return expression;
-  }
-
-  function integralGraphOptions(expression, lower, upper) {
-    function boundValue(bound) {
-      var node = window.math.parse(expandMathShorthand(normaliseEquation(bound), true));
-      var simple = unwrappedGraphNode(node);
-      function isInfinity(part) {
-        part = unwrappedGraphNode(part);
-        return part.isConstantNode && part.value === Infinity || part.isSymbolNode && part.name === 'Infinity';
-      }
-      if (isInfinity(simple)) return Infinity;
-      if (simple.isOperatorNode && simple.args.length === 1 && ['+', '-'].includes(simple.op) && isInfinity(simple.args[0])) {
-        return simple.op === '-' ? -Infinity : Infinity;
-      }
-      if (!validateGraphNode(node)) throw new Error('Use numbers or constants for the bounds.');
-      var result = graphConstant(node, {});
-      if (!Number.isFinite(result)) throw new Error('Use fixed values for the bounds.');
-      return result;
-    }
-    var from = boundValue(lower), to = boundValue(upper);
-    if (from === Infinity || to === -Infinity) throw new Error('Use −∞ for the lower bound and +∞ for the upper bound.');
-    return {
-      expression: compileGraphExpression(expression, false).expression,
-      area: true, areaFrom: Number.isFinite(from) ? from : -2, areaTo: Number.isFinite(to) ? to : 2,
-      areaLeftInfinite: from === -Infinity, areaRightInfinite: to === Infinity
-    };
-  }
-
-  function equationGraphOptions(equation) {
-    if (!window.math) throw new Error('Graph tools could not load.');
-    var source = equation.expression?.trim();
-    if (source && /^integral\s*\(/i.test(source)) {
-      var integral = unwrappedGraphNode(window.math.parse(expandMathShorthand(normaliseEquation(source), false)));
-      if (integral.isFunctionNode && integral.fn.name === 'integral' && integral.args.length === 4 &&
-          integral.args[1].isSymbolNode && integral.args[1].name === 'x') {
-        return integralGraphOptions(integral.args[0].toString(), integral.args[2].toString(), integral.args[3].toString());
-      }
-      throw new Error('Use a definite integral with respect to x.');
-    }
-    var latex = equation.latex || '';
-    var integralHead = /^\s*\\int(?![A-Za-z])\s*(?:\\(?:nolimits|displaylimits|limits)\s*)?/.exec(latex);
-    if (!source && integralHead) {
-      var next = integralHead[0].length, bounds = {};
-      for (var i = 0; i < 2; i += 1) {
-        while (/\s/.test(latex[next] || '')) next += 1;
-        var position = latex[next];
-        if (!['_', '^'].includes(position) || Object.hasOwn(bounds, position)) throw new Error('Include both integral bounds.');
-        var bound = readLatexBound(latex, next + 1);
-        bounds[position] = graphInputFromLatex(bound.value.replace(/\\infty\b/g, '∞'));
-        next = bound.next;
-      }
-      var body = latex.slice(next).replace(/\\(?:[,;! ]|qquad\b|quad\b)/g, ' ').trim();
-      var differential = /(?:\\(?:mathrm|text)\s*\{\s*d\s*\}|d)\s*x\s*$/.exec(body);
-      if (!differential) throw new Error('End the integral with dx.');
-      return integralGraphOptions(graphInputFromLatex(body.slice(0, differential.index)), bounds._, bounds['^']);
-    }
-    return { expression: compileGraphExpression(source || graphInputFromLatex(latex), true).expression };
-  }
-
-  function mathsActionSource(source) {
-    var latex = source.trim().replace(/^\$\$?\s*|\s*\$\$?$/g, '').replace(/^\\[[(]|\\[)\]]$/g, '')
-      .replace(/\\(?:mathrm|text)\s*\{\s*d\s*\}/g, 'd').replace(/^∫/, '\\int ');
-    var derivative = /^(?:\\(?:d|t)?frac\s*\{\s*d\s*\}\s*\{\s*d\s*(\\?[A-Za-z]+|[α-ωϑϕ])\s*\}|d\s*\/\s*d\s*(\\[A-Za-z]+|[α-ωϑϕ]|[A-Za-z]))\s*(?=\S)/.exec(latex);
-    if (derivative && window.MathpadMath.variableName(derivative[1] || derivative[2])) {
-      return 'derivative(' + graphInputFromLatex(latex.slice(derivative[0].length)) + ',' + window.MathpadMath.variableName(derivative[1] || derivative[2]) + ')';
-    }
-    var head = /^\\int(?![A-Za-z])\s*(?:\\(?:nolimits|displaylimits|limits)\s*)?/.exec(latex);
-    if (!head) return graphInputFromLatex(latex);
-    var i = head[0].length, bounds = {};
-    while (/\s/.test(latex[i] || '')) i += 1;
-    while (['_', '^'].includes(latex[i])) {
-      var sign = latex[i], bound = readLatexBound(latex, i + 1);
-      if (Object.hasOwn(bounds, sign)) throw new Error('Use one lower and one upper bound.');
-      bounds[sign] = graphInputFromLatex(bound.value);
-      i = bound.next;
-      while (/\s/.test(latex[i] || '')) i += 1;
-    }
-    var body = latex.slice(i).replace(/\\(?:[,;! ]|\qquad\b|quad\b)/g, ' ').trim();
-    var differential = /d\s*(\\?[A-Za-z]+|[α-ωϑϕ])\s*$/.exec(body);
-    if(differential) differential[1]=window.MathpadMath.variableName(differential[1]);
-    if (!differential || !differential[1]) throw new Error('End the integral with a differential, such as dx.');
-    if (Object.keys(bounds).length === 1) throw new Error('Include both integral bounds.');
-    var args = [graphInputFromLatex(body.slice(0, differential.index)), differential[1]];
-    if (bounds._ !== undefined) args.push(bounds._, bounds['^']);
-    return 'integral(' + args.join(', ') + ')';
-  }
-
-  var actionShorthand = new RegExp(
-    '(?<![\\w])([abcxy]*)(' + functionNames + ')\\s*(\\^\\s*(?:\\([+\\-]?\\d+\\)|[+\\-]?\\d+))?\\s*' +
-    '((?:\\d+(?:\\.\\d*)?\\s*)?(?:theta|pi|tau|[a-z])|\\d+(?:\\.\\d+)?)(?![\\w.]|\\s*\\()', 'g'
-  );
-
-  function parseMathAction(source) {
-    if (!window.math) throw new Error('Maths tools could not load. Refresh and try again.');
-    if (!source.trim() || source.length > 1200) throw new Error('Enter one equation or expression.');
-    var clean = normaliseEquation(mathsActionSource(source.trim().replace(/(?<![<>=!])=\s*$/, '')))
-      .replace(/\b(?:inf|infinity)\b/gi, 'Infinity')
-      .replace(actionShorthand, function (_, prefix, name, exponent, argument) {
-        return (prefix ? prefix.split('').join('*') + '*' : '') + name + '(' + argument + ')' + (exponent || '');
-      });
-    clean = expandMathShorthand(clean, false).replace(/\bln\s*\(/g, 'log(')
-      .replace(/\b(?:ln|log)\s+(abs\([^()]+\))/g, 'log($1)');
-    var node;
-    try { node = unwrappedGraphNode(window.math.parse(clean)); }
-    catch (error) { throw new Error('Check the brackets and operators. For example, try (3+5)/2 or sin(x).'); }
-    var wrapper = node.isFunctionNode && ['integral', 'derivative'].includes(node.fn.name) ? node : null;
-    var relation = node.isOperatorNode && node.op === '==' || node.isRelationalNode && node.conditionals?.length === 1 &&
-      node.conditionals[0] === 'equal';
-    var sides = relation ? (node.args || node.params) : null;
-    var remaining = 260;
-    function valid(part) {
-      if (--remaining < 0) return false;
-      if (part.isConstantNode) return typeof part.value === 'number' && !Number.isNaN(part.value);
-      if (part.isSymbolNode) return !!window.MathpadMath.variableName(part.name) || ['pi','e','tau','Infinity'].includes(part.name);
-      if (part.isParenthesisNode) return valid(part.content);
-      if (part.isOperatorNode) return ['+', '-', '*', '/', '^', '!'].includes(part.op) && part.args.every(valid);
-      if (!part.isFunctionNode || !part.fn?.isSymbolNode) return false;
-      var name = part.fn.name, count = part.args.length;
-      var multi = ['min', 'max', 'log', 'nthRoot', 'round'].includes(name);
-      return (graphFunctions.includes(name) || /^[A-Za-z]$/.test(name)) &&
-        count >= 1 && count <= (multi ? (name === 'min' || name === 'max' ? 12 : 2) : 1) && part.args.every(valid);
-    }
-    if (wrapper) {
-      var expected = wrapper.fn.name === 'integral' ? [2, 4] : [2];
-      if (!expected.includes(wrapper.args.length) || !wrapper.args[1].isSymbolNode || !window.MathpadMath.variableName(wrapper.args[1].name)) {
-        throw new Error('Use ' + wrapper.fn.name + '(expression, variable), with two optional bounds for integrals.');
-      }
-    }
-    if (!(wrapper?.args || sides || [node]).every(valid)) throw new Error('Use a single expression with numbers, variables and standard maths functions.');
-    return { node: node, wrapper: wrapper, sides: sides };
-  }
-
-  function mathsActionBound(text) {
-    var parsed = parseMathAction(text);
-    if (parsed.wrapper || parsed.sides || window.MathpadMath.variables(parsed.node).length) throw new Error('Use a number, constant or infinity for each bound.');
-    var value = window.MathpadMath.evaluateReal(parsed.node.compile());
-    if (Number.isNaN(value)) throw new Error('Use a real value for each bound.');
-    return { node: parsed.node, value: value };
   }
 
   function mathsActionAnswer(parsed, action, fields) {
@@ -5657,109 +4747,6 @@ window.NotesReady = (async function () {
     showEquationFormat(format);
   }
 
-  var plainSymbols = { pi: '\\pi', tau: '\\tau', theta: '\\theta', Infinity: '\\infty' };
-  var superscripts = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
-  var equationOperators = new Set(['+', '-', '*', '/', '^', '!', '%', '==', '!=', '<', '>', '<=', '>=', '|', '&']);
-  var customEquationFunctions = new Set([
-    'ln', 'log2', 'log10', 'asin', 'acos', 'atan', 'cbrt', 'floor', 'ceil',
-    'integral', 'derivative', 'lim', 'limit', 'sum'
-  ]);
-
-  function normaliseEquation(line) {
-    var symbols = { 'π': ' pi ', 'τ': ' tau ', 'θ': ' theta ', '∞': ' Infinity ' };
-    return line
-      .replace(/[\u{1D400}-\u{1D7FF}\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/gu, function (glyph) { return glyph.normalize('NFKC'); })
-      .replace(/\u2062/g, '*').replace(/\u2061/g, '')
-      .replace(/[−–﹣－]/g, '-')
-      .replace(/[×·⋅]/g, '*')
-      .replace(/÷/g, '/')
-      .replace(/[α-ωϑϕ∞]/g, function (symbol) { return symbols[symbol] || (window.MathpadMath.greekLetters[symbol] ? ' ' + window.MathpadMath.greekLetters[symbol] + ' ' : symbol); })
-      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, function (power) {
-        return '^(' + Array.from(power, function (character) { return superscripts[character]; }).join('') + ')';
-      })
-      .replace(/√(?=\s*\()/g, 'sqrt')
-      .replace(/√\s*([\d.]+|[A-Za-z])/g, 'sqrt($1)')
-      .replace(/\|([^|]+)\|/g, 'abs($1)')
-      .replace(/([A-Za-z][A-Za-z0-9]*)(['′’]{1,2}|″)(?=\s*\()/g, function (_, name, primes) {
-        return 'mathpad_prime' + (primes === '″' ? 2 : primes.length) + '_' + name;
-      })
-      .replace(/(^|[,=(])\s*±/g, '$1 0±')
-      .replace(/(?<![<>=!])=(?!=)/g, '==')
-      .replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=')
-      .replace(/±/g, '|').replace(/≈/g, '&');
-  }
-
-  function validEquationNode(node) {
-    if (node.isConstantNode) return typeof node.value === 'number' && !Number.isNaN(node.value);
-    if (node.isSymbolNode) return /^[\p{L}][\p{L}\p{N}_]*$/u.test(node.name);
-    if (node.isParenthesisNode) return validEquationNode(node.content);
-    if (node.isOperatorNode) return equationOperators.has(node.op) && node.args.every(validEquationNode);
-    if (node.isRelationalNode) return node.params.every(validEquationNode);
-    if (node.isFunctionNode) return node.fn.isSymbolNode && validEquationNode(node.fn) &&
-      node.args.length > 0 && node.args.every(validEquationNode);
-    return false;
-  }
-
-  function formatEquationNode(node, options) {
-    if (node.isConstantNode && node.value === Infinity) return '\\infty';
-    if (node.isSymbolNode) {
-      if (Object.hasOwn(plainSymbols, node.name)) return plainSymbols[node.name];
-      if (/^[A-Za-z]$/.test(node.name)) return node.name;
-      var subscript = /^([A-Za-z])_([A-Za-z0-9]+)$/.exec(node.name);
-      if (subscript) return subscript[1] + '_{' + subscript[2] + '}';
-      return;
-    }
-    if (node.isOperatorNode && (node.op === '|' || node.op === '&')) {
-      var left = node.args[0], right = node.args[1];
-      var isUnarySign = node.op === '|' && left.isConstantNode && left.value === 0;
-      return (isUnarySign ? '' : left.toTex(options)) + (node.op === '|' ? ' \\pm ' : ' \\approx ') + right.toTex(options);
-    }
-    if (!node.isFunctionNode) return;
-    var name = node.fn.name;
-    var prime = /^mathpad_prime([12])_([A-Za-z][A-Za-z0-9]*)$/.exec(name);
-    var singleLetter = /^[A-Za-z]_?$/.test(name);
-    if (!prime && !singleLetter && !customEquationFunctions.has(name) && name !== 'log') return;
-    var args = node.args.map(function (argument) { return argument.toTex(options); });
-    var call = '\\left(' + args.join(', ') + '\\right)';
-    if (prime) return prime[2] + "'".repeat(Number(prime[1])) + call;
-    if (name === 'ln' || name === 'log' && args.length === 1) return '\\ln' + call;
-    if (name === 'log2' || name === 'log10') return '\\log_{' + name.slice(3) + '}' + call;
-    if (Object.hasOwn({ asin: 1, acos: 1, atan: 1 }, name)) return '\\' + name.slice(1) + '^{-1}' + call;
-    if (name === 'cbrt' && args.length === 1) return '\\sqrt[3]{' + args[0] + '}';
-    if (name === 'floor' && args.length === 1) return '\\left\\lfloor ' + args[0] + ' \\right\\rfloor';
-    if (name === 'ceil' && args.length === 1) return '\\left\\lceil ' + args[0] + ' \\right\\rceil';
-    if (name === 'integral') {
-      if (args.length !== 2 && args.length !== 4) throw new Error('Use integral(expression, variable) or add lower and upper bounds.');
-      var bounds = args.length === 4 ? '\\nolimits_{' + args[2] + '}^{' + args[3] + '}' : '';
-      return '\\int' + bounds + ' \\left(' + args[0] + '\\right)\\,\\mathrm{d}' + args[1];
-    }
-    if (name === 'derivative') {
-      if (args.length !== 2) throw new Error('Use derivative(expression, variable).');
-      return '\\frac{\\mathrm{d}}{\\mathrm{d}' + args[1] + '}\\left(' + args[0] + '\\right)';
-    }
-    if (name === 'lim' || name === 'limit') {
-      if (args.length !== 3) throw new Error('Use lim(expression, variable, value).');
-      return '\\lim_{' + args[1] + '\\to ' + args[2] + '} \\left(' + args[0] + '\\right)';
-    }
-    if (name === 'sum' && args.length === 4) {
-      return '\\sum_{' + args[1] + '=' + args[2] + '}^{' + args[3] + '} \\left(' + args[0] + '\\right)';
-    }
-    if (/^[A-Za-z]_$/.test(name) && args.length === 1) return name[0] + '_{' + args[0] + '}';
-    if (/^[A-Za-z]$/.test(name)) return name + call;
-  }
-
-  function plainEquationToLatex(source) {
-    if (!window.math) throw new Error('Maths input could not load. Refresh and try again.');
-    var equations = source.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).map(function (line) {
-      var node;
-      try { node = window.math.parse(expandMathShorthand(normaliseEquation(line), false)); }
-      catch (error) { throw new Error(/\\[a-zA-Z]+/.test(line) ? 'This looks like LaTeX. Change the format from Maths input to LaTeX.' : 'Check the brackets or operators. For example, try y = sin(x).'); }
-      if (!validEquationNode(node)) throw new Error('Use maths notation such as x^2, sqrt(x) or y = 2x + 1.');
-      return node.toTex({ handler: formatEquationNode, parenthesis: 'auto' });
-    });
-    return equations.length > 1 ? '\\begin{gathered}' + equations.join(' \\\\ ') + '\\end{gathered}' : (equations[0] || '');
-  }
-
   function renderMathPreview(element, latex, display, empty) {
     if (element.dataset.latex === latex) return;
     element.dataset.latex = latex;
@@ -6156,7 +5143,7 @@ window.NotesReady = (async function () {
       if (note.layout === 'canvas') note.layout = 'vertical';
     }
     try {
-      await openPdfDb();
+      await openAssetStorage();
       pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
       for (var pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
         setStatus('Importing page ' + (pageIndex + 1) + ' of ' + pdf.numPages, true);
@@ -6216,7 +5203,7 @@ window.NotesReady = (async function () {
       return note;
     } catch (error) {
       if (keys.length && !keys.some(function (key) { return Object.values(note.pdfPages).includes(key); })) {
-        await discardPdfPages(keys).catch(function () {});
+        await removeAssets(keys).catch(function () {});
       }
       setStatus('Import failed', true);
       showToast('Could not import that PDF.');
@@ -6227,50 +5214,13 @@ window.NotesReady = (async function () {
     }
   }
 
-  function discardPdfPages(keys) {
-    return openPdfDb().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction('pages', 'readwrite');
-        keys.forEach(function (key) { tx.objectStore('pages').delete(key); });
-        tx.oncomplete = resolve;
-        tx.onabort = tx.onerror = function () { reject(tx.error); };
-      });
-    });
+  function readNotebookImage(key) {
+    var cached = app.imageCache[key];
+    return typeof cached === 'string' ? cached : loadImageRaster(key);
   }
 
-  async function buildBackup() {
-    var backup = { app: 'Mathpad', version: 8, notes: app.notes, folders: app.folders,
-      pdfPages: {}, images: {}, referenceFiles: {} };
-    for (var n = 0; n < app.notes.length; n += 1) {
-      var note = app.notes[n];
-      if (lastPdfPage(note)) {
-        backup.pdfPages[note.id] = {};
-        for (var [index, key] of Object.entries(note.pdfPages)) {
-          backup.pdfPages[note.id][index] = await loadPdfPage(key);
-        }
-      }
-      for (var kind of Object.keys(note.references || {})) {
-        var reference = await loadImageRaster(referenceStorageKey(note, kind));
-        if (reference) {
-          if (!backup.referenceFiles[note.id]) backup.referenceFiles[note.id] = {};
-          backup.referenceFiles[note.id][kind] = await new Promise(function (resolve, reject) {
-            var reader = new FileReader();
-            reader.onload = function () { resolve(reader.result); };
-            reader.onerror = function () { reject(reader.error); };
-            reader.readAsDataURL(reference);
-          });
-        }
-      }
-      for (var j = 0; j < note.objects.length; j += 1) {
-        var object = note.objects[j];
-        if (object.type !== 'image') continue;
-        var imageData = app.imageCache[note.id + ':' + object.id];
-        if (typeof imageData !== 'string') imageData = await loadImageRaster(note.id + ':' + object.id);
-        if (!backup.images[note.id]) backup.images[note.id] = {};
-        backup.images[note.id][object.id] = imageData;
-      }
-    }
-    return backup;
+  function buildBackup() {
+    return notebookTransfer.buildBackup(app.notes, app.folders, readNotebookImage);
   }
 
   async function backupNotes() {
@@ -6302,16 +5252,7 @@ window.NotesReady = (async function () {
       if (!raw || typeof raw.id !== 'string' || !raw.id || have.has(raw.id)) { kept += 1; continue; }
       var note = normalizeNote(raw);
       delete note.deletedAt;
-      for (var [index, page] of Object.entries(backup.pdfPages?.[note.id] || {})) {
-        var pageKey = note.pdfPages[index];
-        if (pageKey && page) await savePdfPage(pageKey, page);
-      }
-      for (var [objectId, data] of Object.entries(backup.images?.[note.id] || {})) {
-        if (typeof data === 'string') await saveImageRaster(note.id + ':' + objectId, data);
-      }
-      for (var [kind, dataUrl] of Object.entries(backup.referenceFiles?.[note.id] || {})) {
-        if (typeof dataUrl === 'string') await saveImageRaster(referenceStorageKey(note, kind), await (await fetch(dataUrl)).blob());
-      }
+      await notebookTransfer.restoreAssets(backup, note);
       app.notes.push(note);
       have.add(note.id);
       added += 1;
@@ -6350,64 +5291,8 @@ window.NotesReady = (async function () {
   }
 
   // ---- Syncing between devices (used by drive.js) ----
-  // A notebook's fingerprint covers everything except what changes without the content changing (when it was last
-  // saved, the canvas camera, the second-notebook view). Sync compares fingerprints, not clocks, so it does not
-  // depend on the two devices agreeing on the time.
-  var SYNC_VOLATILE = { updatedAt: 1, camera: 1, doubleView: 1 };
-  function noteFingerprint(note) {
-    var json = JSON.stringify(note, function (key, value) { return this === note && SYNC_VOLATILE[key] ? undefined : value; });
-    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-    for (var i = 0; i < json.length; i += 1) {
-      var code = json.charCodeAt(i);
-      h1 = Math.imul(h1 ^ code, 2654435761); h2 = Math.imul(h2 ^ code, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '-' + json.length.toString(36);
-  }
   function syncAllNotes() { return app.notes.concat(archivedNotes); }
   function syncFind(id) { return syncAllNotes().find(function (item) { return item.id === id; }); }
-  // A notebook nobody has written in is not worth copying to every device.
-  function untouchedNote(note) {
-    return !note.deletedAt && !note.strokes.length && !note.objects.length && !note.pdfFileName && !Object.keys(note.pdfPages || {}).length &&
-      /^Untitled (notebook|canvas)( \d+)?$/.test(note.title) && !note.pinned && !(note.tags || []).length;
-  }
-  function blobToDataUrl(blob) {
-    return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
-      reader.onload = function () { resolve(reader.result); };
-      reader.onerror = function () { reject(reader.error); };
-      reader.readAsDataURL(blob);
-    });
-  }
-  // The big parts of a notebook (PDF pages, images) live in IndexedDB. Each is its own file in Drive, uploaded once.
-  function syncAssets(note, id) {
-    var list = [], safe = function (key) { return String(key).replace(/[^\w.:-]/g, '_'); };
-    Object.entries(note.pdfPages || {}).forEach(function ([index, key]) {
-      list.push({ kind: 'pdf', key: key, name: 'a-pdf-' + safe(key),
-        has: function (k) { return loadPdfPage(k || key).then(function (page) { return !!page; }); },
-        load: function () { return loadPdfPage(key).then(function (page) { return page ? JSON.stringify(page) : null; }); },
-        put: function (text, k) { return savePdfPage(k || key, JSON.parse(text)); } });
-    });
-    (note.objects || []).filter(function (object) { return object.type === 'image'; }).forEach(function (object) {
-      var key = (id || note.id) + ':' + object.id;
-      list.push({ kind: 'img', key: key, object: object.id, name: 'a-img-' + safe(key),
-        has: function (k) { return loadImageRaster(k || key).then(function (data) { return !!data; }); },
-        load: async function () {
-          var data = app.imageCache[key]; if (typeof data !== 'string') data = await loadImageRaster(key);
-          return data instanceof Blob ? blobToDataUrl(data) : typeof data === 'string' ? data : null;
-        },
-        put: function (text, k) { return saveImageRaster(k || key, text); } });
-    });
-    Object.keys(note.references || {}).forEach(function (kind) {
-      var key = referenceStorageKey(note, kind);
-      list.push({ kind: 'ref', key: key, refKind: kind, name: 'a-ref-' + safe(key),
-        has: function (k) { return loadImageRaster(k || key).then(function (data) { return !!data; }); },
-        load: async function () { var blob = await loadImageRaster(key); return blob instanceof Blob ? blobToDataUrl(blob) : typeof blob === 'string' ? blob : null; },
-        put: async function (text, k) { return saveImageRaster(k || key, await (await fetch(text)).blob()); } });
-    });
-    return list;
-  }
   function syncPlace(note) {
     // Puts a normalised notebook where it belongs (the Library, or Recently deleted), replacing any with the same id.
     app.notes = app.notes.filter(function (item) { return item.id !== note.id; });
@@ -6433,7 +5318,7 @@ window.NotesReady = (async function () {
       var note = syncFind(id); if (!note) return null;
       return { note: JSON.parse(JSON.stringify(note)), folder: app.folders.find(function (item) { return item.name === note.folder; }) || null };
     },
-    assets: function (note, id) { return syncAssets(note, id); },
+    assets: function (note) { return notebookTransfer.driveAssets(note, readNotebookImage); },
     // Replace (or add) a notebook with the version from another device. Its assets are fetched by the caller first.
     apply: function (payload) {
       var note = normalizeNote(payload.note);
@@ -6444,20 +5329,9 @@ window.NotesReady = (async function () {
     },
     // Keep both versions: the other device's notebook becomes a new notebook here, with its own id and storage keys.
     copy: async function (payload, assetText, label) {
-      var oldId = payload.note.id, newId = makeId();
-      var source = JSON.parse(JSON.stringify(payload.note));
-      var assets = syncAssets(source, oldId);
-      var rekey = function (key) { return String(key).startsWith(oldId + ':') ? newId + key.slice(oldId.length) : key; };
-      var note = source; note.id = newId; note.title = (source.title || 'Untitled notebook') + ' (' + label + ')'; delete note.deletedAt;
-      Object.keys(note.pdfPages || {}).forEach(function (index) { note.pdfPages[index] = rekey(note.pdfPages[index]); });
-      Object.keys(note.references || {}).forEach(function (kind) { if (note.references[kind]?.storageKey) note.references[kind].storageKey = rekey(note.references[kind].storageKey); });
-      for (var asset of assets) {
-        var text = await assetText(asset); if (text == null) continue;
-        if (asset.kind === 'pdf') await savePdfPage(rekey(asset.key), JSON.parse(text));
-        else if (asset.kind === 'img') await saveImageRaster(rekey(asset.key), text);
-        else await saveImageRaster(rekey(asset.key), await (await fetch(text)).blob());
-      }
-      note = normalizeNote(note); syncPlace(note); syncMergeFolder(payload.folder, note.folder);
+      var note = normalizeNote(await notebookTransfer.copyWithAssets(payload.note, makeId(), label, assetText));
+      syncPlace(note);
+      syncMergeFolder(payload.folder, note.folder);
       return { id: note.id, hash: noteFingerprint(note) };
     },
     trash: function (id) {
@@ -7491,9 +6365,7 @@ window.NotesReady = (async function () {
     input.focus();
   }
 
-  function referenceStorageKey(note, kind) {
-    return note.references?.[kind]?.storageKey || note.id + ':reference-' + kind;
-  }
+
 
   function restorePageView(view, openAt) {
     if (displayMode() !== 'canvas') {
@@ -7503,8 +6375,7 @@ window.NotesReady = (async function () {
         app.pageIndex = Math.min(view.index, Math.ceil(currentNote().pageHeight / PAGE_HEIGHT) - 1);
         canvasScroller.scrollTop = view.y / pageScale();
         canvasScroller.scrollLeft = view.x / pageScale();
-        lastScroll = canvasScroller.scrollTop;
-        lastHorizontalScroll = canvasScroller.scrollLeft;
+        rememberViewportScroll();
         updatePagePosition();
         drawPdfBackgrounds();
         queueInkFrame();
@@ -8376,194 +7247,15 @@ window.NotesReady = (async function () {
     requestCameraUpdate();
   }
 
-  // The point of the page under the zoom's centre. It is kept as a fraction of the page's width and height, so it means the same
-  // thing at every zoom, and it is pinned back under the fingers after every layout. Measuring the page straight after changing its
-  // size is not enough: on a real touchscreen the browser's layout lagged behind the change by a few steps (the page measured the
-  // same size before and after, so the scroll never followed and the proportional scroll in the resize handler dragged the view to
-  // another page); pinning after the layout that really happened cannot be fooled by that (5.23.6).
-  var zoomPin = null;
-  // The page's width as it is now, or is about to be: in the vertical layout it is exactly the width just set, which is known before the
-  // browser has laid it out, so the first correction is right even while the browser's measurement still shows the old size.
-  function sheetWidthNow(measured) { return displayMode() === 'vertical' && app.pagedWidthPx ? app.pagedWidthPx : measured; }
-  var pinFrame = 0, pinFrames = 0;
-  function pinSoon() {
-    pinFrames = 14; // the browser can take several frames to lay the page out at its new size, so the pin is repeated until it has
-    if (pinFrame) return;
-    var step = function () {
-      pinFrame = 0;
-      pinToAnchor();
-      if (--pinFrames > 0) pinFrame = requestAnimationFrame(step);
-    };
-    pinFrame = requestAnimationFrame(step);
-  }
-  function zoomScrollTarget() {
-    if (!zoomPin || displayMode() === 'canvas') return null;
-    var g = zoomPin.geo, width = app.pagedWidthPx;
-    var left, top;
-    if (g && g.modelOk && displayMode() === 'vertical' && width) {
-      // Worked out from the page's known size and the geometry measured before the pinch began, not measured again: a browser can still
-      // report the page at its old size, or even still scaled, for several frames after the change (5.23.9).
-      var avail = canvasScroller.clientWidth - g.padL - g.padR;
-      left = g.inset + g.padL + Math.max(0, (avail - width) / 2) + zoomPin.fx * width - zoomPin.sx;
-      top = g.top + zoomPin.fy * width - zoomPin.sy;
-    } else {
-      var rect = pageSheet.getBoundingClientRect();
-      width = sheetWidthNow(rect.width);
-      if (!width) return null;
-      left = canvasScroller.scrollLeft + rect.left + zoomPin.fx * width - zoomPin.sx;
-      top = canvasScroller.scrollTop + rect.top + zoomPin.fy * width - zoomPin.sy;
-    }
-    return {
-      left: Math.max(0, Math.min(left, canvasScroller.scrollWidth - canvasScroller.clientWidth)),
-      top: Math.max(0, Math.min(top, canvasScroller.scrollHeight - canvasScroller.clientHeight))
-    };
-  }
-
-  function zoomTargetReached(target) {
-    return !target || Math.abs(canvasScroller.scrollLeft - target.left) <= 1 && Math.abs(canvasScroller.scrollTop - target.top) <= 1;
-  }
-
-  function pinToAnchor() {
-    var target = zoomScrollTarget();
-    if (zoomTargetReached(target)) return;
-    canvasScroller.scrollTo({ left: target.left, top: target.top, behavior: 'instant' });
+  function rememberViewportScroll() {
     lastScroll = canvasScroller.scrollTop;
     lastHorizontalScroll = canvasScroller.scrollLeft;
-    if (window.NotesTouchDebug) window.NotesTouchDebug.note('pin', 'want ' + Math.round(target.left) + ',' + Math.round(target.top) + ' got ' + Math.round(lastHorizontalScroll) + ',' + Math.round(lastScroll) + ' width ' + pageSheet.clientWidth);
-  }
-  function zoomPinActive() { return zoomPin && performance.now() - zoomPin.t < 700; }
-  function releaseZoomPin() {
-    if (!zoomPin) return;
-    zoomPin = null;
-    cancelAnimationFrame(pinFrame);
-    pinFrame = pinFrames = 0;
-    lastPageWidth = sheetWidthNow(pageSheet.clientWidth) || lastPageWidth;
   }
 
-  function zoomAtScreen(factor, screenX, screenY, targetZoom) {
-    commitLiveZoom();
-    applyZoom(factor, screenX, screenY, targetZoom);
-  }
-
-  function applyZoom(factor, screenX, screenY, targetZoom) {
-    stopGlide();
-    stopWheelPan();
-    if (displayMode() === 'canvas') {
-      var bounds = pageSheet.getBoundingClientRect();
-      zoomPaper(factor, screenX - bounds.left, screenY - bounds.top);
-      return;
-    }
-    var oldZoom = app.pageZoom;
-    var now = performance.now();
-    if (!zoomPin || now - zoomPin.t > 350 || Math.abs(zoomPin.sx - screenX) > 2 || Math.abs(zoomPin.sy - screenY) > 2) {
-      var rect = pageSheet.getBoundingClientRect();
-      var baseWidth = Math.max(1, sheetWidthNow(rect.width));
-      zoomPin = { fx: (screenX - rect.left) / baseWidth, fy: (screenY - rect.top) / baseWidth, sx: screenX, sy: screenY, t: now };
-    }
-    zoomPin.t = now;
-    var debugFrom = window.NotesTouchDebug && { top: Math.round(canvasScroller.scrollTop), left: Math.round(canvasScroller.scrollLeft) };
-    app.pageZoom = boundedNumber(targetZoom ?? oldZoom * factor, .3, 4, oldZoom);
-    if (app.pageZoom === oldZoom) return;
-    currentNote().pageZoom = app.pageZoom;
-    ensureScrollRoom();
-    pinToAnchor();
-    pinSoon();
-    lastScroll = canvasScroller.scrollTop;
-    lastHorizontalScroll = canvasScroller.scrollLeft;
-    if (debugFrom) window.NotesTouchDebug.zoom({ factor: factor, x: screenX, y: screenY, from: oldZoom, to: app.pageZoom, topFrom: debugFrom.top, topTo: Math.round(canvasScroller.scrollTop), leftFrom: debugFrom.left, leftTo: Math.round(canvasScroller.scrollLeft) });
-    updatePageZoomControls();
-    updatePagePosition();
-    queueInkFrame();
-    drawPdfBackgrounds();
-    if (app.selection.rect) updateSelectionFrame(app.selection.rect);
-    renderPdfTextSelection();
-    if (isAngleTool()) drawAnglePreview(angleHover);
-    updatePlacement();
-  }
-
-  // Pinching changes the page's size, which means laying out and redrawing every visible page for each step: on a long PDF that was
-  // slow enough that the zoom only showed once the fingers lifted. While the fingers (or a trackpad pinch) are moving, the page is
-  // only scaled on the screen (a CSS transform, which costs next to nothing and cannot disturb the layout or the scroll position) with
-  // the spot you pinched as its fixed point; the real zoom is applied once, when the pinch ends (5.23.8).
-  var liveZoom = null, pinchHandoff = null, lastPinchHandoff = -Infinity;
-  function liveZoomBy(factor, screenX, screenY, idleMs) {
-    if (displayMode() === 'canvas') { zoomAtScreen(factor, screenX, screenY); return; }
-    if (pinchHandoff) commitLiveZoom();
-    if (!liveZoom) {
-      var rect = pageSheet.getBoundingClientRect();
-      var ox = screenX - rect.left, oy = screenY - rect.top;
-      var width = Math.max(1, sheetWidthNow(rect.width));
-      liveZoom = {
-        scale: 1, base: app.pageZoom, sx: screenX, sy: screenY, fx: ox / width, fy: oy / width,
-        overflow: canvasScroller.style.overflow, timer: 0, geo: null
-      };
-      if (displayMode() === 'vertical') {
-        var style = getComputedStyle(canvasScroller), padL = parseFloat(style.paddingLeft) || 0, padR = parseFloat(style.paddingRight) || 0;
-        var board = canvasScroller.getBoundingClientRect(), inset = board.left + canvasScroller.clientLeft;
-        var avail = canvasScroller.clientWidth - padL - padR;
-        var modelled = inset + padL + Math.max(0, (avail - width) / 2);
-        liveZoom.geo = { top: rect.top + canvasScroller.scrollTop, inset: inset, padL: padL, padR: padR,
-          modelOk: Math.abs(rect.left + canvasScroller.scrollLeft - modelled) < 2 };
-      }
-      pageSheet.style.transformOrigin = ox + 'px ' + oy + 'px';
-      pageSheet.style.willChange = 'transform';
-      canvasScroller.style.overflow = 'hidden'; // the scaled page must not add or remove scrollbars (and so resize the layout) mid-pinch
-    }
-    liveZoom.scale = Math.min(4 / liveZoom.base, Math.max(.3 / liveZoom.base, liveZoom.scale * factor));
-    pageSheet.style.transform = 'scale(' + liveZoom.scale.toFixed(4) + ')';
-    document.getElementById('resetCanvas').textContent = Math.round(liveZoom.base * liveZoom.scale * 100) + '%';
-    clearTimeout(liveZoom.timer);
-    if (idleMs) liveZoom.timer = setTimeout(settleLiveZoom, idleMs);
-  }
-  function takeLiveZoom() {
-    var z = liveZoom;
-    if (!z) return null;
-    liveZoom = null;
-    clearTimeout(z.timer);
-    pageSheet.style.transform = '';
-    pageSheet.style.transformOrigin = '';
-    pageSheet.style.willChange = '';
-    canvasScroller.style.overflow = z.overflow;
-    return z;
-  }
-
-  function applyLiveZoom() {
-    var z = takeLiveZoom();
-    if (!z) return;
-    zoomPin = { fx: z.fx, fy: z.fy, sx: z.sx, sy: z.sy, t: performance.now(), geo: z.geo };
-    applyZoom(1, z.sx, z.sy, z.base * z.scale);
-    // Keep the real width, scroll position and ink paint in the same update, including on browsers without scoped snapshots.
-    if (inkFrame) drawAll();
-    saveSoon();
-  }
-
-  function cancelPinchHandoff() {
-    var handoff = pinchHandoff;
-    if (!handoff) return;
-    pinchHandoff = null;
-    lastPinchHandoff = performance.now();
-    handoff.complete?.();
-    handoff.transition?.skipTransition();
-    canvasScroller.classList.remove('pinch-handoff');
-  }
-
-  function pinchHandoffAffectsInput() {
-    return pinchHandoff || performance.now() - lastPinchHandoff < 150;
-  }
-
-  function commitLiveZoom() {
-    var settling = pinchHandoff && !liveZoom;
-    cancelPinchHandoff();
-    if (settling) pinToAnchor();
-    else applyLiveZoom();
-  }
-
-  function pinchPaintReady() {
-    if (inkFrame || pdfFrame || pageSheet.clientWidth !== app.pagedWidthPx) return false;
-    if (Math.abs(pageSheet.getBoundingClientRect().width - app.pagedWidthPx) > 1) return false;
-    if (!zoomTargetReached(zoomScrollTarget())) return false;
+  function pinchLayersReady() {
+    if (inkRenderer.pending || pdfFrame) return false;
     var visible = visiblePageIndices(), view = canvasScroller.getBoundingClientRect();
-    if (!samePages(visible, paintedInkPages) || !samePages(visible, paintedPdfPages)) return false;
+    if (!samePages(visible, inkRenderer.paintedPages) || !samePages(visible, paintedPdfPages)) return false;
     return Array.from(pdfCanvas.children).every(function (tile) {
       if (tile.renderKey) return true;
       var box = tile.getBoundingClientRect();
@@ -8571,58 +7263,37 @@ window.NotesReady = (async function () {
     });
   }
 
-  function awaitPinchPaint(handoff) {
-    return new Promise(function (resolve) {
-      var frame, timer, previous;
-      function complete() {
-        cancelAnimationFrame(frame);
-        clearTimeout(timer);
-        handoff.complete = null;
-        resolve();
-      }
-      function check() {
-        // The viewport can gain a scrollbar or clamp its scroll position while the real paper is laid out.
-        pinToAnchor();
-        var geometry = [canvasScroller.clientWidth, canvasScroller.clientHeight, canvasScroller.scrollLeft, canvasScroller.scrollTop].join(',');
-        if (geometry === previous && pinchPaintReady()) { complete(); return; }
-        previous = geometry;
-        frame = requestAnimationFrame(check);
-      }
-      handoff.complete = complete;
-      timer = setTimeout(complete, 220); // a cold or unavailable PDF must never hold the viewport indefinitely
-      frame = requestAnimationFrame(check);
-    });
-  }
-
-  function settleLiveZoom() {
-    if (!liveZoom || pinchHandoff) return;
-    if (!canvasScroller.startViewTransition || document.hidden || Math.abs(liveZoom.scale - 1) < .001) {
-      applyLiveZoom();
-      return;
-    }
-    // Keep the browser's last painted notebook frame while the real layout and its tiles settle.
-    // The scope is the viewport so the header, dock and menus stay live.
-    var handoff = { zoom: liveZoom };
-    pinchHandoff = handoff;
-    canvasScroller.classList.add('pinch-handoff');
-    try {
-      handoff.transition = canvasScroller.startViewTransition(function () {
-        if (pinchHandoff !== handoff || liveZoom !== handoff.zoom) return;
-        applyLiveZoom();
-        return awaitPinchPaint(handoff);
-      });
-    } catch (error) {
-      commitLiveZoom();
-      return;
-    }
-    var finish = function () {
-      if (pinchHandoff !== handoff) return;
-      cancelPinchHandoff();
-      if (liveZoom === handoff.zoom) applyLiveZoom();
-    };
-    handoff.transition.ready.catch(function () { /* The zoom still commits if the browser skips a snapshot. */ });
-    handoff.transition.finished.then(finish, finish);
-  }
+  var paperViewport = window.NotesPaperViewport.create({
+    canvasScroller, pageSheet, zoomLabel: document.getElementById('resetCanvas'), displayMode,
+    getZoom: function () { return app.pageZoom; },
+    getPageWidth: function () { return app.pagedWidthPx; },
+    setZoom: function (zoom) {
+      app.pageZoom = zoom;
+      currentNote().pageZoom = zoom;
+      ensureScrollRoom();
+    },
+    zoomCanvasAt: zoomPaper,
+    stopPan: function () { stopGlide(); stopWheelPan(); },
+    scrollChanged: rememberViewportScroll,
+    rememberWidth: function (width) { lastPageWidth = width || lastPageWidth; },
+    repaint: function () {
+      updatePageZoomControls();
+      updatePagePosition();
+      queueInkFrame();
+      drawPdfBackgrounds();
+      if (app.selection.rect) updateSelectionFrame(app.selection.rect);
+      renderPdfTextSelection();
+      if (isAngleTool()) drawAnglePreview(angleHover);
+      updatePlacement();
+    },
+    paintReady: pinchLayersReady,
+    finishPaint: function () { if (inkRenderer.pending) drawAll(); },
+    save: saveSoon
+  });
+  var {
+    zoomAtScreen, liveZoomBy, settleLiveZoom, commitLiveZoom, releaseZoomPin,
+    zoomPinActive, pinToAnchor, pinchHandoffAffectsInput
+  } = paperViewport;
 
   function zoomFromCentre(factor, target) {
     var rect = canvasScroller.getBoundingClientRect();
@@ -8650,8 +7321,7 @@ window.NotesReady = (async function () {
     var element = objectsLayer.querySelector('[data-object-id="' + object.id + '"]');
     if (element) {
       element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      lastScroll = canvasScroller.scrollTop;
-      lastHorizontalScroll = canvasScroller.scrollLeft;
+      rememberViewportScroll();
       updatePagePosition();
     }
   }
@@ -8667,7 +7337,7 @@ window.NotesReady = (async function () {
     var temporaryScroll = isPenButtonHeld(event) && app.penButtonMode === 'scroll';
     if (event.button !== 0 && event.button !== 1 && !temporaryScroll) return;
     var fromHandoff = event.target === canvasScroller && pinchHandoffAffectsInput();
-    if (event.isPrimary || pinchHandoff) {
+    if (event.isPrimary || paperViewport.handingOff) {
       commitLiveZoom();
       stopBoardMotion();
     }
@@ -9019,8 +7689,7 @@ window.NotesReady = (async function () {
     positionWritingFocus();
     if (reveal && mode !== 'canvas') {
       writingFocus.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      lastScroll = canvasScroller.scrollTop;
-      lastHorizontalScroll = canvasScroller.scrollLeft;
+      rememberViewportScroll();
     }
     drawAll();
   }
@@ -9033,7 +7702,7 @@ window.NotesReady = (async function () {
     return { x: writingRegion.x + x * writingRegion.w, y: writingRegion.y + y * writingRegion.h };
   }
 
-  function drawWritingStrip() {
+  function drawWritingStrip(items) {
     if (!writingRegion || writingStrip.hidden) return;
     var ratio = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.max(1, Math.round(writingInk.clientWidth * ratio));
@@ -9042,7 +7711,7 @@ window.NotesReady = (async function () {
     if (writingInk.height !== h) writingInk.height = h;
     var active = app.heldShape || app.heldHighlight || app.activeStroke;
     var darkPaper = (app.paperDark ?? app.darkMode) && !app.printing;
-    drawInkRegion(writingInk, writingRegion, inkScene.items || [], active, darkPaper, false);
+    drawInkRegion(writingInk, writingRegion, items, active, darkPaper, false);
   }
 
   function openWritingStrip() {
@@ -9724,7 +8393,7 @@ window.NotesReady = (async function () {
     var previousTop = lastScroll, previousLeft = lastHorizontalScroll;
     lastScroll = top;
     lastHorizontalScroll = left;
-    if (!app.readOnly && !liveZoom && !zoomPinActive()) {
+    if (!app.readOnly && !paperViewport.previewing && !zoomPinActive()) {
       if (layout === 'vertical' && top > previousTop &&
           top + canvasScroller.clientHeight >= canvasScroller.scrollHeight - 180) extendCanvas();
       if (layout === 'book' && left > previousLeft &&
@@ -9738,14 +8407,14 @@ window.NotesReady = (async function () {
     // or leave the viewport, or when their content or size changes elsewhere.
     var pages = visiblePageIndices();
     if (!samePages(paintedPdfPages, pages)) drawPdfBackgrounds(pages);
-    if (!samePages(paintedInkPages, pages)) drawAll();
+    if (!samePages(inkRenderer.paintedPages, pages)) drawAll();
   }
   canvasScroller.addEventListener('scroll', function () {
     if (!scrollFrame) scrollFrame = requestAnimationFrame(paintScrolledPages);
   }, { passive: true });
   var lastPageWidth = pageSheet.clientWidth;
   var canvasLayout = new ResizeObserver(function () {
-    if (liveZoom) return;
+    if (paperViewport.previewing) return;
     ensureScrollRoom();
     var width = pageSheet.clientWidth;
     if (!width) return;
@@ -9762,8 +8431,7 @@ window.NotesReady = (async function () {
       }
     }
     lastPageWidth = width;
-    lastScroll = canvasScroller.scrollTop;
-    lastHorizontalScroll = canvasScroller.scrollLeft;
+    rememberViewportScroll();
     queueInkFrame();
     drawPdfBackgrounds();
     objectsLayer.querySelectorAll('.graph-plot').forEach(updateGraphLabels);
@@ -10204,12 +8872,6 @@ window.NotesReady = (async function () {
       var tool = { p: 'pen', v: 'select', h: 'highlighter', e: event.shiftKey ? (app.defaultEraser === 'eraser' ? 'stroke-eraser' : 'eraser') : app.defaultEraser, t: 'text' }[event.key.toLowerCase()];
       if (tool) { event.preventDefault(); setTool(tool); }
     }
-    if (!event.defaultPrevented && displayMode() === 'book' && event.target === canvasScroller &&
-        ['PageUp','PageDown','ArrowLeft','ArrowRight'].includes(event.key)) {
-      event.preventDefault();
-      var stride = (PAGE_WIDTH + PAGE_GAP) / pageScale();
-      scrollBook(['ArrowLeft','PageUp'].includes(event.key) ? -stride : stride);
-    }
     if (event.key === 'Escape' && isAngleTool() && anglePoints.length) {
       resetAngleDraft();
       document.getElementById('toolHint').textContent = angleInstruction();
@@ -10444,13 +9106,9 @@ window.NotesReady = (async function () {
     });
     if (pages.size || images.size) {
       try {
-        var db=await openPdfDb();
-        await new Promise((resolve,reject) => {
-          var tx=db.transaction(['pages','images'],'readwrite');
-          pages.forEach(key => {tx.objectStore('pages').delete(key);delete app.pdfCache[key];pdfWords.delete(key);});
-          images.forEach(key => {tx.objectStore('images').delete(key);delete app.imageCache[key];});
-          tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error);
-        });
+        await removeAssets(pages, images);
+        pages.forEach(key => { delete app.pdfCache[key]; pdfWords.delete(key); });
+        images.forEach(key => { delete app.imageCache[key]; });
       } catch {showToast('Items deleted. Some attachment storage could not be released.','action');return true;}
     }
     showToast(single?'Item permanently deleted.':'Recently deleted is empty.','action');return true;
@@ -10577,7 +9235,7 @@ window.NotesReady = (async function () {
     quick:function(mode){openConversion(false,mode);},jump:jumpToPage,movePage:movePage,
     bookmark:function(index,on){if(app.readOnly)return;jumpToPage(index);app.pageIndex=index;setPageOption('bookmarked',on);},
     prompts:function(){refreshPageIntro();updateBookCornerLabels();},
-    repaint:function(){if(currentNote()){updateInkColour();positionNoteObjects();drawAll();renderDoubleNote(true);drawWritingStrip();}},
+    repaint:function(){if(currentNote()){updateInkColour();positionNoteObjects();drawAll();renderDoubleNote(true);}},
     reset:function(){localStorage.removeItem(PREFS_KEY);}
   });
 

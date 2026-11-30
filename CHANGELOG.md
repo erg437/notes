@@ -2,6 +2,16 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.25 (30 Nov 2026) · notebook code overhaul
+### Changed
+
+- Moved ink rendering, paper zoom, maths input and graph rendering out of the editor into focused modules.
+- Shared attachment storage and backup code between local backups and Google Drive sync. Kept existing storage keys and file formats.
+
+### Fixed
+
+- Horizontal page navigation uses one keyboard handler. PDF and image deletion now finishes in a single transaction, and backups capture notebook contents before loading attachments.
+
 ## 5.24 (30 Nov 2026): more room for notes and clearer Google sign-in
 ### Improved
 - Larger libraries use IndexedDB on this device. The notebook collection moves as one transaction and the existing copy stays in place until that write succeeds. Account shows browser storage use and offers a downloadable backup.

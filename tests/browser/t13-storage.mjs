@@ -99,5 +99,36 @@ export default [
     await page.locator('[data-shelf-id="original"]').waitFor();
     const pending = await page.evaluate(() => Boolean(window.NotesBackup.sync.export('temp')));
     return !result.saved && result.same && !pending ? pass('the expanded write failed and the original notebook still opens') : fail(JSON.stringify({ ...result, pending }));
+  }},
+{ id: 'LS5', kind: 'B', area, name: 'A backup with an older PDF raster, image and reference file survives restore and a Drive conflict copy', matrix: 'once',
+  run: async (page, { base }) => {
+    await openApp(page, base);
+    const result = await page.evaluate(async () => {
+      const { build, restore, sync } = window.NotesBackup;
+      const id = 'attachments';
+      const raster = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ3UAAAAASUVORK5CYII=';
+      const reference = 'data:text/plain;base64,UmV2aXNpb24gbm90ZXM=';
+      const restored = await restore({
+        app: 'Mathpad', version: 8,
+        notes: [{ id, title: 'Notebook with attachments', pdfPageCount: 1, pdfFileName: 'pages.pdf',
+          objects: [{ id: 'picture', type: 'image', x: 30, y: 40, w: 50, h: 50 }],
+          references: { extra: { storageKey: id + ':reference-extra', name: 'notes.txt' } } }],
+        pdfPages: { [id]: { 0: raster } },
+        images: { [id]: { picture: raster } },
+        referenceFiles: { [id]: { extra: reference } }
+      });
+      const { id: copyId } = await sync.copy(sync.export(id), asset => asset.load(), 'Device copy');
+      await sync.commit();
+      const backup = await build();
+      const unchanged = [id, copyId].every(key => backup.pdfPages[key]?.[0]?.dataUrl === raster &&
+        backup.images[key]?.picture === raster && backup.referenceFiles[key]?.extra === reference);
+      const originalAssets = sync.assets(sync.export(id).note).map(asset => asset.name);
+      const copyAssets = sync.assets(sync.export(copyId).note).map(asset => asset.name);
+      return { restored: restored.added, unchanged, keys: originalAssets,
+        independent: copyAssets.length === 3 && copyAssets.every(key => !originalAssets.includes(key)) };
+    });
+    return result.restored === 1 && result.unchanged && result.independent &&
+      result.keys.join(',') === 'a-pdf-attachments:0,a-img-attachments:picture,a-ref-attachments:reference-extra' ?
+      pass('the three attachment types kept their contents and the sync copy got its own keys') : fail(JSON.stringify(result));
   }}
 ];
