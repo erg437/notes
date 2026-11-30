@@ -951,7 +951,7 @@
     return unionIntervals(images);
   }
 
-  function relationProjection(model, swap) {
+  function relationProjection(model, swap, timeAxis = false) {
     const math = window.math, [left, right] = model.compiled.relation;
     let expression = substitute(new math.OperatorNode('-', 'subtract', [left.node, right.node]), model.params);
     if (swap) expression = expression.transform(part => part.isSymbolNode && ['x', 'y'].includes(part.name) ?
@@ -971,7 +971,7 @@
       const zeros = nodes.map((node, i) => solve(node, x => values(x)[i], -Infinity, Infinity).points);
       const original = expression.compile();
       const allowed = x => {
-        if (!Number.isFinite(x)) return false;
+        if (!Number.isFinite(x) || timeAxis && !swap && x < 0) return false;
         let [av, bv, cv, d] = values(x);
         if (![av, bv, cv, d].every(Number.isFinite)) return false;
         if (zeros[3].some(root => sameRoot(root, x))) d = 0;
@@ -979,11 +979,12 @@
         if (av && d < 0) return false;
         const candidates = av ? [(-bv + Math.sqrt(d)) / (2 * av), (-bv - Math.sqrt(d)) / (2 * av)] : [-cv / bv];
         return candidates.some(y => {
+          if (timeAxis && swap && y < 0) return false;
           try { const result = original.evaluate({ x, y }); return typeof result === 'number' && Number.isFinite(result); }
           catch (error) { return false; }
         });
       };
-      const cuts = distinct(zeros.flat());
+      const cuts = distinct([...zeros.flat(), ...(timeAxis && !swap ? [0] : [])]);
       const at = x => valueRecord(x, known.find(node => sameRoot(realConstant(node), x)));
       const boundaries = [-Infinity, ...cuts, Infinity], pieces = [];
       for (let i = 1; i < boundaries.length; ++i) {
@@ -1113,8 +1114,8 @@
   function report(spec, model) {
     let data, context, domain, range, detail;
     if (model.relation) {
-      domain = relationProjection(model, false) || { text: 'Unable to determine', approximate: true };
-      range = relationProjection(model, true) || { text: 'Unable to determine', approximate: true };
+      domain = relationProjection(model, false, spec.timeAxis) || { text: 'Unable to determine', approximate: true };
+      range = relationProjection(model, true, spec.timeAxis) || { text: 'Unable to determine', approximate: true };
       const math = window.math, [left, right] = model.compiled.relation;
       const f = substitute(new math.OperatorNode('-', 'subtract', [left.node, right.node]), model.params);
       const axes = [f.transform(part => part.name === 'y' ? new math.ConstantNode(0) : part),
