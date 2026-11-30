@@ -965,7 +965,7 @@
         new math.OperatorNode('^', 'pow', [b, new math.ConstantNode(2)]),
         new math.OperatorNode('*', 'multiply', [new math.ConstantNode(4), a, c])
       ]));
-      const nodes = [a, b, c, discriminant], known = nodes.flatMap(node => exactRoots(node));
+      const nodes = [a, b, c, discriminant], known = [new math.ConstantNode(0), ...nodes.flatMap(node => exactRoots(node))];
       const code = nodes.map(node => node.compile());
       const values = x => code.map(item => evaluateCompiled(item, x, {}));
       const zeros = nodes.map((node, i) => solve(node, x => values(x)[i], -Infinity, Infinity).points);
