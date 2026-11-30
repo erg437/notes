@@ -2882,7 +2882,8 @@ window.NotesReady = (async function () {
 
   function paintTableCell(cell, style) {
     var fill = style?.fill;
-    cell.style.backgroundColor = plainColour(fill) ? fill : '';
+    cell.style.backgroundColor = plainColour(fill) || style?.section && fill === 'var(--surface-muted)' ? fill : '';
+    cell.classList.toggle('graph-summary-section', Boolean(style?.section));
     cell.style.textAlign = ['left', 'center', 'right'].includes(style?.align) ? style.align : '';
     var rgb = plainColour(fill) ? [1, 3, 5].map(function (at) { return parseInt(fill.slice(at, at + 2), 16); }) : null;
     cell.style.color = rgb ? ((rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722) > 139 ? '#222032' : '#fff') : '';
@@ -2903,13 +2904,17 @@ window.NotesReady = (async function () {
     });
     table.appendChild(group);
     paintTableBorders(table, style);
+    table.classList.toggle('graph-summary-table', rows[0]?.[0] === 'Graph information' && Boolean(style?.cellStyles?.['1:0']?.section));
     var body = table.createTBody();
     rows.forEach(function (row, r) {
       var line = body.insertRow();
       if (editable && style?.rowHeights?.[r]) line.style.height = style.rowHeights[r] + 'px';
       row.forEach(function (value, c) {
-        var cell = document.createElement(header && r === 0 ? 'th' : 'td');
-        if (cell.tagName === 'TH') cell.scope = 'col';
+        var section = style?.cellStyles?.[r + ':0']?.section;
+        if (section && c > 0) return;
+        var cell = document.createElement(section || header && r === 0 || table.classList.contains('graph-summary-table') && c === 0 ? 'th' : 'td');
+        if (cell.tagName === 'TH') cell.scope = section ? 'rowgroup' : r === 0 ? 'col' : 'row';
+        if (section) cell.colSpan = columns.length;
         paintTableCell(cell, style?.cellStyles?.[r + ':' + c]);
         if (editable) {
           var field = document.createElement('textarea');
@@ -2929,7 +2934,7 @@ window.NotesReady = (async function () {
 
   function tableEditorCounts() {
     return [
-      Math.round(boundedNumber(rowField.valueAsNumber, 1, 18, 3)),
+      Math.round(boundedNumber(rowField.valueAsNumber, 1, Number(rowField.max) || 18, 3)),
       Math.round(boundedNumber(columnField.valueAsNumber, 1, 8, 3))
     ];
   }
@@ -3066,6 +3071,7 @@ window.NotesReady = (async function () {
       widths: existing?.columns.slice(), rowHeights: existing?.rowHeights?.slice() || [],
       cell: [0, 0], cellStyles: structuredClone(existing?.cellStyles || {}), borders: existing?.borders || 'grid',
       borderColour: existing?.borderColour || '' };
+    rowField.max = existing?.cellStyles?.['1:0']?.section ? Math.max(18, existing.rows.length) : 18;
     rowField.value = existing?.rows.length || 3;
     columnField.value = existing?.columns.length || 3;
     tableHeader.checked = existing ? existing.header : true;
@@ -3441,6 +3447,7 @@ window.NotesReady = (async function () {
       if (object.type === 'table') {
         element.style.setProperty('--table-available', (PAGE_HEIGHT - 12) / PAGE_WIDTH * 100);
         element.style.setProperty('--table-scale', object.tableScale || 1);
+        if (element.querySelector('.graph-summary-table')) setGraphSummaryScale(element, unit, object.tableScale || 1);
         element.querySelectorAll('tbody tr').forEach(function (row, index) {
           row.style.height = object.rowHeights?.[index] ? (object.rowHeights[index] * (object.tableScale || 1) / unit * 100) + 'cqw' : '';
         });
@@ -4151,45 +4158,93 @@ window.NotesReady = (async function () {
 
   var graphInformation = document.getElementById('graphInformation');
   var graphInformationDraft;
+
+  function setGraphSummaryScale(element, width, scale = 1) {
+    var tokens = getComputedStyle(document.documentElement);
+    [['--graph-summary-value', '--fs-sm'], ['--graph-summary-label', '--fs-xs'], ['--graph-summary-space', '--sp-1']]
+      .forEach(function ([property, token]) {
+        var value = tokens.getPropertyValue(token).trim();
+        var pixels = parseFloat(value) * (value.endsWith('rem') ? parseFloat(tokens.fontSize) : 1);
+        element.style.setProperty(property, pixels * scale / width * 100 + 'cqw');
+      });
+  }
+
+  function graphInformationLabel(row) {
+    return row.label === 'Stationary inflections (SPOI)' ? 'Stationary (SPOI)' :
+      row.label === 'Other inflections (POI)' ? 'Other (POI)' : row.label;
+  }
+
+  function graphInformationValue(cell, row) {
+    var lines = row.latexLines || (row.latex ? row.latex.split(/\\,\\cup\\,/) : row.text.split('\n'));
+    lines.forEach(function (line, index) {
+      var value = document.createElement('span');
+      value.className = 'graph-information-value';
+      value.textContent = row.latex || row.latexLines ? '\\(' + (index && row.latex ? '\\cup ' : '') + line + '\\)' : row.empty ? 'None' : line;
+      cell.appendChild(value);
+    });
+    if (row.approximate) {
+      var marker = document.createElement('small');
+      marker.className = 'graph-information-approx';
+      marker.textContent = '≈ approximate';
+      cell.appendChild(marker);
+    }
+  }
+
   function openGraphInformation(spec, graphId, compiled) {
     try {
       var model = prepareGraph(Object.assign({}, spec, { derivative: true, secondDerivative: true, area: false }), compiled);
-      var format = function (value) { return formatCoordinate(value, false, 6); };
-      var domainText = spec.timeAxis && !model.relation ? 'Real time domain · 0 to ∞' : 'All real x · −∞ to ∞';
-      if (model.relation) domainText += ' · all real y';
-      var rows = window.NotesGraphAnalysis.report(spec, model, format);
+      var rows = window.NotesGraphAnalysis.report(spec, model);
       var note = currentNote();
       var parameters = ['a', 'b', 'c'].filter(function (name) {
         return new RegExp('\\b' + name + '\\b').test(model.expression);
-      }).map(function (name) { return name + ' = ' + format(model.params[name]); });
+      }).map(function (name) { return name + ' = ' + formatCoordinate(model.params[name], false, 6); });
       var parameterText = parameters.length ? ' · ' + parameters.join(', ') : '';
-      graphInformationDraft = { noteId: note.id, graphId, rows, domainText, expression: spec.expression + parameterText };
+      var expressionText = model.compiled.relation ?
+        model.compiled.relation.map(function (part) { return window.NotesGraphAnalysis.unicodeFormula(part.node); }).join(' = ') :
+        'f(x) = ' + window.NotesGraphAnalysis.unicodeFormula(model.compiled.node);
+      graphInformationDraft = { noteId: note.id, graphId, rows, expression: expressionText + parameterText };
       var body = document.getElementById('graphInformationRows');
       var expression = document.getElementById('graphInformationExpression');
       window.MathJax?.typesetClear?.([body, expression]);
-      body.replaceChildren(...rows.map(function (row) {
+      var columns = document.createElement('colgroup');
+      [.34, .66].forEach(function (width) { var column = document.createElement('col'); column.style.width = (width * 100) + '%'; columns.appendChild(column); });
+      body.replaceChildren(columns);
+      var currentSection, group;
+      rows.filter(function (row) { return !row.empty; }).forEach(function (row, index) {
+        if (row.section !== currentSection) {
+          currentSection = row.section;
+          group = document.createElement('tbody');
+          var titleRow = document.createElement('tr'), title = document.createElement('th');
+          title.scope = 'rowgroup'; title.colSpan = 2; title.textContent = currentSection;
+          title.id = 'graph-information-section-' + index;
+          titleRow.className = 'graph-information-section';
+          titleRow.appendChild(title); group.appendChild(titleRow); body.appendChild(group);
+        }
         var line = document.createElement('tr'), heading = document.createElement('th'), value = document.createElement('td');
-        heading.scope = 'row'; heading.textContent = row.label;
-        value.textContent = row.latex ? '\\(' + row.latex + '\\)' : row.text;
-        line.append(heading, value);
-        return line;
-      }));
+        heading.scope = 'row'; heading.textContent = graphInformationLabel(row);
+        heading.id = 'graph-information-label-' + index;
+        if (row.description) {
+          var description = document.createElement('small');
+          description.className = 'graph-information-description';
+          description.textContent = row.description; heading.appendChild(description);
+        }
+        value.setAttribute('headers', heading.id);
+        graphInformationValue(value, row);
+        line.append(heading, value); group.appendChild(line);
+      });
       expression.textContent = '\\(' + graphFormulaLatex(spec, model) + '\\)' + parameterText;
-      document.getElementById('graphInformationWindow').textContent = domainText;
-      document.getElementById('graphInformationNote').textContent = model.relation ?
-        'Both axes are analysed across the real domain. The implicit slope applies where the curve locally gives y as a function of x.' :
-        (rows.some(function (row) { return row.label === 'Repeating period'; }) ? 'Repeating families use k ∈ ℤ. ' : '') +
-        'Automatic analysis over the real domain. Numerical searches can miss closely spaced or oscillating features.';
+      var approximate = rows.some(function (row) { return row.approximate; });
+      var disclaimer = document.getElementById('graphInformationNote');
+      disclaimer.textContent = approximate ? 'Numerical searches can miss closely spaced or oscillating features.' : '';
+      disclaimer.hidden = !approximate;
       document.getElementById('insertGraphInformation').hidden = app.readOnly;
       graphInformation.querySelector('.dialog-actions').hidden = app.readOnly;
       graphInformation.showModal();
       graphInformation.scrollTop = 0;
-      window.MathJax?.typesetPromise?.([body, expression])?.catch(function () { /* The expressions can still be read as text. */ });
+      window.MathJax?.typesetPromise?.([body, expression])?.catch(function () { /* Plain maths remains available when typesetting is unavailable. */ });
     } catch (error) {
-      if (graphDialog.open) {
-        var result = document.getElementById('graphResult');
-        result.textContent = 'Graph information could not be calculated.';
-      } else showToast('Graph information could not be calculated.');
+      if (graphDialog.open) document.getElementById('graphResult').textContent = 'Graph information could not be calculated.';
+      else showToast('Graph information could not be calculated.');
     }
   }
 
@@ -4199,24 +4254,41 @@ window.NotesReady = (async function () {
       openGraphInformation(spec, app.graphEditId, model.compiled);
     } catch (error) { updateGraphPreview(); }
   });
+
+  function measureGraphSummary(object) {
+    var host = document.createElement('div'), element = document.createElement('div');
+    host.className = 'graph-summary-measure'; host.style.width = PAGE_WIDTH + 'px'; host.inert = true;
+    element.className = 'table-object'; element.style.width = object.w + 'px';
+    setGraphSummaryScale(element, PAGE_WIDTH);
+    var table = makeNoteTable(object.rows, object.columns, true, false, object);
+    element.appendChild(table); host.appendChild(element); document.body.appendChild(host);
+    var heights = Array.from(table.rows, function (row) { return Math.ceil(row.getBoundingClientRect().height); });
+    host.remove();
+    return heights;
+  }
+
   document.getElementById('insertGraphInformation').addEventListener('click', function () {
     var data = graphInformationDraft, note = currentNote();
     if (!data || data.noteId !== note.id || app.readOnly) return;
     var graph = note.objects.find(function (object) { return object.id === data.graphId; });
-    var rows = [['Feature', 'Graph information'], ['Graph', data.expression], ['Analysis domain', data.domainText]];
-    data.rows.filter(function (row) { return row.text !== 'None found'; }).forEach(function (row) {
-      rows.push([row.label, row.text]);
+    var rows = [['Graph information', data.expression]], cellStyles = {}, section;
+    data.rows.filter(function (row) { return !row.empty; }).forEach(function (row) {
+      if (row.section !== section) {
+        section = row.section;
+        cellStyles[rows.length + ':0'] = { fill: 'var(--surface-muted)', align: 'left', section: true, span: 2 };
+        rows.push([section, '']);
+      }
+      var label = graphInformationLabel(row) + (row.description ? '\n' + row.description : '') + (row.approximate ? '\n≈ approximate' : '');
+      rows.push([label, row.text]);
     });
-    var width = Math.min(550, PAGE_WIDTH - 24);
-    var rowHeights = rows.map(function (row) {
-      return Math.max(27, 21 * Math.max(Math.ceil(row[0].length / (width / 22)), Math.ceil(row[1].length / (width / 13))) + 6);
-    });
+    var object = { type: 'table', w: Math.min(620, PAGE_WIDTH - 24), rows, columns: [.34, .66], header: true,
+      borders: 'rows', cellStyles };
+    object.rowHeights = measureGraphSummary(object);
     if (graphDialog.open) closeGraphDialog();
     var expanded = document.getElementById('graphFocus');
     if (expanded.open) expanded.close();
-    commitNoteBox(graphInformation, { noteId: note.id, item: { w: width } }, {
-      type: 'table', rows, columns: [.38, .62], header: true, rowHeights, borders: 'rows', cellStyles: {}
-    }, graph ? objectBounds(graph) : app.selection.rect);
+    commitNoteBox(graphInformation, { noteId: note.id, item: { w: object.w } }, object,
+      graph ? objectBounds(graph) : app.selection.rect);
   });
   graphInformation.addEventListener('close', function () { if (!graphInformation.open) graphInformationDraft = null; });
 
