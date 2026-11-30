@@ -1,46 +1,31 @@
-name: Isolate PDF check against frozen source and main
+name: Verify published Graph information release
 on:
   push:
     branches: [graph-information-polish]
 permissions:
   contents: read
 jobs:
-  isolate:
+  live:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: d832476111f6ccb36a61c9ccb00ae663b2d9e4b6
-      - uses: actions/checkout@v4
-        with:
-          ref: 2d1773c01c28144a743bee4615524b36c908abe7
-          path: baseline
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install browser
+      - name: Wait for the tested release to be published
         run: |
-          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
-          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
-          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
-      - name: Serve both frozen trees
+          for attempt in $(seq 1 100); do
+            if curl -fsSL -H 'Cache-Control: no-cache' "https://erg437.github.io/notes/index.html?verify=d832476111f6ccb36a61c9ccb00ae663b2d9e4b6&attempt=$attempt" -o "$RUNNER_TEMP/notes-live-index.html" && cmp -s "$RUNNER_TEMP/notes-live-index.html" site/index.html; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - name: Compare deployed runtime files with the frozen source
         run: |
-          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
-          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
-      - name: X22 alone on the proposed release
-        run: node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v528-X22-alone --config 0 --only X22
-      - name: X22 alone on unchanged main
-        run: node tests/browser/run.mjs --base http://127.0.0.1:8110/baseline/site/ --label main-X22-alone --config 0 --only X22
-      - name: Record comparison
-        run: |
-          node - <<'NODE'
-          const fs=require('node:fs'),root='tests/browser/results/';
-          const release=JSON.parse(fs.readFileSync(root+'v528-X22-alone.json')),baseline=JSON.parse(fs.readFileSync(root+'main-X22-alone.json'));
-          console.log('X22_COMPARISON '+JSON.stringify({release:release.results,baseline:baseline.results}));
-          NODE
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: graph-information-X22-comparison
-          path: tests/browser/results/
+          for file in index.html graph-analysis.js editor.js ui.css math-actions.js legacy.css sw.js; do
+            curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "https://erg437.github.io/notes/$file?verify=d832476111f6ccb36a61c9ccb00ae663b2d9e4b6&time=$(date +%s)" -o "$RUNNER_TEMP/notes-live-file"
+            cmp "$RUNNER_TEMP/notes-live-file" "site/$file"
+            sha256sum "site/$file"
+          done
+          echo 'LIVE_RELEASE_MATCHES_TESTED_SOURCE 5.28'
