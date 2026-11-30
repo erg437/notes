@@ -73,7 +73,7 @@ export default [
     const table = page.locator('.table-object').filter({ hasText: 'Graph information' }).first();
     await table.waitFor();
     await page.waitForFunction(() => window.NotesBackup.sync.snapshot().some(entry =>
-      window.NotesBackup.sync.export(entry.id).note.objects.some(object => object.type === 'table' && object.rows[0][1] === 'Graph information')));
+      window.NotesBackup.sync.export(entry.id).note.objects.some(object => object.type === 'table' && object.rows[0][0] === 'Graph information')));
     await page.reload({ waitUntil: 'load' });
     await table.waitFor();
     const contents = await table.textContent();

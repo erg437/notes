@@ -1120,7 +1120,10 @@
     const rows = [{ label: 'Domain', ...domain }, { label: 'Range', ...range }];
     const nodes = { 'First derivative f′(x)': model.derivativeNode, 'Second derivative f″(x)': model.secondDerivativeNode };
     detail.filter(row => !['Domain', 'y-value bounds (estimated)'].includes(row.label)).forEach(row => {
-      const node = nodes[row.label];
+      let node = nodes[row.label];
+      if (!node && row.label === 'Implicit slope dy/dx' && row.latex) {
+        try { node = window.math.parse(row.text.replaceAll(' × ', ' * ')); } catch (error) { /* Keep the available relation description. */ }
+      }
       if (node) row = { ...row, text: unicodeFormula(node), latex: actionTex(node, { handler: formatEquationNode, parenthesis: 'auto' }) };
       const listRow = ['x-intercepts', 'y-intercepts', 'Turning points', 'Stationary inflections (SPOI)', 'Other inflections (POI)', 'Asymptotes', 'Holes and jumps'].includes(row.label);
       const intervalRow = ['Increasing', 'Decreasing', 'Concave up', 'Concave down'].includes(row.label);
