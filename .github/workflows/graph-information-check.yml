@@ -1,0 +1,32 @@
+name: Check Graph information
+on:
+  push:
+    branches: [graph-information-polish]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
+          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
+      - name: Serve frozen checkout
+        run: |
+          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
+          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
+      - name: Graph baseline
+        run: node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label range-baseline --config 0 --only GI1,GI2,GI3,GI4,GI5
+      - name: Save check results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: graph-information-checks
+          path: tests/browser/results/range-*
