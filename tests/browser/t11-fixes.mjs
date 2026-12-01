@@ -406,6 +406,18 @@ export default [
   return held.every(Boolean) ? pass('the same point was visible before lift, during the delayed scroll, and after the real PDF settled') :
     fail(JSON.stringify({preview:held[0], awaitingScroll:held[1], settled:held[2], beforeFrame, afterFrame}));
 }},
+{ id: 'X23', kind: 'B', area: PEN, name: 'A finger flick keeps gliding even when the system asks for reduced motion', context: { hasTouch: true, reducedMotion: 'reduce' }, run: async (page, { base }) => {
+  const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
+  for (let i = 0; i < 3; i++) { await page.locator('#pagePosition').click(); await page.locator('#addPage').click(); await page.waitForTimeout(120); await page.keyboard.press('Escape'); }
+  const vw = page.viewportSize(), x = vw.width / 2, y = vw.height * .7;
+  await page.evaluate(() => { document.querySelector('.canvas-scroller').scrollTop = 0; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 40, id: 1 }] }); await page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const atLift = await scrollTop(page); await page.waitForTimeout(600); const later = await scrollTop(page);
+  const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return reduced && later > atLift + 40 ? pass(`with reduced motion on, the flick still glided ${Math.round(later - atLift)}px after the finger lifted`) : fail(JSON.stringify({ reduced, atLift, later }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

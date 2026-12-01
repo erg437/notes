@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.28.2 (1 Dec 2026) · flicks glide again, pen recovery
+### Fixed
+- **No free scroll after a finger flick** on a machine whose system asks for reduced motion (Windows sets this when animations are off). 5.23.10 gated the glide on `prefers-reduced-motion`; momentum after a flick is what touch scrolling does, not decoration, so the glide now follows only the app's Interface motion setting, and a flick counts if the finger lifts within 120 ms of its last move (was 100). Wheel easing still respects the system setting. X23 flicks with `reducedMotion: 'reduce'`: no glide on 5.28.1, 261 px of glide now.
+- **A pen that stops writing.** A stroke whose pointer ended without the page hearing of it (`activePointerId` left set) made `beginStroke` ignore every later press. `releaseDeadPointer` now checks that the active pointer still holds capture on the canvas or the writing strip, and clears it when not.
+### Added
+- Touch diagnostics log `pan` (why a non-touch pointer started a scroll: button, buttons, tool, read mode, space key, barrel scroll), `pen-skipped` (why a pen press was ignored) and `pointer-reset`, button and pressure on every pointer-down, and the system's reduced-motion setting in the panel. The cause of a pen that acts like a finger was not found; if it was the browser reporting the pen as touch the log will show `touch` for the pen's presses.
+
 ## 5.28.1 (1 Dec 2026) · Graph information polish
 ### Improved
 - Section headings in the dialog and the table are small uppercase labels in a heavier weight, so they read apart from the row labels, which are a size larger and muted. Rows have light dividers; vertical alignment is on the text baseline.

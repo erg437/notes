@@ -2128,7 +2128,24 @@ window.NotesReady = (async function () {
     showToast(label + ' deleted. Undo to restore it.','action');
   }
 
+  // A stroke whose pointer has ended without the page hearing (a pen that left the screen's range, a lost capture) would otherwise block
+  // every later stroke, so that the pen seemed to stop working until something else reset it (5.28.2).
+  function releaseDeadPointer(event) {
+    if (app.activePointerId === null || event.pointerId === app.activePointerId) return;
+    var alive = false;
+    try { alive = canvas.hasPointerCapture(app.activePointerId) || writingInk.hasPointerCapture(app.activePointerId); } catch (error) { alive = false; }
+    if (alive) return;
+    if (window.NotesTouchDebug) window.NotesTouchDebug.note('pointer-reset', 'dead active pointer id' + app.activePointerId + ' released for id' + event.pointerId);
+    var dead = app.activePointerId;
+    endStroke({ type: 'pointercancel', pointerId: dead });
+    if (app.activePointerId === dead) { app.activePointerId = null; app.drawing = false; }
+  }
+
   function beginStroke(event) {
+    releaseDeadPointer(event);
+    if (window.NotesTouchDebug && event.pointerType === 'pen' && (app.readOnly || app.tool === 'laser' || app.activePointerId !== null)) {
+      window.NotesTouchDebug.note('pen-skipped', 'id' + event.pointerId + ' readOnly ' + app.readOnly + ' tool ' + app.tool + ' activePointer ' + app.activePointerId);
+    }
     if (app.readOnly || app.tool === 'laser' || app.activePointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (textEdit) finishTextEdit();
     var barrelHeld = isPenButtonHeld(event);
@@ -7531,6 +7548,7 @@ window.NotesReady = (async function () {
     event.preventDefault();
     event.stopPropagation();
     canvasScroller.focus({ preventScroll: true });
+    if (window.NotesTouchDebug && event.pointerType !== 'touch') window.NotesTouchDebug.note('pan', event.pointerType + ' id' + event.pointerId + ' button ' + event.button + ' buttons ' + event.buttons + ' tool ' + app.tool + ' readOnly ' + app.readOnly + ' panKey ' + app.panKey + ' barrelScroll ' + temporaryScroll);
     capturePaperPointer(event.pointerId, { x: event.clientX, y: event.clientY, temporary: temporaryScroll });
     if (temporaryScroll) showPenButtonState(true, 'scroll');
   }
@@ -7627,7 +7645,9 @@ window.NotesReady = (async function () {
 
   function startGlide(point) {
     var speed = Math.hypot(point.vx || 0, point.vy || 0);
-    if (speed < .25 || !boardMotionEnabled()) return;
+    // Gliding after a flick is what every touch screen does when you scroll, not decoration, so it follows the app's own motion setting
+    // and not the system's reduced-motion preference; with that preference on (Windows turns it on with animations off), flicks stopped dead (5.28.2).
+    if (speed < .25 || !app.interfaceMotion) return;
     var limit = Math.min(1, 3.5 / speed);
     var vx = point.vx * limit, vy = point.vy * limit, last = performance.now();
     var step = function (now) {
@@ -7664,7 +7684,7 @@ window.NotesReady = (async function () {
       renderSelectionOverlay(); refreshPageIntro();
     }
     if (!gesturePointers.size && event.type === 'pointerup' && event.pointerType === 'touch' && !position.pinched &&
-        position.dragged && event.timeStamp - position.t < 100) startGlide(position);
+        position.dragged && event.timeStamp - position.t < 120) startGlide(position);
     if (gesturePointers.size) return;
     canvasScroller.classList.remove('paper-panning');
   }

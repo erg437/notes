@@ -36,7 +36,7 @@
     return {
       scrollTop: s && Math.round(s.scrollTop), scrollLeft: s && Math.round(s.scrollLeft), sheetW: sheet && Math.round(sheet.getBoundingClientRect().width),
       vvScale: vv && round(vv.scale), vvX: vv && Math.round(vv.offsetLeft), vvY: vv && Math.round(vv.offsetTop), layout: s && s.dataset.layout,
-      dpr: round(window.devicePixelRatio), doc: Math.round(document.documentElement.scrollTop + document.body.scrollTop)
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, dpr: round(window.devicePixelRatio), doc: Math.round(document.documentElement.scrollTop + document.body.scrollTop)
     };
   }
   function add(kind, text) {
@@ -62,7 +62,7 @@
       if (type === 'pointerdown') pointers.set(e.pointerId, e.pointerType[0] + (e.isPrimary ? 'P' : ''));
       if (type === 'pointerup' || type === 'pointercancel') pointers.delete(e.pointerId);
       if (type === 'pointermove' && e.pointerType === 'touch' && log.length && /pointermove/.test(log[log.length - 1]) && log[log.length - 1].indexOf(' id' + e.pointerId + ' ') >= 0 && Math.random() < .75) { render(); return; } // thin out move spam
-      add(type.replace('pointer', 'p.').replace('lostpointercapture', 'lostcap').replace('gotpointercapture', 'gotcap'), 'id' + e.pointerId + ' ' + e.pointerType + (e.isPrimary ? ' primary' : '') + ' (' + Math.round(e.clientX) + ',' + Math.round(e.clientY) + ') → ' + describe(e.target) + (e.cancelable ? '' : ' nc'));
+      add(type.replace('pointer', 'p.').replace('lostpointercapture', 'lostcap').replace('gotpointercapture', 'gotcap'), 'id' + e.pointerId + ' ' + e.pointerType + (e.isPrimary ? ' primary' : '') + (type === 'pointerdown' ? ' btn' + e.button + '/' + e.buttons + ' p' + round(e.pressure) : '') + ' (' + Math.round(e.clientX) + ',' + Math.round(e.clientY) + ') → ' + describe(e.target) + (e.cancelable ? '' : ' nc'));
     }, true);
   });
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (type) {
