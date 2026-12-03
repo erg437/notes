@@ -1,0 +1,28 @@
+name: Verify deployed 5.29
+on:
+  push:
+    branches: [perf/live-verification-529]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the released page
+        run: |
+          for attempt in $(seq 1 60); do
+            curl -fsS "https://erg437.github.io/notes/?verify=5.29-$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live-index.html" || true
+            if cmp -s site/index.html "$RUNNER_TEMP/live-index.html"; then echo "Released page is live"; exit 0; fi
+            sleep 5
+          done
+          echo "The deployed page did not match the frozen release"; exit 1
+      - name: Verify every changed runtime file
+        run: |
+          for file in index.html editor.js ink-renderer.js studio.js notebook-storage.js notebook-storage-worker.js legacy.css sw.js; do
+            curl -fsS --retry 5 --retry-delay 2 "https://erg437.github.io/notes/$file?verify=5.29-$GITHUB_SHA" -o "$RUNNER_TEMP/live-$file"
+            cmp "site/$file" "$RUNNER_TEMP/live-$file"
+            echo "LIVE_MATCH $file"
+          done
+          echo "LIVE_VERIFIED 5.29"
