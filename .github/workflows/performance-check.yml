@@ -1,13 +1,68 @@
-name: Measure notebook responsiveness
+name: Verify responsiveness release
 on:
   push:
     branches: [perf/responsiveness]
 permissions:
   contents: read
 jobs:
-  profile:
+  review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bfa7ad6cad7206dcf34a5ebbc0a5d949e896893
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
+          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
+      - name: Serve frozen checkouts
+        run: |
+          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
+          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
+      - name: Re-run preview check alone
+        run: |
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v529-RF4-alone --config 0 --only RF4
+          node -e "const r=require('./tests/browser/results/v529-RF4-alone.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
+      - name: Profile baseline and candidate on the same runner
+        run: |
+          node tests/browser/performance.mjs http://127.0.0.1:8110/baseline/site/ tests/browser/results/performance-before.json
+          node tests/browser/performance.mjs http://127.0.0.1:8110/site/ tests/browser/results/performance-after.json
+          node - <<'NODE'
+          const fs=require('node:fs'),root='tests/browser/results/';
+          const before=JSON.parse(fs.readFileSync(root+'performance-before.json')),after=JSON.parse(fs.readFileSync(root+'performance-after.json'));
+          const comparison=before.results.map(a=>{const b=after.results.find(b=>b.size===a.size&&b.name===a.name);return {size:a.size,stage:a.name,beforeMs:a.scriptMs,afterMs:b.scriptMs,reductionPercent:a.scriptMs?(1-b.scriptMs/a.scriptMs)*100:0,beforeLongestTask:Math.max(0,...a.counters.long.map(x=>x.ms)),afterLongestTask:Math.max(0,...b.counters.long.map(x=>x.ms))};});
+          fs.writeFileSync(root+'performance-comparison.json',JSON.stringify(comparison,null,2));
+          console.log('PERFORMANCE_COMPARISON '+JSON.stringify(comparison));
+          NODE
+      - name: Storage, ink and sidebar regression checks
+        run: |
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v529-targeted --config 0 --only LS1,LS2,LS3,LS4,LS5,RF1,RF2,RF3,RF4,P1,P2,P3,P4,P5,P10,X6,X15,X18,X22,X23
+          node -e "const r=require('./tests/browser/results/v529-targeted.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
+      - name: Visual evidence
+        if: always()
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),root='tests/browser/results/';
+          for(const file of ['performance-after-small-notebook-idle.png','performance-after-large-writing-with-pages.png','performance-after-small-settings-idle.png'])if(fs.existsSync(root+file)){
+            console.log('SCREEN_BEGIN '+file);console.log(fs.readFileSync(root+file).toString('base64'));console.log('SCREEN_END');
+          }
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsiveness-review-v529
+          path: tests/browser/results/
+  full:
+    needs: review
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,18 +73,36 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/notes-check" playwright
           "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
-      - name: Serve checkout
+      - name: Serve frozen checkout
         run: |
+          git rev-parse HEAD
           python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
           for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
-      - name: Profile synthetic notebooks
-        run: node tests/browser/performance.mjs http://127.0.0.1:8110/site/ tests/browser/results/performance.json
-      - name: Storage, ink and sidebar regression checks
+      - name: Full six-configuration suite
         run: |
-          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label responsiveness-targeted --config 0 --only LS1,LS2,LS3,LS4,LS5,RF1,RF2,RF3,RF4,P1,P2,P3,P4,P5,P10,X6,X15,X18,X22,X23
-          node -e "const r=require('./tests/browser/results/responsiveness-targeted.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
+          mkdir -p tests/browser/results
+          bash tests/browser/all.sh http://127.0.0.1:8110/site/ v529-frozen
+      - name: Re-run every failure alone
+        if: always()
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),{spawnSync}=require('node:child_process'),root='tests/browser/results/';
+          const data=JSON.parse(fs.readFileSync(root+'v529-frozen.json'));
+          const configs=[[1440,'paper'],[1440,'midnight'],[820,'paper'],[820,'midnight'],[1280,'paper'],[800,'midnight']],reruns=[],unresolved=[];
+          for(const failure of data.results.filter(row=>row.status==='fail')){
+            const config=configs.findIndex(([width,palette])=>width===failure.w&&palette===failure.pal),label='v529-alone-c'+config+'-'+failure.id;
+            if(config<0){unresolved.push(failure);continue;}
+            const result=spawnSync(process.execPath,['tests/browser/run.mjs','--base','http://127.0.0.1:8110/site/','--label',label,'--config',String(config),'--only',failure.id],{stdio:'inherit'});
+            const file=root+label+'.json',rows=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)).results:[{...failure,note:'Retry process failed'}];
+            reruns.push(...rows);if(result.status!==0||rows.some(row=>row.status!=='pass'))unresolved.push(...rows);
+          }
+          const tally=rows=>rows.reduce((counts,row)=>(counts[row.status]=(counts[row.status]||0)+1,counts),{});
+          const summary={commit:process.env.GITHUB_SHA,initial:tally(data.results),failures:data.results.filter(row=>row.status==='fail'),reruns,unresolved};
+          console.log('FROZEN_SUMMARY '+JSON.stringify(summary));fs.writeFileSync(root+'v529-verification.json',JSON.stringify(summary,null,2));
+          if(unresolved.length)process.exitCode=1;
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notebook-performance
+          name: responsiveness-full-v529
           path: tests/browser/results/

@@ -1,4 +1,4 @@
-import { fail, openApp, pass } from './lib.mjs';
+import { fail, openApp, openFirst, pass } from './lib.mjs';
 const area = 'Responsive notebook saves';
 const large = () => ({ id: 'background-note', title: 'Background notebook', pageHeight: 1100, layout: 'vertical',
   strokes: [{ id: 'ink', mode: 'pen', width: 3, color: '#202b49', points: [{ x: 30, y: 40 }, { x: 90, y: 60 }] }],
@@ -53,19 +53,30 @@ export default [
     return result.initial === 30 && result.latest === 160 ? pass('a later mutation cannot change an in-flight snapshot; the latest queued edit wins') : fail(JSON.stringify(result));
   }},
   { id: 'RF4', kind: 'B', area, name: 'Saving while the Pages sidebar is open retains its rows and refreshes previews', async run(page, { base }) {
+    let step = 'open notebook';
+    try {
     await openApp(page, base);
-    await page.locator('[data-shelf-id] .book-cover-button').first().click();
+    await openFirst(page);
+    step = 'open Pages sidebar';
     await page.locator('#showPages').click();
     await page.locator('#railThumbs .thumb-row').first().waitFor();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#railThumbs canvas');
+      return canvas && canvas.getContext('2d').getImageData(0, 0, 1, 1).data[3] > 0;
+    });
+    step = 'select pen';
     const before = await page.locator('#railThumbs .thumb-row').first().evaluate(row => { row.dataset.perfKept = 'yes'; return row.querySelector('canvas').toDataURL(); });
     await page.locator('#floatingTools [data-slot="pen"]').first().click();
     const box = await page.locator('#pageSheet').boundingBox();
+    step = 'draw ink';
     await page.mouse.move(box.x + 120, box.y + 150); await page.mouse.down();
     await page.mouse.move(box.x + 250, box.y + 180, { steps: 12 }); await page.mouse.up();
+    step = 'wait for preview refresh';
     await page.waitForFunction(previous => {
       const row = document.querySelector('#railThumbs .thumb-row');
       return row?.dataset.perfKept === 'yes' && row.querySelector('canvas').toDataURL() !== previous;
     }, before);
     return pass('an autosave updates the preview without recreating the sidebar or losing row focus');
+    } catch (error) { return fail(step + ': ' + error.message.split('\n')[0]); }
   }}
 ];

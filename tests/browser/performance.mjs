@@ -84,6 +84,10 @@ try {
         scriptMs: (after.ScriptDuration - before.ScriptDuration) * 1000, layoutMs: (after.LayoutDuration - before.LayoutDuration) * 1000,
         layouts: after.LayoutCount - before.LayoutCount, styles: after.RecalcStyleCount - before.RecalcStyleCount, counters, hot };
       results.push(row); console.log('PERFORMANCE ' + JSON.stringify(row));
+      if (['library-idle', 'notebook-idle', 'settings-idle', 'writing-with-pages'].includes(name)) {
+        const image = path.join(path.dirname(output), path.basename(output, '.json') + '-' + size + '-' + name + '.png');
+        await page.screenshot({ path: image, animations: 'disabled' });
+      }
     }
     await measure('library-idle', () => page.waitForTimeout(1600));
     if (size === 'large') {

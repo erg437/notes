@@ -498,7 +498,7 @@ window.NotesReady = (async function () {
 
   function renderNotes() {
     studio?.refresh();
-    if (studio && !document.getElementById('sidebar').getClientRects().length) { app.noteListDirty = true; return; }
+    if (studio && !document.getElementById('sidebar').getClientRects().length) { app.noteListDirty = false; return; }
     if (app.activePanel?.panel.id === 'noteMenu') { app.noteListDirty = true; return; }
     app.noteListDirty = false;
     var terms = MathpadNotebook.searchTerms(searchInput.value);
@@ -9361,6 +9361,8 @@ window.NotesReady = (async function () {
     animateFill(filled,point);drawAll();renderObjects();saveSoon();showToast('Colour dropped · Undo to restore.','action');return true;
   }
   async function thumbnail(note,index,target) {
+    var generation=(target.thumbnailGeneration||0)+1;target.thumbnailGeneration=generation;
+    function current(){return target.isConnected&&target.thumbnailGeneration===generation;}
     var pw=NotesPaperGeometry.logicalWidth(note), view={x:0,y:index*PAGE_HEIGHT,w:pw,h:PAGE_HEIGHT};
     var width=target.width,height=target.height,g=target.getContext('2d'), style=getComputedStyle(document.documentElement);
     var key=pdfPageKey(note,index), dark=Boolean(app.paperDark && !key);
@@ -9374,8 +9376,8 @@ window.NotesReady = (async function () {
       }
     }
     paintPaper();
-    if(key){try{var img=new Image();img.src=await loadPdfRaster(key);await img.decode();if(!target.isConnected)return;g.drawImage(img,0,0,width,height);}catch{ /* Raster not cached yet; the thumbnail shows the page without the PDF. */ }}
-    if(!target.isConnected)return;
+    if(key){try{var img=new Image();img.src=await loadPdfRaster(key);await img.decode();if(!current())return;g.drawImage(img,0,0,width,height);}catch{ /* Raster not cached yet; the thumbnail shows the page without the PDF. */ }}
+    if(!current())return;
     var layer=document.createElement('canvas');layer.width=width;layer.height=height;
     var items=note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
     drawInkRegion(layer,view,items,null,dark,false);g.drawImage(layer,0,0);
@@ -9385,7 +9387,7 @@ window.NotesReady = (async function () {
       if(o.sticky){g.fillStyle=o.sticky;g.fillRect(o.x,o.y,o.w||220,105);g.fillStyle=inkForPaper(o.color || '#202b49',NotesPalette.darkPaper(o.sticky));}
       if(o.type==='graph'||o.type==='table'||o.type==='image'){
         var w=o.w||350,h=o.h||130;g.strokeRect(o.x,o.y,w,h);
-        if(o.type==='image'){var im=new Image();loadImageRaster(note.id+':'+o.id).then(function(src){if(typeof src!=='string')return;im.onload=function(){if(!target.isConnected)return;g.drawImage(im,o.x*width/pw,(o.y-view.y)*height/PAGE_HEIGHT,w*width/pw,h*height/PAGE_HEIGHT);};im.src=src;}).catch(function(){});}
+        if(o.type==='image'){var im=new Image();loadImageRaster(note.id+':'+o.id).then(function(src){if(typeof src!=='string'||!current())return;im.onload=function(){if(!current())return;g.drawImage(im,o.x*width/pw,(o.y-view.y)*height/PAGE_HEIGHT,w*width/pw,h*height/PAGE_HEIGHT);};im.src=src;}).catch(function(){});}
         else if(o.type==='table'){for(var i=1;i<Math.min(7,o.rows?.length||3);i++)g.strokeRect(o.x,o.y,w,h*i/(o.rows?.length||3));}
         else g.fillText(String(o.expression||o.spec?.expression||'Graph').slice(0,32),o.x+6,o.y+30);
       }else String(o.text||o.latex||o.title||'').split('\n').slice(0,8).forEach(function(line,j){g.fillText(line.slice(0,48),o.x,o.y+25+j*26,o.w||pw-o.x);});
