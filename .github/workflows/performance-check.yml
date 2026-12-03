@@ -1,0 +1,31 @@
+name: Measure notebook responsiveness
+on:
+  push:
+    branches: [perf/responsiveness]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
+          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
+      - name: Serve checkout
+        run: |
+          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
+          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
+      - name: Profile synthetic notebooks
+        run: node tests/browser/performance.mjs http://127.0.0.1:8110/site/ tests/browser/results/performance.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook-performance
+          path: tests/browser/results/
