@@ -77,8 +77,17 @@ export default [
       return !saved && !replaced ? pass('the outdated write failed visibly and kept the newer notebook') : fail(JSON.stringify({ saved, replaced }));
     } finally { await stale.close(); }
   }},
-{ id: 'LS4', kind: 'B', area, name: 'A failed migration keeps the existing local notebook copy', matrix: 'once',
+{ id: 'LS4', kind: 'B', area, name: 'A failed migration keeps the existing local notebook copy', matrix: 'once', context: { serviceWorkers: 'block' },
   run: async (page, { base }) => {
+    await page.route('**/notebook-storage-worker.js*', async route => {
+      const response = await route.fetch();
+      const failure = `const originalTransaction = IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction = function (table, mode, ...args) {
+          if (this.name === '_notes-library' && mode === 'readwrite') throw new DOMException('Blocked', 'QuotaExceededError');
+          return originalTransaction.call(this, table, mode, ...args);
+        };`;
+      await route.fulfill({ response, body: failure + await response.text() });
+    });
     await seed(page);
     await openApp(page, base);
     const result = await page.evaluate(async key => {

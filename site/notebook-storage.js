@@ -8,6 +8,57 @@
   const smallLibraryLimit = 1_500_000;
   let database, revision = null, previous, blocked = false;
   let queue = Promise.resolve(), queued = 0;
+  const scriptURL = new URL(document.currentScript?.src || document.baseURI);
+  const writerURL = new URL('notebook-storage-worker.js', scriptURL);
+  writerURL.search = scriptURL.search;
+  let background, backgroundUnavailable = false, requestId = 0;
+  const pending = new Map();
+
+  function backgroundWriter() {
+    if (backgroundUnavailable || typeof Worker !== 'function') return Promise.resolve(null);
+    if (!background) background = new Promise(resolve => {
+      let worker, ready = false, timeout;
+      const unavailable = () => {
+        clearTimeout(timeout);
+        backgroundUnavailable = true;
+        worker?.terminate();
+        if (!ready) resolve(null);
+        // Never retry a submitted write: it may already have committed.
+        for (const task of pending.values()) task.reject(new Error('The background notebook save stopped.'));
+        pending.clear();
+      };
+      try { worker = new Worker(writerURL); }
+      catch { unavailable(); return; }
+      timeout = setTimeout(unavailable, 4000);
+      worker.onerror = event => { event.preventDefault(); unavailable(); };
+      worker.onmessage = ({ data }) => {
+        if (data.ready) { ready = true; clearTimeout(timeout); resolve(worker); return; }
+        const task = pending.get(data.id);
+        if (!task) return;
+        pending.delete(data.id);
+        if (data.error) task.reject(Object.assign(new Error(data.error.message), { name: data.error.name }));
+        else task.resolve(data.revision);
+      };
+    });
+    return background;
+  }
+
+  async function writeSnapshot(text) {
+    const worker = await backgroundWriter();
+    if (!worker) {
+      const db = await open();
+      if (revision === null) checkLegacy();
+      return writeLibrary(db, JSON.parse(text));
+    }
+    if (revision === null) checkLegacy();
+    const id = ++requestId;
+    const next = await new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      try { worker.postMessage({ id, text, revision }); }
+      catch (error) { pending.delete(id); reject(error); }
+    });
+    revision = next;
+  }
 
   function legacy() {
     try {
@@ -96,6 +147,7 @@
 
   function save(notes, folders) {
     if (blocked) return Promise.reject(new Error('The saved library is unavailable.'));
+    let text;
     if (revision === null && !queued) {
       checkLegacy();
       const noteText = JSON.stringify(notes), folderText = JSON.stringify(folders);
@@ -108,13 +160,15 @@
           return Promise.resolve();
         } catch { /* Try the larger store while keeping the previous notebook copy. */ }
       }
+      text = '{"notes":' + noteText + ',"folders":' + folderText + '}';
     }
-    const snapshot = structuredClone({ notes, folders });
+    // Capture the call's snapshot without recursively cloning every ink point on the UI thread.
+    // The worker decodes it and writes the same revisioned object format used by older releases.
+    text ??= JSON.stringify({ notes, folders });
     queued++;
     const work = queue.then(async () => {
-      const db = await open();
       if (revision === null) checkLegacy();
-      await writeLibrary(db, snapshot);
+      await writeSnapshot(text);
       // The old Web Storage copy is released only when the new library has committed.
       try {
         if (legacy().notes === previous.notes) {

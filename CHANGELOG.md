@@ -2,6 +2,16 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.29 (3 Dec 2026) · responsive saves and lighter notebook rendering
+### Fixed
+- Large-library autosaves no longer recursively clone the whole notebook collection twice on the interface thread. A local background worker decodes and commits snapshots using the existing IndexedDB object format, atomic revision check and durable completion signal. Browsers that block workers retain a compatible save fallback.
+- Saving still captures each call's data, preserves queued edits and rejects stale-tab writes. The old local copy is released only after the expanded save commits. The worker is included in the offline app cache.
+
+### Improved
+- Pen input avoids unnecessary eraser-cursor measurements. Ink tiles retain their layout styles and unchanged page contents instead of recalculating them while writing.
+- Autosaving refreshes visible page previews without rebuilding the Pages sidebar. The hidden legacy note list no longer updates behind the Library interface.
+- Added a reproducible large-library responsiveness probe and regression checks for worker saves, blocked-worker fallback, queued snapshots and preview retention.
+
 ## 5.28.2 (1 Dec 2026) · flicks glide again, pen recovery
 ### Fixed
 - **No free scroll after a finger flick** on a machine whose system asks for reduced motion (Windows sets this when animations are off). 5.23.10 gated the glide on `prefers-reduced-motion`; momentum after a flick is what touch scrolling does, not decoration, so the glide now follows only the app's Interface motion setting, and a flick counts if the finger lifts within 120 ms of its last move (was 100). Wheel easing still respects the system setting. X23 flicks with `reducedMotion: 'reduce'`: no glide on 5.28.1, 261 px of glide now.

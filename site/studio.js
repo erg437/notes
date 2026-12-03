@@ -110,11 +110,21 @@
     }
     // Buttons that jump to a page add a history entry; scrolling and swiping only update the address.
     for(const id of ['nextLeaf','previousLeaf','pageJumps'])$(id)?.addEventListener('click',()=>{pushPage=true;},true);
-    let thumbObserver;
+    let thumbObserver, railContentSignature='';
     function rail(force){
       const panel=$('pageRail'),note=api.current();if(panel.hidden||!note)return;
-      const count=Math.ceil(note.pageHeight/1100), sig=[note.id,note.updatedAt,count,railFilter,app.readOnly].join('/');
-      if(!force&&sig===railSignature){markPage();return;}railSignature=sig;
+      const count=Math.ceil(note.pageHeight/1100), sig=[note.id,count,railFilter,app.readOnly,
+        MathpadNotebook.bookmarkedPages(note.pageOptions,count).join(',')].join('/');
+      if(!force&&sig===railSignature){
+        if(note.updatedAt!==railContentSignature){
+          railContentSignature=note.updatedAt;
+          $('railThumbs').querySelectorAll('canvas[data-page]').forEach(preview=>{
+            if(thumbObserver)thumbObserver.observe(preview);else api.thumbnail(note,+preview.dataset.page,preview);
+          });
+        }
+        markPage();return;
+      }
+      railSignature=sig;railContentSignature=note.updatedAt;
       thumbObserver?.disconnect();const wrap=$('railThumbs');wrap.replaceChildren();
       thumbObserver = typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
         entries.filter(e=>e.isIntersecting).forEach(e=>{thumbObserver.unobserve(e.target);api.thumbnail(note,+e.target.dataset.page,e.target);});
