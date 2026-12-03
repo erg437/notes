@@ -87,7 +87,7 @@ try {
     }
     await measure('library-idle', () => page.waitForTimeout(1600));
     if (size === 'large') {
-      await page.locator('[data-shelf-id="perf-0"] .book-cover-button').click();
+      await page.locator('#shelfItems [data-shelf-id="perf-0"] .book-cover-button').click();
       await page.waitForFunction(() => !document.body.classList.contains('gallery-open'));
     } else await openFirst(page);
     await page.waitForTimeout(1800);
