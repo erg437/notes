@@ -57,6 +57,8 @@ export default [
     try {
     await openApp(page, base);
     await openFirst(page);
+    step = 'select pen';
+    await page.locator('#floatingTools [data-slot="pen"]').first().click();
     step = 'open Pages sidebar';
     await page.locator('#showPages').click();
     await page.locator('#railThumbs .thumb-row').first().waitFor();
@@ -64,9 +66,7 @@ export default [
       const canvas = document.querySelector('#railThumbs canvas');
       return canvas && canvas.getContext('2d').getImageData(0, 0, 1, 1).data[3] > 0;
     });
-    step = 'select pen';
     const before = await page.locator('#railThumbs .thumb-row').first().evaluate(row => { row.dataset.perfKept = 'yes'; return row.querySelector('canvas').toDataURL(); });
-    await page.locator('#floatingTools [data-slot="pen"]').first().click();
     const box = await page.locator('#pageSheet').boundingBox();
     step = 'draw ink';
     await page.mouse.move(box.x + 120, box.y + 150); await page.mouse.down();
