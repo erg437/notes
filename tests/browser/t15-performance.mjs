@@ -68,9 +68,11 @@ export default [
     });
     const before = await page.locator('#railThumbs .thumb-row').first().evaluate(row => { row.dataset.perfKept = 'yes'; return row.querySelector('canvas').toDataURL(); });
     const box = await page.locator('#pageSheet').boundingBox();
+    const rail = await page.locator('#pageRail').boundingBox();
+    const x = Math.max(box.x + 120, rail.x + rail.width + 40), y = box.y + 150;
     step = 'draw ink';
-    await page.mouse.move(box.x + 120, box.y + 150); await page.mouse.down();
-    await page.mouse.move(box.x + 250, box.y + 180, { steps: 12 }); await page.mouse.up();
+    await page.mouse.move(x, y); await page.mouse.down();
+    await page.mouse.move(x + 130, y + 30, { steps: 12 }); await page.mouse.up();
     step = 'wait for preview refresh';
     await page.waitForFunction(previous => {
       const row = document.querySelector('#railThumbs .thumb-row');

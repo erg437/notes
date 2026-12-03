@@ -1,0 +1,45 @@
+name: Verify final responsiveness checks
+on:
+  push:
+    branches: [perf/final-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bfa7ad6cad7206dcf34a5ebbc0a5d949e896893
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-check" playwright
+          "$RUNNER_TEMP/notes-check/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/notes-check/node_modules" >> "$GITHUB_ENV"
+      - name: Serve frozen source
+        run: |
+          python3 -m http.server 8110 --bind 127.0.0.1 > "$RUNNER_TEMP/notes-server.log" 2>&1 &
+          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
+      - name: Preview retention in all six configurations
+        run: |
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v529-final-RF4 --only RF4
+          node -e "const r=require('./tests/browser/results/v529-final-RF4.json'); console.log('FINAL_PREVIEW '+JSON.stringify(r)); if(r.results.length!==6||r.results.some(x=>x.status!=='pass'))process.exit(1)"
+      - name: Isolated PDF pinch comparison
+        if: always()
+        run: |
+          node baseline/tests/browser/run.mjs --base http://127.0.0.1:8110/baseline/site/ --label v529-X22-before --config 0 --only X22
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label v529-X22-after --config 0 --only X22
+          node -e "for(const f of ['baseline/tests/browser/results/v529-X22-before.json','tests/browser/results/v529-X22-after.json'])console.log('PINCH_COMPARISON '+JSON.stringify(require('./'+f)))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsiveness-final-checks-v529
+          path: |
+            tests/browser/results/
+            baseline/tests/browser/results/
