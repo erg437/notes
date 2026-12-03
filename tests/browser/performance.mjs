@@ -86,7 +86,11 @@ try {
       results.push(row); console.log('PERFORMANCE ' + JSON.stringify(row));
     }
     await measure('library-idle', () => page.waitForTimeout(1600));
-    await openFirst(page); await page.waitForTimeout(1800);
+    if (size === 'large') {
+      await page.locator('[data-shelf-id="perf-0"] .book-cover-button').click();
+      await page.waitForFunction(() => !document.body.classList.contains('gallery-open'));
+    } else await openFirst(page);
+    await page.waitForTimeout(1800);
     await measure('notebook-idle', () => page.waitForTimeout(1600));
     await measure('settings-open', async () => { await page.locator('#topSettings').click(); await page.waitForTimeout(350); });
     await measure('settings-idle', () => page.waitForTimeout(1000));
@@ -103,7 +107,7 @@ try {
       await page.waitForTimeout(700);
     });
     await measure('scroll', async () => {
-      await page.locator('#canvasScroller').hover();
+      await page.locator('.canvas-scroller').hover();
       for (let i = 0; i < 14; i++) { await page.mouse.wheel(0, 160); await page.waitForTimeout(35); }
       await page.waitForTimeout(300);
     });
