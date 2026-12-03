@@ -25,6 +25,7 @@ async function shellFiles() {
   }
   for (const name of ['estuary', 'orrery', 'contour', 'herbarium']) add('covers/' + name + '.webp', base);
   add('vendor/math.js', base);
+  add('notebook-storage-worker.js?v=' + VERSION, base);
   return [...urls];
 }
 

@@ -498,6 +498,7 @@ window.NotesReady = (async function () {
 
   function renderNotes() {
     studio?.refresh();
+    if (studio && !document.getElementById('sidebar').getClientRects().length) { app.noteListDirty = true; return; }
     if (app.activePanel?.panel.id === 'noteMenu') { app.noteListDirty = true; return; }
     app.noteListDirty = false;
     var terms = MathpadNotebook.searchTerms(searchInput.value);
@@ -959,10 +960,14 @@ window.NotesReady = (async function () {
       var h = infinite ? canvasScroller.clientHeight : PAGE_HEIGHT * scale;
       var cssW = infinite ? w + 'px' : '100cqw';
       var cssH = infinite ? h + 'px' : (PAGE_HEIGHT / PAGE_WIDTH * 100) + 'cqw';
-      tile.style.left = (position.x / PAGE_WIDTH * 100) + 'cqw';
-      tile.style.top = (position.y / PAGE_WIDTH * 100) + 'cqw';
-      tile.style.width = cssW;
-      tile.style.height = cssH;
+      var layoutKey = [position.x, position.y, PAGE_WIDTH, cssW, cssH].join('/');
+      if (tile.layoutKey !== layoutKey) {
+        tile.style.left = (position.x / PAGE_WIDTH * 100) + 'cqw';
+        tile.style.top = (position.y / PAGE_WIDTH * 100) + 'cqw';
+        tile.style.width = cssW;
+        tile.style.height = cssH;
+        tile.layoutKey = layoutKey;
+      }
       var rasterWidth = Math.max(1, Math.round(w * density));
       var rasterHeight = Math.max(1, Math.round(h * density));
       if (tile.width !== rasterWidth || tile.height !== rasterHeight) {
@@ -7314,9 +7319,13 @@ window.NotesReady = (async function () {
   var precisionCursor = document.getElementById('precisionCursor');
 
   function updatePrecisionCursor(event) {
+    var tool = event.type === 'pointerup' ? app.tool : isPenButtonHeld(event) ? penButtonTool() : app.tool;
+    if (tool !== 'eraser' || app.panKey) {
+      if (!precisionCursor.hidden) precisionCursor.hidden = true;
+      return;
+    }
     var strip = event.target === writingInk;
     var rect = (strip ? writingInk : canvasScroller).getBoundingClientRect();
-    var tool = event.type === 'pointerup' ? app.tool : isPenButtonHeld(event) ? penButtonTool() : app.tool;
     var inBounds = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
     var point = tool === 'eraser' && inBounds && getPoint(event, null, true);
     var visible = point && !app.panKey && (event.pointerType !== 'touch' || app.drawing);

@@ -24,6 +24,10 @@ jobs:
           for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8110/site/ -o /dev/null && break; sleep 1; done
       - name: Profile synthetic notebooks
         run: node tests/browser/performance.mjs http://127.0.0.1:8110/site/ tests/browser/results/performance.json
+      - name: Storage, ink and sidebar regression checks
+        run: |
+          node tests/browser/run.mjs --base http://127.0.0.1:8110/site/ --label responsiveness-targeted --config 0 --only LS1,LS2,LS3,LS4,LS5,RF1,RF2,RF3,RF4,P1,P2,P3,P4,P5,P10,X6,X15,X18,X22,X23
+          node -e "const r=require('./tests/browser/results/responsiveness-targeted.json'); if(r.results.some(x=>x.status!=='pass'))process.exit(1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

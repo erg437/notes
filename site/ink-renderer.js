@@ -71,6 +71,10 @@
           var last = inkPageAt(bounds.y + bounds.h, note.pageHeight);
           for (var index = first; index <= last; index += 1) pages[index].push(item);
         });
+        pages = pages.map(function (items, index) {
+          var previous = inkScene.pages?.[index];
+          return previous && previous.length === items.length && items.every(function (item, i) { return item === previous[i]; }) ? previous : items;
+        });
         var hasMarker = function (page) { return page.some(function (item) { return item.mode === 'highlight'; }); };
         inkScene = { strokes: note.strokes, shapes: shapes, height: note.pageHeight, pages: pages, items: items,
           markerPages: pages.map(hasMarker), canvasMarkers: hasMarker(items) };
