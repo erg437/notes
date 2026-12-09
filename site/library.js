@@ -118,7 +118,7 @@
       $('toggleSelectedPin').setAttribute('aria-label',(allPinned?'Unpin':'Pin')+' selected notebooks');
       const folderSelect=$('moveSelectedFolder'),folderValue=folderSelect.value;
       folderSelect.replaceChildren(new Option('Move to…',''));
-      (typeof api.folders==='function'?api.folders():app.folders).slice().sort((a,b)=>a.name=== 'Unsorted'?-1:b.name==='Unsorted'?1:a.name.localeCompare(b.name))
+      (typeof api.folders==='function'?api.folders(app.folders):app.folders).slice().sort((a,b)=>a.name=== 'Unsorted'?-1:b.name==='Unsorted'?1:a.name.localeCompare(b.name))
         .forEach(folder=>folderSelect.add(new Option(folder.name,folder.name)));
       folderSelect.value=Array.from(folderSelect.options).some(option=>option.value===folderValue)?folderValue:'';
       folderSelect.disabled=!count;
@@ -137,6 +137,18 @@
       });
     }
     $('emptyTrash').onclick=async()=>{if(await api.purge(api.archives())){render();$('shelfTitle').focus({preventScroll:true});}};
+    // The ⋯ menu beside a folder in the sidebar. Deleting moves its notebooks to Unsorted, and leaves the folder's view if that is where you are.
+    function openFolderMenu(folder,anchor){
+      $('folderItemDelete').onclick=async()=>{
+        api.close();
+        if(!await api.confirm('Delete “'+folder.name+'”?','Notebooks in this folder move to Unsorted.','Delete folder'))return;
+        api.deleteFolderNamed(folder.name);
+        if(galleryState.view==='folder'&&galleryState.folder===folder.name){galleryState.view='all';galleryState.folder='';app.folderFilter='';}
+        render();
+        api.toast('Deleted “'+folder.name+'”. Its notebooks are in Unsorted.','action');
+      };
+      api.panel(anchor,$('folderItemMenu'));
+    }
     function render(){
       if(!isHome())return;
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
@@ -147,7 +159,14 @@
       $('galleryFolderOptions').hidden=state.view!=='folder';
       const folders=$('galleryFolders');folders.replaceChildren();
       app.folders.forEach(f=>{
-        const b=button(f.name,()=>switchView('folder',f.name),'folder');b.setAttribute('aria-pressed',String(state.view==='folder'&&state.folder===f.name));folders.append(b);
+        const row=elem('div','folder-row');
+        const b=button(f.name,()=>switchView('folder',f.name),'folder');b.setAttribute('aria-pressed',String(state.view==='folder'&&state.folder===f.name));
+        row.append(b);
+        if(f.name!=='Unsorted'){
+          const more=button('Options for '+f.name,e=>openFolderMenu(f,e.currentTarget),'more','folder-more icon-button');
+          more.title='Options for '+f.name;row.append(more);
+        }
+        folders.append(row);
       });
       document.querySelectorAll('[data-collection]').forEach(b=>b.setAttribute('aria-pressed',String(state.view===b.dataset.collection)));
       const query=$('librarySearch').value.trim(), terms=MathpadNotebook.searchTerms(query);

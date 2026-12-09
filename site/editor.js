@@ -5729,15 +5729,21 @@ window.NotesReady = (async function () {
     document.getElementById('folderDialog').close();
   }
 
+  // Removes a folder and moves its notebooks to Unsorted. Used by the notebook editor's folder menu and by the Library's folder menu.
+  function deleteFolderNamed(name) {
+    if (!name || name === DEFAULT_FOLDER) return;
+    app.notes.forEach(function (note) { if (note.folder === name) note.folder = DEFAULT_FOLDER; });
+    app.folders = app.folders.filter(function (folder) { return folder.name !== name; });
+    if (app.folderFilter === name) app.folderFilter = '';
+    renderFolderControls();
+    saveNow();
+  }
+
   async function deleteFolder() {
     var name = app.folderFilter;
     if (!name || name === DEFAULT_FOLDER) return;
     if (!await confirmAction('Delete “' + name + '”?', 'Notebooks in this folder move to Unsorted.', 'Delete folder')) return;
-    app.notes.forEach(function (note) { if (note.folder === name) note.folder = DEFAULT_FOLDER; });
-    app.folders = app.folders.filter(function (folder) { return folder.name !== name; });
-    app.folderFilter = '';
-    renderFolderControls();
-    saveNow();
+    deleteFolderNamed(name);
   }
 
   function confirmAction(title, message, action) {
@@ -9429,7 +9435,7 @@ window.NotesReady = (async function () {
   }
   studio=window.NotesStudio.mount({
     app:app,prefs:studioPrefs,icon:makeIcon,disposeSelection:clearPdfTextSelection,current:currentNote,name:noteName,date:formatDate,
-    folders:readFolders,folder:function(){openFolderDialog(null);},folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
+    folders:readFolders,folder:function(){openFolderDialog(null);},deleteFolderNamed:deleteFolderNamed,folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
     archives:archiveEntries,restore:restoreArchive,purge:purgeArchive,deleteNotes:deleteNotes,thumbnail:thumbnail,fill:fillAt,point:function(e){return getPoint(e,null,true);},
     toast:showToast,confirm:confirmAction,setColour:setColor,displayColour:function(c){return inkForPaper(c,inkPreviewUsesDarkPaper());},
     noteOptions:function(n,el){closePanel();app.noteMenuId=n.id;updateNoteMenu();openPanel(el,document.getElementById('noteMenu'),{});},

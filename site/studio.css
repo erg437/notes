@@ -37,6 +37,9 @@
   .nav-caption { padding:3px 12px 11px; }
   .folder-head { justify-content:space-between;border-top:1px solid var(--line);margin:20px 2px 3px;padding:12px 3px 2px 10px; }
   .library-navigation .folder-head button { width:30px;min-height:30px;padding:5px;justify-content:center; }
+  .library-navigation .folder-row { display:flex;align-items:center;gap:2px; }
+  .library-navigation .folder-row>button:first-child { flex:1;min-width:0; }
+  .library-navigation .folder-more { flex:none;width:28px;min-height:28px;padding:4px;justify-content:center; }
   #galleryGuide { margin-top:24px;border-top:1px solid var(--line);border-radius:0;padding-top:17px; }
   .gallery-main { min-width:0; }
   .gallery-mast { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 clamp(22px,2.4vw,39px); }

@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.30 (10 Dec 2026) · folders you can delete and move into
+### Fixed
+- **Move to only listed Unsorted and folders that already held a notebook.** The Library built the list from `api.folders()` with no argument, so the saved folder list (`app.folders`) was ignored. It now passes the saved list (`library.js`). Verified: folders Meth and M appear in Move to before they hold any notebook.
+### Added
+- **Delete folder from the Library.** Each folder (except Unsorted) has a ⋯ button in the sidebar that opens a menu with Delete folder. The delete asks first, moves the folder's notebooks to Unsorted, and leaves the folder's view if you were in it. The deletion is shared with the notebook editor's folder menu (`deleteFolderNamed`). Rename is not in this menu yet.
+- Styles for the folder rows and ⋯ button in `studio.css`.
+
 ## 5.29.1 (10 Dec 2026) · quick multi-select for notebooks
 ### Added
 - Select notebooks from their Library cards in cover or list view. Selection can be cleared or applied to all notebooks currently shown, including filtered search, folder and Pinned views.
