@@ -440,6 +440,17 @@ window.NotesReady = (async function () {
     app.saveTimer = setTimeout(saveNow, 350);
   }
 
+  function saveManySoon(notes) {
+    var targets = Array.from(new Set(notes || [])).filter(function (note) { return note && app.notes.includes(note); });
+    if (!targets.length) return;
+    var updatedAt = new Date().toISOString();
+    targets.forEach(function (note) { note.updatedAt = updatedAt; MathpadNotebook.invalidate(note); });
+    if (targets.some(function (note) { return note.id === app.currentId; })) refreshPageIntro();
+    setStatus('Saving…', true);
+    clearTimeout(app.saveTimer);
+    app.saveTimer = setTimeout(saveNow, 350);
+  }
+
   function saveNow() {
     if (archiveWrite) return archiveWrite.catch(function () {}).then(saveNow);
     clearTimeout(app.saveTimer);
@@ -5140,23 +5151,42 @@ window.NotesReady = (async function () {
   }
 
   async function deleteNote(note) {
-    if (!note || !app.notes.includes(note)) return;
-    if (!await confirmAction('Delete “' + noteName(note) + '”?', 'The notebook and its pages move to Recently deleted, where you can restore them.', 'Delete notebook')) return;
-    var deletedId = note.id;
-    archivedNotes.push(Object.assign({}, note, { deletedAt: new Date().toISOString() }));
-    noteSessions.delete(deletedId);
-    MathpadNotebook.forgetView(deletedId);
-    app.notes = app.notes.filter(function (item) { return item.id !== deletedId; });
-    if (!doublePane.hidden && doubleNoteId === deletedId) closeDoubleNote();
-    if (app.currentId === deletedId) {
-      if (!doublePane.hidden && app.notes[0]?.id === doubleNoteId) closeDoubleNote();
+    return deleteNotes([note]);
+  }
+
+  async function deleteNotes(notes) {
+    var targets = Array.from(new Map((notes || []).filter(function (note) { return note && app.notes.includes(note); })
+      .map(function (note) { return [note.id, note]; })).values());
+    if (!targets.length) return false;
+    var single = targets.length === 1;
+    var title = single ? 'Delete “' + noteName(targets[0]) + '”?' : 'Delete ' + targets.length + ' notebooks?';
+    var message = single ? 'The notebook and its pages move to Recently deleted, where you can restore them.' :
+      'These notebooks and their pages move to Recently deleted, where you can restore them.';
+    if (!await confirmAction(title, message, single ? 'Delete notebook' : 'Delete notebooks')) return false;
+
+    var originalNotes = app.notes, originalArchives = archivedNotes, originalCurrent = app.currentId;
+    var originalUndo = app.undoStack, originalRedo = app.redoStack;
+    var ids = new Set(targets.map(function (note) { return note.id; })), deletedAt = new Date().toISOString();
+    archivedNotes = archivedNotes.concat(targets.map(function (note) { return Object.assign({}, note, { deletedAt: deletedAt }); }));
+    app.notes = app.notes.filter(function (note) { return !ids.has(note.id); });
+    var currentDeleted = ids.has(app.currentId);
+    if (currentDeleted) {
       app.currentId = app.notes[0]?.id || '';
       app.undoStack = []; app.redoStack = [];
       renderCurrentNote();
     }
-    saveNow();
+    if (!await saveNow()) {
+      app.notes = originalNotes; archivedNotes = originalArchives; app.currentId = originalCurrent;
+      app.undoStack = originalUndo; app.redoStack = originalRedo;
+      renderCurrentNote(); studio?.refresh();
+      return false;
+    }
+    targets.forEach(function (note) { noteSessions.delete(note.id); MathpadNotebook.forgetView(note.id); });
+    if (!doublePane.hidden && (ids.has(doubleNoteId) || currentDeleted && app.notes[0]?.id === doubleNoteId)) closeDoubleNote();
     savePreferences();
-    studio?.home({quiet:true}); showToast('Notebook moved to Recently deleted.','action');
+    studio?.home({quiet:true});
+    showToast(single ? 'Notebook moved to Recently deleted.' : targets.length + ' notebooks moved to Recently deleted.','action');
+    return true;
   }
 
   // Moves page `from` to position `to`. Everything on the page goes with it: ink, inserted
@@ -9399,8 +9429,8 @@ window.NotesReady = (async function () {
   }
   studio=window.NotesStudio.mount({
     app:app,prefs:studioPrefs,icon:makeIcon,disposeSelection:clearPdfTextSelection,current:currentNote,name:noteName,date:formatDate,
-    folders:readFolders,folder:function(){openFolderDialog(null);},folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,make:makeNote,
-    archives:archiveEntries,restore:restoreArchive,purge:purgeArchive,thumbnail:thumbnail,fill:fillAt,point:function(e){return getPoint(e,null,true);},
+    folders:readFolders,folder:function(){openFolderDialog(null);},folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
+    archives:archiveEntries,restore:restoreArchive,purge:purgeArchive,deleteNotes:deleteNotes,thumbnail:thumbnail,fill:fillAt,point:function(e){return getPoint(e,null,true);},
     toast:showToast,confirm:confirmAction,setColour:setColor,displayColour:function(c){return inkForPaper(c,inkPreviewUsesDarkPaper());},
     noteOptions:function(n,el){closePanel();app.noteMenuId=n.id;updateNoteMenu();openPanel(el,document.getElementById('noteMenu'),{});},
     redrawCurrent:renderCurrentNote,flush:function(){if(app.saveTimer)saveNow();},remember:function(){rememberNoteView(currentNote());},

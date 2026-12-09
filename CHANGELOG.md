@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.29.1 (10 Dec 2026) · quick multi-select for notebooks
+### Added
+- Select notebooks from their Library cards in cover or list view. Selection can be cleared or applied to all notebooks currently shown, including filtered search, folder and Pinned views.
+- Move selected notebooks to an existing folder, pin or unpin them together, or delete them in one confirmed action. Deleted notebooks and their pages use the existing Recently deleted and restore flow.
+
 ## 5.29 (3 Dec 2026) · responsive saves and lighter notebook rendering
 ### Fixed
 - Large-library autosaves no longer recursively clone the whole notebook collection twice on the interface thread. A local background worker decodes and commits snapshots using the existing IndexedDB object format, atomic revision check and durable completion signal. Browsers that block workers retain a compatible save fallback.
