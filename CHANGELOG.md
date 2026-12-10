@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.33 (10 Dec 2026) · rename folders from the Library
+### Added
+- **Rename folder** in the Library's folder ⋯ menu. It opens the existing folder dialog; when the dialog closes the Library re-renders, and if the renamed folder was the one being viewed the view follows its new name. X25 covers Move to (empty folders listed, "Move 1 to…"), rename of the open folder, and delete returning to All notebooks.
+
 ## 5.32 (10 Dec 2026) · side toolbar options stand up
 ### Improved
 - **Text options beside a side toolbar.** With the toolbar on the left or right (and the dock open, and room for it), `positionTextDock` puts the text dock next to the toolbar as a 176 px column (`side-text-dock`), aligned with the toolbar's top, instead of a bar centred along the bottom. Typeface and size, emphasis and colour, and paragraph controls are separate stacked groups; Done is full width. Top and bottom toolbars are unchanged (`toolbar.css`).

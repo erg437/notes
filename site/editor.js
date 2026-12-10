@@ -9449,7 +9449,7 @@ window.NotesReady = (async function () {
   }
   studio=window.NotesStudio.mount({
     app:app,prefs:studioPrefs,icon:makeIcon,disposeSelection:clearPdfTextSelection,current:currentNote,name:noteName,date:formatDate,
-    folders:readFolders,folder:function(){openFolderDialog(null);},deleteFolderNamed:deleteFolderNamed,folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
+    folders:readFolders,folder:function(){openFolderDialog(null);},renameFolder:function(folder){openFolderDialog(folder);},deleteFolderNamed:deleteFolderNamed,folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
     archives:archiveEntries,restore:restoreArchive,purge:purgeArchive,deleteNotes:deleteNotes,thumbnail:thumbnail,fill:fillAt,point:function(e){return getPoint(e,null,true);},
     toast:showToast,confirm:confirmAction,setColour:setColor,displayColour:function(c){return inkForPaper(c,inkPreviewUsesDarkPaper());},
     noteOptions:function(n,el){closePanel();app.noteMenuId=n.id;updateNoteMenu();openPanel(el,document.getElementById('noteMenu'),{});},

@@ -139,6 +139,12 @@
     $('emptyTrash').onclick=async()=>{if(await api.purge(api.archives())){render();$('shelfTitle').focus({preventScroll:true});}};
     // The ⋯ menu beside a folder in the sidebar. Deleting moves its notebooks to Unsorted, and leaves the folder's view if that is where you are.
     function openFolderMenu(folder,anchor){
+      $('folderItemRename').onclick=()=>{
+        const was=folder.name,viewing=galleryState.view==='folder'&&galleryState.folder===was;
+        // The dialog renames the folder object itself; once it closes, follow the new name if this is the folder being viewed.
+        $('folderDialog').addEventListener('close',()=>{if(viewing&&folder.name!==was)galleryState.folder=folder.name;render();},{once:true});
+        api.renameFolder(folder);
+      };
       $('folderItemDelete').onclick=async()=>{
         api.close();
         if(!await api.confirm('Delete “'+folder.name+'”?','Notebooks in this folder move to Unsorted.','Delete folder'))return;

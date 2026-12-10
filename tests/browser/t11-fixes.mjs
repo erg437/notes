@@ -429,6 +429,26 @@ export default [
   const maths = await page.evaluate(() => { const ids = ['insertTable', 'insertEquation', 'openGraph', 'openMathActions'].map(id => document.getElementById(id).getBoundingClientRect()); return { sameColumn: ids.every(r => Math.abs(r.left - ids[0].left) < 4), downwards: ids.every((r, i) => i === 0 || r.top > ids[i - 1].top + 20), width: Math.round(document.getElementById('mathMenu').getBoundingClientRect().width) }; });
   return text.side && text.h > text.w && text.gap >= 4 && text.gap <= 24 && text.inView && maths.sameColumn && maths.downwards && maths.width < 260 ? pass(`text options are a ${text.w}×${text.h}px column ${text.gap}px beside the toolbar; the Maths menu is a ${maths.width}px list, one item per row`) : fail(JSON.stringify({ text, maths }));
 }},
+{ id: 'X25', kind: 'B', area: NAVDOC, name: 'Library folders: every folder is in Move to, and the ⋯ menu renames and deletes a folder', run: async (page, { base }) => {
+  await openApp(page, base); await newNotebook(page, 'Folders');
+  await page.evaluate(() => document.querySelector('#returnGallery')?.click()); await page.waitForTimeout(400);
+  for (const name of ['Meth', 'Study']) {
+    await page.locator('#galleryNewFolder').click(); await page.locator('#folderName').fill(name); await page.locator('#saveFolder').click(); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('#returnGallery')?.click()).catch(() => {}); await page.waitForTimeout(250);
+  }
+  const names = () => page.evaluate(() => [...document.querySelectorAll('#galleryFolders .folder-row > button:first-child')].map(b => b.textContent.trim()));
+  await page.locator('#selectNotebooks').click(); await page.locator('.shelf-tile .tile-select').first().click(); await page.waitForTimeout(200);
+  const move = await page.evaluate(() => ({ options: [...document.getElementById('moveSelectedFolder').options].map(o => o.textContent) }));
+  await page.locator('#moveSelectedFolder').selectOption('Meth'); await page.waitForTimeout(300);
+  await page.locator('#galleryFolders .folder-row > button:first-child', { hasText: 'Meth' }).click(); await page.waitForTimeout(250);
+  await page.locator('[title="Options for Meth"]').click(); await page.locator('#folderItemRename').click(); await page.locator('#folderName').fill('Maths'); await page.locator('#saveFolder').click(); await page.waitForTimeout(400);
+  const renamed = await page.evaluate(() => ({ title: document.getElementById('shelfTitle').textContent, tiles: document.querySelectorAll('#shelfItems .shelf-tile').length }));
+  await page.locator('[title="Options for Maths"]').click(); await page.locator('#folderItemDelete').click(); await page.locator('#confirmAction').click(); await page.waitForTimeout(500);
+  const after = { names: await names(), view: await page.evaluate(() => document.querySelector('[data-collection][aria-pressed="true"]')?.dataset.collection), tiles: await page.evaluate(() => document.querySelectorAll('#shelfItems .shelf-tile').length) };
+  const ok = move.options.includes('Meth') && move.options.includes('Study') && move.options[0] === 'Move 1 to…' && renamed.title === 'Maths' && renamed.tiles === 1 &&
+    JSON.stringify(after.names) === JSON.stringify(['Unsorted', 'Study']) && after.view === 'all' && after.tiles === 2;
+  return ok ? pass('Move to lists empty folders, the menu renames the open folder, and deleting it returns to All notebooks with the notebook kept') : fail(JSON.stringify({ move, renamed, after }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);
