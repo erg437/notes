@@ -30,7 +30,7 @@ export default [
   if (await page.locator('#noteFolder').isVisible()) { await page.selectOption('#noteFolder', 'Year 12'); moved = true; }
   if (await page.locator('#noteTags').isVisible()) { await page.locator('#noteTags').fill('forces, exam'); await page.locator('#noteTags').dispatchEvent('change'); tagged = true; }
   await page.keyboard.press('Escape'); await toLibrary(page);
-  await page.locator('#galleryFolders button', { hasText: 'Year 12' }).click(); await page.waitForTimeout(250);
+  await page.locator('#galleryFolders .folder-row > button:first-child', { hasText: 'Year 12' }).click(); await page.waitForTimeout(250);
   const inFolder = await page.locator('#shelfItems [data-shelf-id]').allInnerTexts();
   await page.locator('[data-collection="all"]').click(); await page.locator('#librarySearch').fill('forces'); await page.waitForTimeout(250);
   const byTag = await page.locator('#shelfItems [data-shelf-id]').allInnerTexts();
@@ -69,7 +69,7 @@ export default [
   await page.goBack(); await page.waitForTimeout(700); const backToNote = !(await inLibrary(page));
   await page.goForward(); await page.waitForTimeout(700); const fwdToLib = await inLibrary(page);
   await page.locator('#galleryNewFolder').click(); await page.locator('#folderName').fill('F1'); await page.locator('#saveFolder').click();
-  await page.locator('#galleryFolders button', { hasText: 'F1' }).click(); await page.waitForTimeout(200);
+  await page.locator('#galleryFolders .folder-row > button:first-child', { hasText: 'F1' }).click(); await page.waitForTimeout(200);
   await page.locator('[data-collection="all"]').click(); await page.waitForTimeout(200);
   await page.goBack(); await page.waitForTimeout(500);
   const folderBack = await page.evaluate(() => document.getElementById('shelfTitle').textContent);
