@@ -66,6 +66,26 @@ export default [
   await sorting.selectOption('title'); const off = !(await moving());
   return animated && settled && reduced && calm && cancelled && off ? pass('cards glide into order, settle after rapid sorting, and stop for reduced motion or animations off') : fail(JSON.stringify({ animated, settled, reduced, calm, cancelled, off, order }));
 }},
+{ id: 'U5', kind: 'B', area: EDITOR, name: 'Settings disclosures reverse cleanly and expand instantly with either motion preference off', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  await page.locator('#topSettings').click(); await page.waitForSelector('#settingsDialog[open]');
+  const summary = page.locator('#paletteSettings > summary');
+  await summary.click(); await page.waitForTimeout(50);
+  await summary.click(); await summary.click(); await page.waitForTimeout(350);
+  const expanded = await page.locator('#themePresets').isVisible();
+  await summary.click(); await page.waitForTimeout(350);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await summary.click();
+  const disclosureCalm = () => page.locator('#paletteSettings').evaluate(e => {
+    const style = getComputedStyle(e, '::details-content');
+    return !CSS.supports('interpolate-size', 'allow-keywords') || style.transitionDuration.split(',').every(n => parseFloat(n) <= .01);
+  });
+  const reduced = await disclosureCalm();
+  await summary.click(); await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await summary.click(); const off = await disclosureCalm();
+  return expanded && reduced && off ? pass('rapid reversals leave options open; reduced motion and animations off remove disclosure movement') : fail(JSON.stringify({ expanded, reduced, off }));
+}},
 { id: 'U3', kind: 'B', area: NAV, name: 'Version history is a chip beside the wordmark (Library and notebook) and not in the notebook menu', run: async (page, { base }) => {
   await openApp(page, base);
   const library = await page.evaluate(() => { const b = document.getElementById('versionChipLibrary'); const r = b.getBoundingClientRect(), w = document.getElementById('homeWordmark').getBoundingClientRect(); return { text: b.textContent.trim(), visible: r.width > 0, rightOfWordmark: r.left >= w.right - 1, top: r.top < 80 }; });

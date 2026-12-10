@@ -23,6 +23,7 @@
   }
 
   /* Native disclosure contents retain their layout and keyboard behavior. */
+  @media (prefers-reduced-motion: no-preference) {
   @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
     :root:not([data-motion="off"]) :is(
       .setting-group, .notebook-details, .palette-extras, .version-entry,
@@ -40,6 +41,7 @@
       .release-topic, .graph-settings, .math-options
     )[open]::details-content { block-size: auto; opacity: 1; }
     :root:not([data-motion="off"]) .setting-group[open] > .setting-row { animation: none; }
+  }
   }
 
   /* Feedback appears in place, including when the user folds or reopens the dock. */
