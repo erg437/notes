@@ -608,10 +608,22 @@ window.NotesReady = (async function () {
     document.getElementById('deleteFolder').disabled = !folder || folder.name === DEFAULT_FOLDER;
   }
 
+  // 5.41: the × on the blank-page prompt hides it for this notebook (kept for the tab's session). Turning the
+  // prompt off for good stays in Settings, under Prompts, so closing it never changes a preference by surprise.
+  function introDismissed(note) {
+    try { return (JSON.parse(sessionStorage.getItem('notes-intro-dismissed') || '[]')).includes(note.id); } catch (e) { return false; }
+  }
+  function dismissIntro(note) {
+    try {
+      var list = JSON.parse(sessionStorage.getItem('notes-intro-dismissed') || '[]');
+      if (!list.includes(note.id)) sessionStorage.setItem('notes-intro-dismissed', JSON.stringify(list.concat(note.id).slice(-50)));
+    } catch (e) { /* session storage can be unavailable; the prompt then simply comes back */ }
+  }
+
   function refreshPageIntro() {
     var note = currentNote();
     var intro = document.getElementById('pageIntro');
-    intro.hidden = !note || studioPrefs.mutePrompts || app.readOnly || !app.pageIntro || note.objects.length > 0 || note.strokes.length > 0 ||
+    intro.hidden = !note || studioPrefs.mutePrompts || app.readOnly || !app.pageIntro || introDismissed(note) || note.objects.length > 0 || note.strokes.length > 0 ||
       note.layout === 'canvas' || Object.keys(note.pdfPages || {}).length > 0 || Boolean(textEdit || placement || app.drawing);
     if (note) document.getElementById('noteLocation').textContent = note.folder || DEFAULT_FOLDER;
   }
@@ -5755,7 +5767,7 @@ window.NotesReady = (async function () {
     document.getElementById('noteLayoutRow').hidden = note.layout === 'canvas';
     var inLibrary = document.body.classList.contains('gallery-open');
     var menu = document.getElementById('noteMenu'), details = menu.querySelector('.notebook-details');
-    if (!app.activePanel) details.open = inLibrary;
+    if (!app.activePanel) details.open = false;
     var layoutFields = menu.querySelector(inLibrary ? '.notebook-details .menu-fields' : '.menu-view-fields');
     layoutFields.prepend(document.getElementById('noteLayoutRow'));
     if (!app.activePanel) menu.scrollTop = 0;
@@ -5765,6 +5777,12 @@ window.NotesReady = (async function () {
     pin.querySelector('span').textContent = note.pinned ? 'Unpin notebook' : 'Pin notebook';
     pin.setAttribute('aria-pressed', String(note.pinned));
   }
+
+  // 5.41: opening or closing "Notebook details" re-places the menu, so it keeps hugging its trigger and
+  // stays inside the viewport (scrolling inside itself when the page is short).
+  document.querySelector('#noteMenu .notebook-details').addEventListener('toggle', function () {
+    if (app.activePanel && app.activePanel.panel.id === 'noteMenu') { app.activePanel.panel.style.maxHeight = ''; placePanel(); }
+  });
 
   var folderBeingRenamed = null;
   function openFolderDialog(folder) {
@@ -8710,6 +8728,34 @@ window.NotesReady = (async function () {
     });
   });
   settingsSearch.addEventListener('input', showSettingsSection);
+  // 5.41: in "All settings" the list marks the category you are reading, so a long page still says where you are.
+  (function () {
+    var frame = 0;
+    function spy() {
+      frame = 0;
+      var pane = document.querySelector('.settings-pane');
+      if (!pane) return;
+      var reading = settingsTab === 'all' && !settingsSearch.value.trim();
+      var current = null;
+      if (reading) {
+        var line = pane.getBoundingClientRect().top + 28;
+        settingsSections.forEach(function (section) {
+          if (!section.hidden && section.getBoundingClientRect().top <= line) current = section.dataset.settingsSection;
+        });
+        current = current || settingsSections.find(function (section) { return !section.hidden; })?.dataset.settingsSection;
+      }
+      settingsTabs.forEach(function (tab) {
+        if (reading && tab.dataset.settings === current) tab.setAttribute('aria-current', 'location');
+        else tab.removeAttribute('aria-current');
+      });
+    }
+    var queue = function () { if (!frame) frame = requestAnimationFrame(spy); };
+    document.getElementById('settingsDialog').addEventListener('scroll', queue, { capture: true, passive: true });
+    settingsSearch.addEventListener('input', queue);
+    settingsTabs.forEach(function (tab) { tab.addEventListener('click', queue); });
+    document.getElementById('settingsDialog').addEventListener('toggle', queue, true);
+    new MutationObserver(queue).observe(document.getElementById('settingsDialog'), { attributes: true, attributeFilter: ['open'] });
+  })();
   settingsTabs.forEach(function (button) {
     button.addEventListener('click', function () {
       settingsTab = button.dataset.settings;
@@ -9455,7 +9501,9 @@ window.NotesReady = (async function () {
     button.addEventListener('click', function () { runWorkspaceAction(button.dataset.insertShortcut); });
   });
   document.getElementById('dismissPageIntro').addEventListener('click', function () {
-    app.pageIntro = false; refreshSettings(); savePreferences();
+    var note = currentNote();
+    if (note) dismissIntro(note);
+    refreshPageIntro();
   });
   document.getElementById('resetWorkspace').addEventListener('click', function () {
     Object.assign(app, { dockAutoOpen: true, dockLabels: false, dockFolded: false, dockOpposite: false, dockOpen: false,

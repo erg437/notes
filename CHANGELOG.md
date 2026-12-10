@@ -2,6 +2,17 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.41 (10 Dec 2026) · menus, strips and settings
+### Fixed
+- **Library notebook menu.** `updateNoteMenu()` forced Notebook details open in the Library and the Library CSS hid its summary, so the menu was about 450 px tall and reached the Library heading. Details are now collapsed by default with the summary visible (notebook-editor.css), and a `toggle` listener re-places the open menu so it stays against its trigger and inside the viewport. X43.
+- **Add tools tray over the tool strip.** `floating.is-customising` (toolbar.js) hides `#activeToolDock` and `#textDock` while customising. `placeTray()` now places the tray from the bar's rectangle and clamps it into the viewport on every side; width 460 px max. X44.
+- **Blank-page prompt dismissal.** `#dismissPageIntro` set `app.pageIntro = false`, silently turning the Settings option off. It now records the notebook id in `sessionStorage` (`notes-intro-dismissed`) and leaves the preference alone. X47.
+### Improved
+- **Side tool strip.** Tighter gaps, shorter slider and shorter tool switch on a side toolbar; about 430 px instead of 504 px at 1440 x 900. X45.
+- **Settings.** Dialog height 640 px (was 490) from 700 px wide so the category list fits; a `aria-current="location"` marker follows the section in view under All settings; sticky section titles; compact heading, search and list on short landscape screens. X46.
+### Tests
+- X43 to X47 added; N2 opens Notebook details before pinning.
+
 ## 5.40 (10 Dec 2026) · pen strip colours
 ### Improved
 - **Option strips use the toolbar's accent.** `#activeToolDock` and `#textDock` had their own neutral `--iris` / `--iris-soft` (notebook-editor.css), so the chosen Pen / Highlighter tile, the slider and the checkboxes were grey beside the toolbar's tinted tile. They now take the theme's accent (`--accent*`, defined on `:root` and `#floatingTools`). Notebook menus and dialogs stay neutral. X42.

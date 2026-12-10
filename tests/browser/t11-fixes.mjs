@@ -742,4 +742,70 @@ export default [
   const ok = r.tile.bg === r.sw.bg && r.tile.fg === r.sw.fg && r.accent === r.iris && r.wheel <= 24;
   return ok ? pass(`chosen tile ${r.sw.bg} / ${r.sw.fg} in both; slider accent ${r.accent}; colour wheel ${r.wheel}px`) : fail(JSON.stringify(r));
 }},
+{ id: 'X43', kind: 'B', area: NAVDOC, name: 'A Library notebook menu opens compact (details collapsed), within the viewport and against its own trigger, never over the heading', run: async (page, { base }) => {
+  await openApp(page, base);
+  for (const t of ['A', 'B', 'C', 'D', 'E', 'F']) await newNotebook(page, 'Menu ' + t);
+  await page.evaluate(() => document.getElementById('returnGallery')?.click()); await page.waitForSelector('body.gallery-open'); await page.waitForTimeout(400);
+  const rows = [];
+  const n = await page.locator('.tile-more').count();
+  for (const i of [0, Math.min(3, n - 1), n - 1]) {
+    const b = page.locator('.tile-more').nth(i); await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(450);
+    rows.push(await page.evaluate(() => { const m = document.getElementById('noteMenu').getBoundingClientRect(), a = document.querySelector('.tile-more[aria-expanded="true"]').getBoundingClientRect(), h = document.querySelector('#gallery h1, .library-heading h1')?.getBoundingClientRect();
+      const gap = m.bottom <= a.top + 4 ? a.top - m.bottom : m.top >= a.bottom - 4 ? m.top - a.bottom : -1;
+      return { h: Math.round(m.height), gap: Math.round(gap), inside: m.top >= 0 && m.bottom <= innerHeight && m.left >= 0 && m.right <= innerWidth, closed: !document.querySelector('#noteMenu .notebook-details').open, coversHeading: Boolean(h && m.top < h.bottom && m.bottom > h.top && m.left < h.right && m.right > h.left) }; }));
+    if (i === n - 1) { await page.locator('#noteMenu .notebook-details summary').click(); await page.waitForTimeout(350);
+      rows.push(await page.evaluate(() => { const m = document.getElementById('noteMenu').getBoundingClientRect(), a = document.querySelector('.tile-more[aria-expanded="true"]').getBoundingClientRect();
+        const gap = m.bottom <= a.top + 4 ? a.top - m.bottom : m.top >= a.bottom - 4 ? m.top - a.bottom : -1;
+        return { h: 0, gap: Math.round(gap), inside: m.top >= 0 && m.bottom <= innerHeight && m.left >= 0 && m.right <= innerWidth, closed: true, coversHeading: false, expanded: true }; })); }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  }
+  const ok = rows.every(r => r.h <= 260 && r.gap >= 0 && r.gap <= 14 && r.inside && r.closed && !r.coversHeading);
+  return ok ? pass('menu ' + rows.map(r => `${r.h}px, ${r.gap}px from trigger`).join('; ') + '; details collapsed') : fail(JSON.stringify(rows));
+}},
+{ id: 'X44', kind: 'B', area: TOOLBAR, name: 'Customising the toolbar closes the tool strip: the Add tools tray is alone beside the bar and inside the viewport', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])'); await page.waitForTimeout(300);
+  await page.locator('#floatingTools .nt-customise').click(); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return !e.hidden && c.display !== 'none' && r.width > 0 && r.height > 0; };
+    const t = document.querySelector('.nt-tray').getBoundingClientRect(), bar = document.querySelector('#floatingTools .toolbar').getBoundingClientRect();
+    const overlap = !(t.right <= bar.left || t.left >= bar.right || t.bottom <= bar.top || t.top >= bar.bottom);
+    return { dock: vis(document.getElementById('activeToolDock')), text: vis(document.getElementById('textDock')), tray: vis(document.querySelector('.nt-tray')), inside: t.left >= 0 && t.top >= 0 && t.right <= innerWidth && t.bottom <= innerHeight, overlap }; });
+  await page.locator('#floatingTools .nt-customise').click(); await page.waitForTimeout(300);
+  const ok = !r.dock && !r.text && r.tray && r.inside && !r.overlap;
+  return ok ? pass('strip hidden while the tray is open; tray inside the viewport and clear of the bar') : fail(JSON.stringify(r));
+}},
+{ id: 'X45', kind: 'B', area: TOOLBAR, name: 'The pen strip beside a side toolbar is a compact card (shorter than the bar) and stays inside the page', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const wide = await page.evaluate(() => innerWidth >= 1000);
+  await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.closest('details')?.setAttribute('open', ''); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForTimeout(400); await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])'); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const d = document.getElementById('activeToolDock').getBoundingClientRect(), b = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(); return { dock: Math.round(d.height), bar: Math.round(b.height), inside: d.top >= 0 && d.bottom <= innerHeight && d.left >= b.right - 1 }; });
+  const ok = r.inside && r.dock <= r.bar - 60;
+  return ok ? pass(`strip ${r.dock}px tall against a ${r.bar}px bar`) : fail(JSON.stringify(r));
+}},
+{ id: 'X46', kind: 'B', area: NAVDOC, name: 'Settings: the section list shows every category, the one being read is marked, and the dialog fits the viewport', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]'); await page.waitForTimeout(500);
+  const before = await page.evaluate(() => document.querySelectorAll('[data-settings][aria-current]').length);
+  await page.evaluate(() => { const p = document.querySelector('.settings-pane'); p.scrollTop = p.scrollHeight * .6; }); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const nav = document.querySelector('.settings-index'), d = document.getElementById('settingsDialog').getBoundingClientRect(), cur = [...document.querySelectorAll('[data-settings][aria-current]')].map(e => e.dataset.settings);
+    const last = [...nav.querySelectorAll('[data-settings]')].pop().getBoundingClientRect(), nb = nav.getBoundingClientRect(); const horizontal = nav.scrollWidth > nav.clientWidth + 1;
+    return { cur, navClipped: !horizontal && nav.scrollHeight > nav.clientHeight + 1 && innerHeight > 700, fits: d.top >= 0 && d.bottom <= innerHeight && d.left >= 0 && d.right <= innerWidth, lastVisible: horizontal || (last.bottom <= nb.bottom + 1), innerHeight }; });
+  const ok = before === 1 && r.cur.length === 1 && r.cur[0] !== 'appearance' && r.fits && !r.navClipped && r.lastVisible;
+  return ok ? pass('current category marked: ' + r.cur[0] + '; dialog inside the viewport; last category reachable') : fail(JSON.stringify({ before, ...r }));
+}},
+{ id: 'X47', kind: 'B', area: EDITOR, name: 'The blank-page prompt closes for this notebook without turning the Settings preference off, and stays out of the way once writing starts', run: async (page, { base }) => {
+  await openApp(page, base); await newNotebook(page, 'Prompt A'); await page.waitForTimeout(500);
+  const shown = await page.evaluate(() => !document.getElementById('pageIntro').hidden);
+  await page.locator('#dismissPageIntro').click(); await page.waitForTimeout(250);
+  const hidden = await page.evaluate(() => document.getElementById('pageIntro').hidden);
+  await newNotebook(page, 'Prompt B'); await page.waitForTimeout(500);
+  const again = await page.evaluate(() => !document.getElementById('pageIntro').hidden);
+  await tool(page, 'pen'); const c = await canvasBox(page); await stroke(page, [[c.x + 200, c.y + 300], [c.x + 320, c.y + 340], [c.x + 400, c.y + 300]]); await page.waitForTimeout(300);
+  const afterWriting = await page.evaluate(() => document.getElementById('pageIntro').hidden);
+  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]');
+  const pref = await page.evaluate(() => document.getElementById('pageIntroEnabled').checked);
+  const ok = shown && hidden && again && afterWriting && pref;
+  return ok ? pass('shown on a blank page; × hides it for the notebook only; shown on the next blank notebook; hidden once writing starts; Settings preference still on') : fail(JSON.stringify({ shown, hidden, again, afterWriting, pref }));
+}},
 ];

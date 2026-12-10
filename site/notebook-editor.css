@@ -355,8 +355,7 @@
   .notebook-details summary .icon {width:15px;height:15px;transition:transform .16s;}
   .notebook-details[open] summary .icon {transform:rotate(180deg);}
   #noteMenu #deleteNote,#noteMenu #deleteNote .icon,.trash-delete {color:var(--danger);}
-  .gallery-open #noteMenu :is(.workspace-options,#openGuide,.notebook-details summary),.reading-only:not(.gallery-open) #noteMenu :is(.notebook-details,#deleteNote,#viewArrange) {display:none;}
-  .gallery-open #noteMenu .notebook-details {border:0;margin:0;padding:0;}
+  .gallery-open #noteMenu :is(.workspace-options,#openGuide),.reading-only:not(.gallery-open) #noteMenu :is(.notebook-details,#deleteNote,#viewArrange) {display:none;}
   .workspace .canvas-scroller[data-layout=book] {padding-inline:var(--book-margin,16px) var(--book-right,16px);}
   .workspace .canvas-scroller[data-layout=book] .page-sheet {margin:0;}
   #floatingTools #activeToolDock, #textDock {

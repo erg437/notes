@@ -963,3 +963,30 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
 #activeToolDock .color-swatch:not(.active)::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
 #activeToolDock .color-swatch.active::before { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--ink); }
 #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #colourWheel { width: 22px; height: 22px; min-width: 22px; padding: 3px; }
+
+/* 5.41: the options strip beside a side toolbar is a compact card, not a second tall toolbar:
+   tighter rhythm and a shorter slider (colours stay in one column unless the page is short). */
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock { gap: var(--sp-1); padding-block: 5px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options { gap: var(--sp-2); }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .ink-tools-switch > button { height: 32px; min-height: 32px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .color-tools { gap: 4px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size input { height: 72px; }
+
+
+/* 5.41 Settings: one list you can see whole, the section you are reading marked in it, and each section's
+   title staying put while its rows scroll beneath. */
+@media screen and (min-width: 700px) {
+  #settingsDialog .settings-body { height: min(640px, calc(100dvh - 96px)); }
+}
+#settingsDialog .settings-pane fieldset > legend { position: sticky; top: -4px; z-index: 2; background: var(--panel); }
+#settingsDialog .settings-pane fieldset > legend::after { content: ""; position: absolute; top: calc(100% + 1px); left: 0; right: 0; height: 8px; background: var(--panel); pointer-events: none; }
+@media (hover: hover) { #settingsDialog .settings-index .quiet-button[aria-current="location"]:not([aria-pressed="true"]):hover { background: var(--hover); } }
+#settingsDialog .settings-index .quiet-button[aria-current="location"]:not([aria-pressed="true"]) { color: var(--ink); background: var(--control-hover); box-shadow: inset 3px 0 var(--iris-line, var(--line)); }
+@media screen and (max-height: 520px) and (min-width: 700px) {
+  #settingsDialog { max-height: calc(100dvh - 12px); }
+  #settingsDialog .dialog-heading { padding-block: 6px; }
+  #settingsDialog .dialog-heading h2 { font-size: 1.35rem; }
+  #settingsDialog .settings-body { height: calc(100dvh - 72px); padding-block: 8px 10px; gap: 8px 18px; }
+  #settingsDialog .settings-search { min-height: 36px; padding-block: 3px; }
+  #settingsDialog .settings-index .quiet-button { min-height: 32px; padding-block: 3px; }
+}

@@ -225,6 +225,7 @@
       const full = draft || order();
       paintCustomise();
       dock.classList.toggle('is-editing', editing);
+      floating.classList.toggle('is-customising', editing);
       paint(full, []);
       if (!editing && !draft) {
         let n = full.length;
@@ -309,13 +310,20 @@
       tray.replaceChildren(head, chips, foot);
     }
     function placeTray() {
+      // 5.41: the tray sits beside the bar and is clamped into the viewport at every size and side.
       const r = dock.getBoundingClientRect();
       const pos = app.toolbarPosition;
+      const w = tray.offsetWidth, h = tray.offsetHeight, m = 12;
       Object.assign(tray.style, {top: '', bottom: '', left: '', right: '', transform: ''});
-      if (pos === 'top') { tray.style.top = r.bottom + 12 + 'px'; tray.style.left = r.left + r.width / 2 + 'px'; tray.style.transform = 'translateX(-50%)'; }
-      else if (pos === 'left') { tray.style.left = r.right + 12 + 'px'; tray.style.top = Math.max(12, r.top) + 'px'; }
-      else if (pos === 'right') { tray.style.right = innerWidth - r.left + 12 + 'px'; tray.style.top = Math.max(12, r.top) + 'px'; }
-      else { tray.style.bottom = innerHeight - r.top + 12 + 'px'; tray.style.left = r.left + r.width / 2 + 'px'; tray.style.transform = 'translateX(-50%)'; }
+      const clampX = x => Math.max(m, Math.min(x, innerWidth - w - m));
+      const clampY = y => Math.max(m, Math.min(y, innerHeight - h - m));
+      let x, y;
+      if (pos === 'top') { x = r.left + r.width / 2 - w / 2; y = r.bottom + m; }
+      else if (pos === 'left') { x = r.right + m; y = r.top; }
+      else if (pos === 'right') { x = r.left - w - m; y = r.top; }
+      else { x = r.left + r.width / 2 - w / 2; y = r.top - h - m; }
+      tray.style.left = clampX(x) + 'px';
+      tray.style.top = clampY(y) + 'px';
     }
     function enter() {
       if (editing) return;

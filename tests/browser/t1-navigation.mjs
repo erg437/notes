@@ -17,7 +17,7 @@ export default [
   await page.locator('#librarySearch').fill('');
   // pin from the tile menu
   await page.locator('#shelfItems [data-shelf-id]').filter({ hasText: 'Calculus' }).locator('.tile-more').click();
-  await page.locator('#pinNote').click(); await page.waitForTimeout(250);
+  await page.locator('#noteMenu .notebook-details summary').click(); await page.locator('#pinNote').click(); await page.waitForTimeout(250);
   await page.locator('[data-collection="pinned"]').click(); await page.waitForTimeout(250);
   const pinned = await page.locator('#shelfItems [data-shelf-id]').allInnerTexts();
   // folder: create and move a notebook into it, tag it, then search the tag
