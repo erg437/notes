@@ -2585,9 +2585,9 @@ window.NotesReady = (async function () {
     var layer = document.getElementById('floatingTools'), dock = document.getElementById('activeToolDock');
     if (dock.hidden || !['left', 'right'].includes(app.toolbarPosition)) return;
     var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
-    var tool = layer.querySelector('.nt-tool[aria-pressed="true"], .nt-tool[aria-expanded="true"]')?.getBoundingClientRect() || bar;
     var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
-    var y = tool.top + tool.height / 2 - box.top - dock.offsetHeight / 2;
+    // Centred on the toolbar, so the strip sits in the same place whichever tool it belongs to (5.35).
+    var y = bar.top + bar.height / 2 - box.top - dock.offsetHeight / 2;
     y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
     layer.style.setProperty('--side-dock-x', x + 'px');
     layer.style.setProperty('--side-dock-y', y + 'px');
@@ -2663,7 +2663,7 @@ window.NotesReady = (async function () {
       if (bar.width) {
         var dockWidth = textDock.offsetWidth, dockHeight = textDock.offsetHeight;
         var x = app.toolbarPosition === 'left' ? bar.right + 8 : bar.left - dockWidth - 8;
-        var y = Math.max(scroller.top + 8, Math.min(bar.top, window.innerHeight - dockHeight - 8));
+        var y = Math.max(scroller.top + 8, Math.min(bar.top + bar.height / 2 - dockHeight / 2, window.innerHeight - dockHeight - 8));
         textDock.style.left = Math.max(4, x) + 'px';
         textDock.style.top = y + 'px';
         return;

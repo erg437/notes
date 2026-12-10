@@ -476,6 +476,19 @@ export default [
   const latex = await page.evaluate(() => ({ chips: document.querySelectorAll('#equationExamples .example-chip').length, hidden: document.getElementById('equationExamples').hidden }));
   return chips === 3 && after.value === '(x + 1) / (x - 1)' && after.hidden ? pass('three chips on an empty field; Fraction fills it and the chips hide') : fail(JSON.stringify({ chips, after, latex }));
 }},
+{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'The pen strip beside a side toolbar is as wide as the toolbar, centred on it, with every control on one centre line', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
+  await settings(page); await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.locator('#dismissPageIntro').click().catch(() => {});
+  await tool(page, 'pen'); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => {
+    const d = document.getElementById('activeToolDock').getBoundingClientRect(), b = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(), cx = d.left + d.width / 2;
+    const off = ['.ink-tools-switch', '#colourWheel', '.ink-size', '#penStyle', '#closeSubdock'].map(sel => { const e = document.querySelector('#activeToolDock ' + sel); if (!e || !e.offsetParent) return 0; const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - cx); });
+    const swatches = [...document.querySelectorAll('#activeToolDock .color-swatch, #activeToolDock .custom-color')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 - cx; });
+    return { dockW: Math.round(d.width), barW: Math.round(b.width), centreGap: Math.round((d.top + d.height / 2) - (b.top + b.height / 2)), maxOff: Math.max(...off), swatchSpread: Math.round(Math.max(...swatches) + Math.min(...swatches)) };
+  });
+  return r.dockW <= r.barW + 2 && Math.abs(r.centreGap) <= 8 && r.maxOff <= 2 && Math.abs(r.swatchSpread) <= 2 ? pass(`strip ${r.dockW}px (toolbar ${r.barW}px), ${r.centreGap}px off the toolbar's centre, controls within ${r.maxOff.toFixed(1)}px of the centre line`) : fail(JSON.stringify(r));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

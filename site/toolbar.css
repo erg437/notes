@@ -309,3 +309,11 @@ body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #ma
 body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu .maths-menu-grid { grid-template-columns: 1fr; gap: 2px; }
 body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu .dock-launcher { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 40px; padding: 0 10px; text-align: left; }
 body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu .dock-launcher span { text-align: left; }
+
+/* The option strip beside a side toolbar is as wide as the toolbar, with everything on one centre line (5.35). */
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock { padding-inline: 4px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .color-tools { grid-template-columns: repeat(2, 22px); gap: 4px; justify-content: center; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options :is(.color-swatch, .custom-color) { width: 22px; height: 22px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle { width: 44px; max-width: 44px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions .dock-switch-label { width: 68px; max-width: 68px; white-space: normal; text-wrap: balance; line-height: 1.2; text-align: center; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #laserOptions select { width: 72px; max-width: 72px; padding-inline: 6px 20px; text-overflow: clip; }

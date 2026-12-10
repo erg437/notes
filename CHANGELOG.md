@@ -2,6 +2,13 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.35 (10 Dec 2026) · narrower, centred option strips
+### Improved
+- **The pen strip beside a side toolbar is 56 px, the width of the toolbar** (it was 62 px): colour swatches 22 px (two columns, 48 px), pen style 44 px, horizontal padding 4 px. The tool switch, colours, pen colour, size slider and pen style share one centre line (X29).
+- **Strips are centred on the toolbar.** `placeSideDock` placed a strip on the pressed tool and clamped it to the top, which pushed the tall pen strip to the top of the screen (150 px off the toolbar's centre). It is now centred on the toolbar, and the text options column is centred the same way.
+- **Laser strip** 104 px → 80 px: its mode select is labelled Trail (Settings still says Fading stroke), its labels wrap, and the Fade select has room for its arrow.
+- X29 fails on 5.34 (62 px wide, 150 px off the centre) and passes.
+
 ## 5.34 (10 Dec 2026) · icons, motion and phone folders
 ### Improved
 - **Filled icon for the active tool.** `i-<name>-fill` symbols (Phosphor fill weight) for select, pen, eraser, hand, text, shapes, equation and magic wand are in the sprite (`tools/icon-sprite.py` builds them; no existing symbol changed). `icon-states.js` swaps a toolbar button's `<use>` to its filled symbol while it is pressed or expanded, using a MutationObserver on `aria-pressed`/`aria-expanded`.
