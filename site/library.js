@@ -117,7 +117,7 @@
       $('toggleSelectedPin').querySelector('span').textContent=allPinned?'Unpin':'Pin';
       $('toggleSelectedPin').setAttribute('aria-label',(allPinned?'Unpin':'Pin')+' selected notebooks');
       const folderSelect=$('moveSelectedFolder'),folderValue=folderSelect.value;
-      folderSelect.replaceChildren(new Option('Move to…',''));
+      folderSelect.replaceChildren(new Option(count?'Move '+count+' to…':'Move to…',''));
       (typeof api.folders==='function'?api.folders(app.folders):app.folders).slice().sort((a,b)=>a.name=== 'Unsorted'?-1:b.name==='Unsorted'?1:a.name.localeCompare(b.name))
         .forEach(folder=>folderSelect.add(new Option(folder.name,folder.name)));
       folderSelect.value=Array.from(folderSelect.options).some(option=>option.value===folderValue)?folderValue:'';

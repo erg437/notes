@@ -40,6 +40,7 @@
   .library-navigation .folder-row { display:flex;align-items:center;gap:2px; }
   .library-navigation .folder-row>button:first-child { flex:1;min-width:0; }
   .library-navigation .folder-more { flex:none;width:28px;min-height:28px;padding:4px;justify-content:center; }
+  @media (pointer:coarse) { .library-navigation .folder-more { width:44px;min-height:44px; } }
   .library-navigation .folder-more span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
   #galleryGuide { margin-top:24px;border-top:1px solid var(--line);border-radius:0;padding-top:17px; }
   .gallery-main { min-width:0; }

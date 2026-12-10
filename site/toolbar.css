@@ -294,3 +294,18 @@
   #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size { grid-template-areas: none; }
   #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .tool-options .ink-size > * { grid-area: auto; }
 }
+
+/* Text options beside a side toolbar: a narrow column, not a bar along the bottom (5.32). */
+#textDock.side-text-dock { transform: none; flex-direction: column; align-items: stretch; width: 176px; max-width: 176px; padding: 8px; gap: 8px; border-radius: 14px; }
+#textDock.side-text-dock .text-dock-fields { flex-direction: column; align-items: stretch; gap: 10px; padding: 0; overflow: visible; touch-action: auto; }
+#textDock.side-text-dock .text-format-group { flex-wrap: wrap; gap: 4px; border-inline-start: 0; padding-inline-start: 0; }
+#textDock.side-text-dock .text-format-group + .text-format-group { border-inline-start: 0; padding-inline-start: 0; border-block-start: 1px solid var(--line); padding-block-start: 10px; }
+#textDock.side-text-dock :is(#textFont, #textStyle, #textAlign, #textList) { width: 100%; }
+#textDock.side-text-dock #textSize { width: 72px; }
+#textDock.side-text-dock .text-done { width: 100%; align-self: stretch; margin: 0; }
+
+/* The Maths menu beside a side toolbar: one item per row, with the icon beside its label (5.32). */
+body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu { width: 196px; }
+body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu .maths-menu-grid { grid-template-columns: 1fr; gap: 2px; }
+body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu .dock-launcher { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 40px; padding: 0 10px; text-align: left; }
+body:has(#floatingTools:is([data-position="left"], [data-position="right"])) #mathMenu .dock-launcher span { text-align: left; }

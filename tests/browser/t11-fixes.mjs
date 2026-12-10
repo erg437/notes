@@ -418,6 +418,17 @@ export default [
   const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   return reduced && later > atLift + 40 ? pass(`with reduced motion on, the flick still glided ${Math.round(later - atLift)}px after the finger lifted`) : fail(JSON.stringify({ reduced, atLift, later }));
 }},
+{ id: 'X24', kind: 'B', area: TOOLBAR, name: 'With the toolbar on a side, the text options and the Maths menu stand up beside it instead of lying flat', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
+  await settings(page); await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.locator('#dismissPageIntro').click().catch(() => {});
+  await tool(page, 'text'); await page.mouse.click(560, 300); await page.waitForTimeout(300); await page.keyboard.type('Hi'); await page.waitForTimeout(500);
+  const text = await page.evaluate(() => { const d = document.getElementById('textDock'), b = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(), r = d.getBoundingClientRect(); return { side: d.classList.contains('side-text-dock'), w: Math.round(r.width), h: Math.round(r.height), gap: Math.round(r.left - b.right), inView: r.bottom <= innerHeight && r.right <= innerWidth && r.left >= 0 }; });
+  await page.locator('#finishText').click(); await page.waitForTimeout(300);
+  await tool(page, 'math'); await page.waitForTimeout(400);
+  const maths = await page.evaluate(() => { const ids = ['insertTable', 'insertEquation', 'openGraph', 'openMathActions'].map(id => document.getElementById(id).getBoundingClientRect()); return { sameColumn: ids.every(r => Math.abs(r.left - ids[0].left) < 4), downwards: ids.every((r, i) => i === 0 || r.top > ids[i - 1].top + 20), width: Math.round(document.getElementById('mathMenu').getBoundingClientRect().width) }; });
+  return text.side && text.h > text.w && text.gap >= 4 && text.gap <= 24 && text.inView && maths.sameColumn && maths.downwards && maths.width < 260 ? pass(`text options are a ${text.w}×${text.h}px column ${text.gap}px beside the toolbar; the Maths menu is a ${maths.width}px list, one item per row`) : fail(JSON.stringify({ text, maths }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

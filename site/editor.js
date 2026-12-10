@@ -2655,6 +2655,20 @@ window.NotesReady = (async function () {
     if (!textEdit || !textEdit.element.isConnected) return;
     var scroller = canvasScroller.getBoundingClientRect();
     textDock.hidden = false;
+    // With the toolbar on a side, the text options stand up beside it like the pen options do, instead of lying along the bottom (5.32).
+    var sideToolbar = ['left', 'right'].includes(app.toolbarPosition) && !app.dockFolded && scroller.width >= 560;
+    textDock.classList.toggle('side-text-dock', sideToolbar);
+    if (sideToolbar) {
+      var bar = document.querySelector('#floatingTools .toolbar').getBoundingClientRect();
+      if (bar.width) {
+        var dockWidth = textDock.offsetWidth, dockHeight = textDock.offsetHeight;
+        var x = app.toolbarPosition === 'left' ? bar.right + 8 : bar.left - dockWidth - 8;
+        var y = Math.max(scroller.top + 8, Math.min(bar.top, window.innerHeight - dockHeight - 8));
+        textDock.style.left = Math.max(4, x) + 'px';
+        textDock.style.top = y + 'px';
+        return;
+      }
+    }
     var width = Math.max(160, Math.min(scroller.width - 16, window.innerWidth - 16));
     textDock.style.setProperty('--text-dock-limit', width + 'px');
     textDock.classList.toggle('compact-text-dock', width < 700);
