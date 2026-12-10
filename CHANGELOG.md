@@ -4,6 +4,13 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.4 (11 Dec 2026) · smoother interactions throughout
+### Improved
+- Settings groups, notebook details, graph options and version history expand and collapse with native disclosure transitions where supported.
+- Notebook cards move into position after sorting and filtering. Toolbar tools settle when rearranged, with interrupted animations continuing from their current visual position.
+- Shared hover, press and selection feedback, dialog entrances, colour switches, toolbars, maths keypads, account menus and notices use the app's existing timing and easing tokens.
+- Motion responds immediately to reduced-motion and Interface animations preferences. Layout animation is limited to visible Library cards and toolbar controls.
+
 ## 8.3 (11 Dec 2026) · canvas guide and consistent version numbers
 ### Improved
 - **Guide.** A new **Canvas** tab covers starting an infinite canvas, the 10% to 800% zoom, moving around, the Paper choices, the fading grid and the overview picture. The Toolbar entry is shorter and the long Navigate entry in Notebook is split into Find an action, Pages panel and Library.

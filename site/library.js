@@ -86,7 +86,6 @@
     }
     $('shelfTitle').tabIndex = -1;
 
-    let freshTiles = true;
     function enter() {
       setNotebookSelection(false);
       api.close();
@@ -120,7 +119,6 @@
         $('librarySearch').value = '';
         gallery.scrollTop = 0;
       }
-      freshTiles = changed;
       render();
       syncAddress(true);
     }
@@ -258,12 +256,9 @@
     function render(){
       if(!isHome())return;
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
-      if (freshTiles) {
-        area.classList.remove('tiles-rise');
-        const shouldAnimate = app.interfaceMotion && !reducedMotion.matches;
-        if (shouldAnimate) requestAnimationFrame(() => area.classList.add('tiles-rise'));
-      }
-      freshTiles=false;
+      const motion=window.NotesMotion;
+      const before=motion?.capture(area, '[data-shelf-id]', 'shelfId');
+      const recentBefore=motion?.capture($('continueItems'), '[data-shelf-id]', 'shelfId');
       $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
       $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
       $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;
@@ -301,6 +296,8 @@
       renderItems(area,notes,shelfTiles,true);
       if(!notes.length&&!area.querySelector('.shelf-empty'))area.append(elem('p','shelf-empty',query?'No notebooks match this search.':state.view==='pinned'?'Pin a notebook using its options menu.':state.view==='folder'?'This folder is empty.':'Create a notebook or import a PDF to begin.'));
       updateNotebookSelectionUi();
+      motion?.settle(area, '[data-shelf-id]', 'shelfId', before);
+      motion?.settle($('continueItems'), '[data-shelf-id]', 'shelfId', recentBefore);
     }
     function openCover(note,kind){
       api.close();galleryState.edit=note||null;galleryState.cover=Object.assign({kind:kind||(note?art(note).className.split('jacket-')[1]:'estuary'),colour:'#a65c45'},note?.cover||{});

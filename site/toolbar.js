@@ -232,6 +232,7 @@
       return Math.max(1, Math.min(count - 1, Math.floor((available + gap) / (cellSize + gap)) - 1));
     }
     function render() {
+      const before = editing ? window.NotesMotion?.capture(tools, '.nt-tool', 'slot') : null;
       const full = draft || order();
       const focused = dock.contains(document.activeElement) ? document.activeElement : null;
       paintCustomise();
@@ -252,6 +253,7 @@
       const focusTarget = focused && (dock.contains(focused) ? focused : dock.querySelector('[data-slot="more"]') || customise);
       rove(focusTarget?.matches('.nt-tool, .nt-customise') ? focusTarget : null);
       focusTarget?.focus({preventScroll: true});
+      window.NotesMotion?.settle(tools, '.nt-tool', 'slot', before);
     }
     // One Tab stop for the whole toolbar; arrow keys, Home and End move between its buttons.
     const focusables = () => [...dock.querySelectorAll('.nt-tool, .nt-customise')].filter(b => b.getBoundingClientRect().width && !b.disabled);
