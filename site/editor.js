@@ -4924,10 +4924,32 @@ window.NotesReady = (async function () {
 
   function closeEquationDialog() { equationDialog.close(); }
 
+  // A few starting points under an empty equation field; they disappear once something is typed (5.34).
+  var EQUATION_EXAMPLES = {
+    plain: [['Fraction', '(x + 1) / (x - 1)'], ['Power', 'x^2 + 1'], ['Root', 'sqrt(x^2 + y^2)']],
+    latex: [['Fraction', '\\frac{x+1}{x-1}'], ['Power', 'x^{2}+1'], ['Root', '\\sqrt{x^{2}+y^{2}}']]
+  };
+  function renderEquationExamples() {
+    var box = document.getElementById('equationExamples');
+    box.replaceChildren.apply(box, EQUATION_EXAMPLES[equationMode].map(function (example) {
+      var chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'example-chip'; chip.textContent = example[0]; chip.title = example[1];
+      chip.addEventListener('click', function () {
+        equationInput.value = example[1];
+        equationInput.dispatchEvent(new Event('input', { bubbles: true }));
+        equationInput.focus({ preventScroll: true });
+      });
+      return chip;
+    }));
+    box.hidden = Boolean(equationInput.value.trim());
+  }
+  equationInput.addEventListener('input', function () { document.getElementById('equationExamples').hidden = Boolean(equationInput.value.trim()); });
+
   function showEquationFormat(format) {
     equationMode = format;
     equationFormat.value = format;
     equationInput.value = equationDrafts[format];
+    renderEquationExamples();
     equationInput.placeholder = format === 'latex' ? '\\frac{x^2}{2}' : 'y = (x^2 + 1) / 2';
     buildMathPalette('equationPalette', equationInput, format, queueEquationPreview);
     foldKeypad('equationPalette'); syncKeypad('equationPalette');

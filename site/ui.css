@@ -28,8 +28,8 @@
   /* the paper: the one place with real depth */
   --paper-lift: 0 0 0 1px var(--line), 0 1px 2px var(--sh-a), 0 10px 24px -10px var(--sh-b), 0 32px 64px -28px var(--sh-c);
   /* motion */
-  --ease-out: cubic-bezier(.2, .7, .2, 1);
-  --dur-1: .12s; --dur-2: .18s;
+  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1); --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --dur-1: .12s; --dur-2: .18s; --dur-3: .24s;
 }
 
 /* On dark palettes the ink is light, so shadows there are black and never glow. */
@@ -738,3 +738,12 @@ body:not(.gallery-open) { touch-action: pan-x pan-y; }
   .graph-summary-table th { color: inherit; }
   .graph-summary-table .graph-summary-section { background: transparent !important; }
 }
+
+/* Equation examples: small starting points under an empty field. */
+.equation-examples { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-block: var(--sp-2); }
+.equation-examples[hidden] { display: none; }
+.example-chip { min-height: 30px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: 500 var(--fs-xs)/1 var(--note-ui); cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease-out); }
+.example-chip:active { scale: .97; }
+.example-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { .example-chip:hover { background: var(--iris-soft); color: var(--iris); } }
+@media (pointer: coarse) { .example-chip { min-height: 40px; } }

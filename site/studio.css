@@ -1,5 +1,5 @@
 /* Library, writing surface and shared interaction styles. */
-:root { --note-ui:"Notebook Sans",system-ui,sans-serif; --note-display:"Notebook Display",Georgia,serif; --turn: cubic-bezier(.2,.7,.23,1); --folio-radius:8px; --folio-rule:var(--line); }
+:root { --note-ui:"Notebook Sans",system-ui,sans-serif; --note-display:"Notebook Display",Georgia,serif; --turn: cubic-bezier(.23,1,.32,1); --folio-radius:8px; --folio-rule:var(--line); }
 [data-font="notebook-sans"] { --note-font:"Notebook Sans",sans-serif; font-family:var(--note-font); }
 [data-font="notebook-display"] { --note-font:"Notebook Display",serif; font-family:var(--note-font); }
 [data-font="notebook-book"] { --note-font:"Notebook Book",serif; font-family:var(--note-font); }
@@ -273,4 +273,22 @@
 }
 @media screen and (min-width:700px) {
   #settingsDialog .settings-index { align-self:stretch;overflow-y:auto;justify-content:flex-start;scrollbar-width:thin; }
+}
+
+/* Press feedback and a small pop for the selection tick (5.34). Hover and press only change transform, colour and opacity. */
+@media screen {
+  .library-navigation button, .folder-row .folder-more { transition: background-color .17s var(--turn), color .17s var(--turn), scale .14s var(--ease-out); }
+  .library-navigation button:active { scale: .98; }
+  .tile-select { transition: background-color .15s var(--turn), border-color .15s var(--turn), scale .14s var(--ease-out); }
+  .tile-select:active { scale: .92; }
+  .tile-select[aria-pressed="true"] .icon { animation: tick-pop .2s var(--ease-out); }
+  .shelf-tile .book-cover-button { transition: outline-color .15s var(--turn), outline-offset .15s var(--turn); }
+}
+@keyframes tick-pop { from { scale: .5; opacity: 0; } to { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tile-select[aria-pressed="true"] .icon { animation: none; } }
+/* On a narrow screen the Library's navigation wraps onto a second line, so the folders are never hidden off to the side. */
+@media screen and (max-width: 800px) {
+  .library-navigation { flex-wrap: wrap; overflow: visible; }
+  #galleryFolders { flex-wrap: wrap; gap: 5px; }
+  .library-navigation .folder-row { display: inline-flex; }
 }

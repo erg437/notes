@@ -449,6 +449,33 @@ export default [
     JSON.stringify(after.names) === JSON.stringify(['Unsorted', 'Study']) && after.view === 'all' && after.tiles === 2;
   return ok ? pass('Move to lists empty folders, the menu renames the open folder, and deleting it returns to All notebooks with the notebook kept') : fail(JSON.stringify({ move, renamed, after }));
 }},
+{ id: 'X26', kind: 'B', area: TOOLBAR, name: 'The pressed tool in the toolbar shows its filled icon and the others stay light', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  const icons = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#floatingTools .nt-tool')].filter(b => b.dataset.slot).map(b => [b.dataset.slot, b.querySelector('use')?.getAttribute('href')])));
+  await tool(page, 'pen'); const pen = await icons();
+  await tool(page, 'erase'); const erase = await icons();
+  const filled = Object.values(erase).filter(h => /-fill$/.test(h || ''));
+  return pen.pen === '#i-pen-fill' && erase.erase === '#i-erase-fill' && erase.pen === '#i-pen' && filled.length === 1 ? pass('pen filled while pressed, eraser filled after switching, never more than one filled icon') : fail(JSON.stringify({ pen, erase }));
+}},
+{ id: 'X27', kind: 'B', area: NAVDOC, name: 'On a phone the Library shows every folder, wrapped, with nothing hidden to the side', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await openApp(page, base);
+  for (const name of ['Study', 'Year 12', 'Methods']) {
+    await page.evaluate(() => document.getElementById('galleryNewFolder')?.click()); await page.locator('#folderName').fill(name); await page.locator('#saveFolder').click(); await page.waitForTimeout(250);
+    await page.evaluate(() => document.querySelector('#returnGallery')?.click()).catch(() => {}); await page.waitForTimeout(200);
+  }
+  const r = await page.evaluate(() => { const nav = document.querySelector('.library-navigation'); const boxes = [...document.querySelectorAll('#galleryFolders .folder-row')].map(e => e.getBoundingClientRect()); return { count: boxes.length, inside: boxes.every(b => b.left >= 0 && b.right <= innerWidth), scrolls: nav.scrollWidth > nav.clientWidth + 1 }; });
+  return r.count === 4 && r.inside && !r.scrolls ? pass('Unsorted and three folders are all inside the screen, wrapped over two lines') : fail(JSON.stringify(r));
+}},
+{ id: 'X28', kind: 'B', area: MATHS, name: 'Equation examples fill the field and hide once there is text', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  await page.evaluate(() => document.getElementById('insertEquation').click()); await page.waitForTimeout(600);
+  const chips = await page.locator('#equationExamples .example-chip').count();
+  await page.locator('#equationExamples .example-chip', { hasText: 'Fraction' }).click(); await page.waitForTimeout(300);
+  const after = await page.evaluate(() => ({ value: document.getElementById('equationInput').value, hidden: document.getElementById('equationExamples').hidden }));
+  await page.locator('#equationFormat').selectOption('latex'); await page.waitForTimeout(200);
+  const latex = await page.evaluate(() => ({ chips: document.querySelectorAll('#equationExamples .example-chip').length, hidden: document.getElementById('equationExamples').hidden }));
+  return chips === 3 && after.value === '(x + 1) / (x - 1)' && after.hidden ? pass('three chips on an empty field; Fraction fills it and the chips hide') : fail(JSON.stringify({ chips, after, latex }));
+}},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
   const c = await page.evaluate(() => getComputedStyle(document.getElementById('inkCanvas')).cursor);

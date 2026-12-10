@@ -14,13 +14,15 @@ MAP={'book-open':'book-open','sidebar':'sidebar-simple','more':'dots-three','plu
 'lasso':'lasso','copy':'copy','cut':'scissors','paste':'clipboard-text','layout':'layout','flip':'flip-horizontal','clock':'clock',
 'align':'text-align-left','list':'list-bullets','image':'image','zoom':'magnifying-glass-plus','library':'books','read':'eye','sticky':'note',
 'laser':'magic-wand','gridview':'squares-four','cover':'book','sort':'sort-ascending','upload':'upload-simple','spark':'sparkle','pages':'files',
-'check':'check','sliders':'sliders-horizontal','grip':'dots-six-vertical','user':'user-circle','cloud':'cloud','link':'arrow-square-out'}
+'check':'check','sliders':'sliders-horizontal','grip':'dots-six-vertical','user':'user-circle','cloud':'cloud','link':'arrow-square-out',
+# Filled versions, shown for the pressed tool in the toolbar (site/icon-states.js).
+'select-fill':'cursor','pen-fill':'pencil-simple','erase-fill':'eraser','hand-fill':'hand','text-fill':'text-t','shapes-fill':'shapes','equation-fill':'sigma','laser-fill':'magic-wand'}
 s=open(p).read(); done=[]; missing=[]
 def sub(m):
     name=m.group(1); ph=MAP.get(name)
     if not ph: missing.append(name); return m.group(0)
-    weight='regular' if name in ('more','grip') else 'light'  # dots need the heavier weight to stay visible
-    svg=open(f'{D}/../{weight}/{ph}' + ('' if weight=='regular' else '-light') + '.svg').read()
+    weight='fill' if name.endswith('-fill') else 'regular' if name in ('more','grip') else 'light'  # dots need the heavier weight to stay visible
+    svg=open(f'{D}/../{weight}/{ph}' + ('' if weight=='regular' else '-'+weight) + '.svg').read()
     inner=re.search(r'<svg[^>]*>(.*)</svg>',svg,re.S).group(1)
     done.append(name)
     return f'<symbol id="i-{name}" viewBox="0 0 256 256"><g fill="currentColor" stroke="none">{inner}</g></symbol>'

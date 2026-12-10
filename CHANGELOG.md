@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.34 (10 Dec 2026) · icons, motion and phone folders
+### Improved
+- **Filled icon for the active tool.** `i-<name>-fill` symbols (Phosphor fill weight) for select, pen, eraser, hand, text, shapes, equation and magic wand are in the sprite (`tools/icon-sprite.py` builds them; no existing symbol changed). `icon-states.js` swaps a toolbar button's `<use>` to its filled symbol while it is pressed or expanded, using a MutationObserver on `aria-pressed`/`aria-expanded`.
+- **Menu icons.** Rename and Delete in the folder ⋯ menu have icons, like the other menus.
+- **Motion.** `--ease-out` and `--turn` are now `cubic-bezier(.23, 1, .32, 1)`, with `--ease-in-out` and `--ease-drawer` added and `--dur-3`. Library navigation buttons and folder ⋯ buttons press in (`scale .98`), the selection tick presses in and pops (`tick-pop`, off with reduced motion). Only transform, colour and opacity change.
+- **Phone Library.** At 800 px and narrower the navigation wraps (`flex-wrap`), so folders are no longer off to the right of a horizontal scroll (X27: 4 folder rows inside the 390 px screen; before, the row scrolled).
+- **Equation examples.** An empty field in the Insert an equation dialog offers Fraction, Power and Root, in Maths input or LaTeX; they hide once there is text (X28).
+- X26 (filled icon follows the pressed tool), X27 and X28 fail on 5.33 and pass.
+
 ## 5.33 (10 Dec 2026) · rename folders from the Library
 ### Added
 - **Rename folder** in the Library's folder ⋯ menu. It opens the existing folder dialog; when the dialog closes the Library re-renders, and if the renamed folder was the one being viewed the view follows its new name. X25 covers Move to (empty folders listed, "Move 1 to…"), rename of the open folder, and delete returning to All notebooks.

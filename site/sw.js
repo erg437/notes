@@ -7,7 +7,7 @@
      number, so a new release fetches new copies. Large files used only on demand (the handwriting model, MathJax
      extensions) are cached the first time they are used.
    Bump VERSION with each release so old app caches are cleared. */
-const VERSION = '5.33';
+const VERSION = '5.34';
 const APP_CACHE = 'notes-app-' + VERSION;
 const RUNTIME_CACHE = 'notes-runtime';
 
