@@ -2601,8 +2601,9 @@ window.NotesReady = (async function () {
     if (dock.hidden || !['left', 'right'].includes(app.toolbarPosition)) return;
     var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
     var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
-    // Centred on the toolbar, so the strip sits in the same place whichever tool it belongs to (5.35).
-    var y = bar.top + bar.height / 2 - box.top - dock.offsetHeight / 2;
+    // Level with the top of the toolbar (5.42; centred before), so switching tools only changes where the strip
+    // ends: its close button and first row stay put instead of the whole strip jumping up or down.
+    var y = bar.top - box.top + 12;
     y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
     layer.style.setProperty('--side-dock-x', x + 'px');
     layer.style.setProperty('--side-dock-y', y + 'px');
@@ -5657,6 +5658,7 @@ window.NotesReady = (async function () {
       panel.style.left = Math.max(gutter, Math.min(sx, window.innerWidth - panel.offsetWidth - gutter)) + 'px';
       panel.style.top = Math.max(minTop, Math.min(sy, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
       panel.classList.remove('opens-above');
+      setPanelOrigin(panel, anchor);
       return;
     }
     var top = anchor.top, bottom = anchor.bottom;
@@ -5675,6 +5677,16 @@ window.NotesReady = (async function () {
     panel.style.left = x + 'px';
     panel.style.top = Math.max(gutter, Math.min(y, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
     panel.classList.toggle('opens-above', openAbove);
+    setPanelOrigin(panel, anchor);
+  }
+
+  // 5.42: a menu grows out of the button that opened it, wherever placement put it.
+  function setPanelOrigin(panel, anchor) {
+    // From the layout box, not getBoundingClientRect(), which is scaled while the menu is still growing.
+    var left = parseFloat(panel.style.left) || 0, top = parseFloat(panel.style.top) || 0;
+    var ox = Math.max(0, Math.min(panel.offsetWidth, (anchor.left + anchor.right) / 2 - left));
+    var oy = Math.max(0, Math.min(panel.offsetHeight, (anchor.top + anchor.bottom) / 2 - top));
+    panel.style.transformOrigin = Math.round(ox) + 'px ' + Math.round(oy) + 'px';
   }
 
   function closePanel(focusAnchor) {
@@ -5850,6 +5862,29 @@ window.NotesReady = (async function () {
     });
   }
 
+  // 5.42: the page arrows glide to the next page (about a page away at most) instead of jumping, so you can see
+  // which way you went. Further jumps, and reduced motion, stay instant. Any touch, wheel or zoom stops the glide.
+  var pageGlideFrame = 0, pageGlideIndex = 0;
+  function stopPageGlide() { if (pageGlideFrame) cancelAnimationFrame(pageGlideFrame); pageGlideFrame = 0; }
+  function glidePage(axis, target, index) {
+    var start = canvasScroller[axis], distance = target - start;
+    var page = (axis === 'scrollTop' ? PAGE_STRIDE : PAGE_WIDTH + PAGE_GAP) / pageScale();
+    if (!boardMotionEnabled() || !distance || Math.abs(distance) > page * 1.6) return false;
+    var begun = performance.now(), duration = 260;
+    pageGlideIndex = index;
+    function settle() {
+      pageGlideFrame = 0;
+      if (axis === 'scrollTop') lastScroll = canvasScroller.scrollTop; else lastHorizontalScroll = canvasScroller.scrollLeft;
+      updatePagePosition(); drawPdfBackgrounds(); queueInkFrame();
+    }
+    function frame(now) {
+      var t = Math.min(1, (now - begun) / duration), eased = 1 - Math.pow(1 - t, 3);
+      canvasScroller[axis] = start + distance * eased;
+      if (t < 1) pageGlideFrame = requestAnimationFrame(frame); else settle();
+    }
+    pageGlideFrame = requestAnimationFrame(frame);
+    return true;
+  }
   function jumpToPage(index) {
     commitLiveZoom();
     stopBoardMotion();
@@ -5864,9 +5899,11 @@ window.NotesReady = (async function () {
       canvasScroller.scrollTop=0; canvasScroller.scrollLeft=0;
     } else if (displayMode() === 'book') {
       app.pageIndex = index;
+      if (glidePage('scrollLeft', index * (PAGE_WIDTH + PAGE_GAP) / pageScale(), index)) return;
       canvasScroller.scrollLeft = index * (PAGE_WIDTH + PAGE_GAP) / pageScale();
       lastHorizontalScroll = canvasScroller.scrollLeft;
     } else {
+      if (glidePage('scrollTop', pageSheet.offsetTop + index * PAGE_STRIDE / pageScale(), index)) return;
       canvasScroller.scrollTop = pageSheet.offsetTop + index * PAGE_STRIDE / pageScale();
       lastScroll = canvasScroller.scrollTop;
     }
@@ -7985,6 +8022,7 @@ window.NotesReady = (async function () {
   }
 
   function stopBoardMotion() {
+    stopPageGlide();
     stopGlide();
     stopWheelPan();
     releaseZoomPin();
@@ -8764,6 +8802,8 @@ window.NotesReady = (async function () {
       var settingsPane=document.querySelector('.settings-pane');if(settingsPane)settingsPane.scrollTop=0;
       savePreferences();
       showSettingsSection();
+      // 5.42: the new category's settings fade in, so the switch reads as a change of page, not a flicker.
+      if (settingsPane) { settingsPane.classList.remove('is-switching'); void settingsPane.offsetWidth; settingsPane.classList.add('is-switching'); }
     });
   });
   document.getElementById('defaultLayout').addEventListener('change', function (event) { app.defaultLayout = event.target.value; savePreferences(); });
@@ -9767,7 +9807,7 @@ window.NotesReady = (async function () {
     if (displayMode() === 'spread') {
       if (direction > 0 && sheetGeometry().first + 2 >= currentNote().pageHeight / PAGE_HEIGHT) addBookPage();
       else bookTurn.step(direction);
-    } else jumpToPage(app.pageIndex + direction);
+    } else jumpToPage((pageGlideFrame ? pageGlideIndex : app.pageIndex) + direction);
   }
   document.getElementById('previousLeaf').onclick=function(){stepLeaf(-1);};
   document.getElementById('nextLeaf').onclick=function(){stepLeaf(1);};

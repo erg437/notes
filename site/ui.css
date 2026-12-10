@@ -860,8 +860,8 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
   :root:not([data-motion="off"]) #textDock:not([hidden]) { animation: dock-in .16s var(--ease-out) both; }
   :root:not([data-motion="off"]) #floatingTools[data-position="bottom"] #activeToolDock:not([hidden]), :root:not([data-motion="off"]) #textDock:not([hidden]) { transform-origin: 50% 100%; }
   :root:not([data-motion="off"]) #floatingTools[data-position="top"] #activeToolDock:not([hidden]) { transform-origin: 50% 0; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="left"] #activeToolDock:not([hidden]) { transform-origin: 0 50%; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="right"] #activeToolDock:not([hidden]) { transform-origin: 100% 50%; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="left"] #activeToolDock:not([hidden]) { transform-origin: 0 24px; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="right"] #activeToolDock:not([hidden]) { transform-origin: 100% 24px; }
   :root:not([data-motion="off"]) body.editor-arriving .canvas-scroller { animation: editor-arrive .24s ease-out both; }
   /* Press: everything pressable in the notebook gives a little, the same way. */
   :root:not([data-motion="off"]) :is(#activeToolDock, #textDock, .page-rail, .panel) :is(button, summary):not(:disabled) {
@@ -908,7 +908,7 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
   :root:not([data-motion="off"]) #floatingTools[data-position="right"] .toolbar.nt-bar { transform-origin: 100% 50%; }
   /* Choosing a tool: the tile tints in and the icon springs. */
   :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool { transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .12s var(--ease-out); }
-  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool:is(.selected, [aria-pressed="true"]) .icon { animation: tool-pop .34s var(--ease-out); }
+  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool.just-chosen:is(.selected, [aria-pressed="true"]) .icon { animation: tool-pop .34s var(--ease-out); }
   /* What the options strip shows changes with the tool: the new options fade up. */
   :root:not([data-motion="off"]) #activeToolDock .tool-options:not([hidden]) { animation: studio-pop .18s var(--ease-out) both; }
 }
@@ -989,4 +989,16 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
   #settingsDialog .settings-body { height: calc(100dvh - 72px); padding-block: 8px 10px; gap: 8px 18px; }
   #settingsDialog .settings-search { min-height: 36px; padding-block: 3px; }
   #settingsDialog .settings-index .quiet-button { min-height: 32px; padding-block: 3px; }
+}
+
+/* ================= 5.42: motion that says what changed ================= */
+/* Settings: a category's rows fade in when you switch to it; unfolding Notebook details reads like a settings group. */
+@keyframes pane-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+@media screen {
+  :root:not([data-motion="off"]) #settingsDialog .settings-pane.is-switching > :is(fieldset, .setting-note):not([hidden]) { animation: pane-in .16s var(--ease-out) both; }
+  :root:not([data-motion="off"]) #noteMenu .notebook-details[open] > div { animation: pane-in .16s var(--ease-out) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes pane-in { from { opacity: 0; } to { opacity: 1; } }
+  :root:not([data-motion="off"]) :is(#settingsDialog .settings-pane.is-switching > *, #noteMenu .notebook-details[open] > div) { animation-duration: .14s !important; }
 }

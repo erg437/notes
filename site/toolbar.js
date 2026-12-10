@@ -324,6 +324,8 @@
       else { x = r.left + r.width / 2 - w / 2; y = r.top - h - m; }
       tray.style.left = clampX(x) + 'px';
       tray.style.top = clampY(y) + 'px';
+      // It grows out of the bar, from whichever side the bar is on.
+      tray.style.transformOrigin = {top: '50% 0', left: '0 30%', right: '100% 30%'}[pos] || '50% 100%';
     }
     function enter() {
       if (editing) return;
@@ -365,6 +367,14 @@
       if (editing && t) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (holdFired && e.target.closest('.nt-tool')) { holdFired = false; e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
+
+    // 5.42: the icon springs only when you choose a tool, not every time the toolbar redraws.
+    dock.addEventListener('click', e => {
+      const t = !editing && e.target.closest('.nt-tool');
+      if (!t) return;
+      t.classList.remove('just-chosen'); void t.offsetWidth; t.classList.add('just-chosen');
+      setTimeout(() => t.classList.remove('just-chosen'), 400);
+    });
 
     dock.addEventListener('keydown', e => {
       if (!editing) {

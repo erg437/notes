@@ -808,4 +808,49 @@ export default [
   const ok = shown && hidden && again && afterWriting && pref;
   return ok ? pass('shown on a blank page; × hides it for the notebook only; shown on the next blank notebook; hidden once writing starts; Settings preference still on') : fail(JSON.stringify({ shown, hidden, again, afterWriting, pref }));
 }},
+{ id: 'X48', kind: 'B', area: EDITOR, name: 'The page arrows glide to the next page (and back) instead of jumping; with motion off they jump', run: async (page, { base }) => {
+  await openApp(page, base); await newNotebook(page, 'Glide', { layout: 'vertical' }); await page.locator('#dismissPageIntro').click().catch(() => {});
+  await page.evaluate(() => { document.getElementById('addPage').click(); document.getElementById('addPage').click(); }); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('jumpNumber') && (document.querySelector('.canvas-scroller').scrollTop = 0)); await page.waitForTimeout(300);
+  const sample = () => page.evaluate(() => new Promise(r => { const s = document.querySelector('.canvas-scroller'), a = s.scrollTop; document.getElementById('nextLeaf').click(); const b = s.scrollTop; setTimeout(() => { const c = s.scrollTop; setTimeout(() => r({ a, b, c, d: s.scrollTop }), 450); }, 90); }));
+  const on = await sample();
+  await page.evaluate(() => { const m = document.getElementById('interfaceMotion'); m.checked = false; m.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(200);
+  const off = await sample();
+  await page.evaluate(() => { const m = document.getElementById('interfaceMotion'); m.checked = true; m.dispatchEvent(new Event('change', { bubbles: true })); });
+  const glides = on.b === on.a && on.c > on.a && on.c < on.d && on.d - on.a > 300;
+  const jumps = off.b - off.a > 300 && off.b === off.d;
+  return glides && jumps ? pass(`motion on: ${Math.round(on.a)} → ${Math.round(on.c)} at 90 ms → ${Math.round(on.d)}; motion off: straight to ${Math.round(off.b)}`) : fail(JSON.stringify({ on, off }));
+}},
+{ id: 'X49', kind: 'B', area: NAVDOC, name: 'Menus grow out of the button that opened them (transform origin at the trigger)', run: async (page, { base }) => {
+  await openApp(page, base); await newNotebook(page, 'Origin A'); await newNotebook(page, 'Origin B');
+  const check = async (sel) => page.evaluate(sel => { const m = document.querySelector('.panel:not([hidden])'), a = document.querySelector(sel); if (!m || !a) return null;
+    const [ox, oy] = getComputedStyle(m).transformOrigin.split(' ').map(parseFloat), ar = a.getBoundingClientRect(), left = parseFloat(m.style.left), top = parseFloat(m.style.top);
+    return { id: m.id, dx: Math.round(Math.abs(left + ox - (ar.left + ar.width / 2))), dy: Math.round(Math.abs(top + oy - (ar.top + ar.height / 2))), w: m.offsetWidth, h: m.offsetHeight }; }, sel);
+  await page.locator('#pagePosition').click(); await page.waitForTimeout(300); const pm = await check('#pagePosition'); await page.keyboard.press('Escape');
+  await page.locator('#currentNoteOptions').click(); await page.waitForTimeout(300); const nm = await check('#currentNoteOptions'); await page.keyboard.press('Escape');
+  await page.evaluate(() => document.getElementById('returnGallery')?.click()); await page.waitForSelector('body.gallery-open'); await page.waitForTimeout(300);
+  await page.locator('.tile-more').last().click(); await page.waitForTimeout(300); const tm = await check('.tile-more[aria-expanded="true"]'); await page.keyboard.press('Escape');
+  const near = r => r && r.dx <= r.w / 2 + 2 && r.dy <= r.h / 2 + 2 && (r.dx <= 30 || r.dy <= 30);
+  const ok = [pm, nm, tm].every(near);
+  return ok ? pass([pm, nm, tm].map(r => `${r.id} origin ${r.dx}/${r.dy}px from trigger`).join('; ')) : fail(JSON.stringify([pm, nm, tm]));
+}},
+{ id: 'X50', kind: 'B', area: TOOLBAR, name: 'Motion only where something changed: the tool icon springs when chosen (not on redraw), the side strip keeps its top when switching tools, and a Settings category fades in', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(500);
+  const pops = () => page.evaluate(() => document.getAnimations().filter(a => a.animationName === 'tool-pop').length);
+  const idle = await pops();
+  await tool(page, 'pen'); await page.waitForTimeout(400);
+  await page.locator('#floatingTools .nt-tool[data-slot="erase"], #floatingTools [data-slot="erase"]').first().click(); await page.waitForTimeout(30);
+  const chosen = await pops(); await page.waitForTimeout(450);
+  const top1 = await page.evaluate(() => Math.round(document.getElementById('activeToolDock').getBoundingClientRect().top));
+  await tool(page, 'pen'); await page.waitForTimeout(450);
+  const top2 = await page.evaluate(() => Math.round(document.getElementById('activeToolDock').getBoundingClientRect().top));
+  await page.setViewportSize({ width: (page.viewportSize()?.width || 1280) - 40, height: page.viewportSize()?.height || 800 }); await page.waitForTimeout(400);
+  const afterRedraw = await pops();
+  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]'); await page.waitForTimeout(400);
+  await page.locator('[data-settings="writing"]').click(); await page.waitForTimeout(30);
+  const pane = await page.evaluate(() => document.getAnimations().some(a => a.animationName === 'pane-in'));
+  const ok = idle === 0 && chosen >= 1 && afterRedraw === 0 && Math.abs(top1 - top2) <= 1 && pane;
+  return ok ? pass(`icon spring on choice only; strip top ${top1}px for eraser and ${top2}px for pen; Settings category fades in`) : fail(JSON.stringify({ idle, chosen, afterRedraw, top1, top2, pane }));
+}},
 ];

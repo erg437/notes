@@ -2,6 +2,14 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.42 (10 Dec 2026) · motion that shows what changed
+### Improved
+- **Page arrows glide.** `jumpToPage()` eases the scroll over 260 ms (cubic out) for a move of up to 1.6 pages in vertical and horizontal layouts, via `glidePage()`; `stopBoardMotion()` cancels it, and `stepLeaf()` counts from the target while a glide runs. Off when `boardMotionEnabled()` is false. X48.
+- **Menus grow from their trigger.** `placePanel()` sets the panel's `transform-origin` to the trigger's centre (`setPanelOrigin()`), from the layout box rather than the scaled rectangle. The Add tools tray scales from the bar's side instead of always sliding up. X49.
+- **Side strip keeps its top.** `placeSideDock()` aligns the strip with the top of the toolbar instead of centring it, so switching tools no longer moves the close button. Transform origin follows.
+- **Tool icon spring only on choice.** `tool-pop` runs on `.just-chosen`, added by a click on a toolbar tool, instead of on every re-render of the selected tile.
+- **Settings category fade and Notebook details unfold** use a new `pane-in` (4 px, 160 ms; opacity only under reduced motion). X50.
+
 ## 5.41 (10 Dec 2026) · menus, strips and settings
 ### Fixed
 - **Library notebook menu.** `updateNoteMenu()` forced Notebook details open in the Library and the Library CSS hid its summary, so the menu was about 450 px tall and reached the Library heading. Details are now collapsed by default with the summary visible (notebook-editor.css), and a `toggle` listener re-places the open menu so it stays against its trigger and inside the viewport. X43.
