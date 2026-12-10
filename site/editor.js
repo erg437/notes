@@ -6889,7 +6889,7 @@ window.NotesReady = (async function () {
     document.getElementById('secondNext').disabled = doubleIndex >= count - 1;
     var index = doubleIndex;
     var camera = note.camera || { x: 0, y: 0, zoom: 1 };
-    var zoom = boundedNumber(camera.zoom, .25, 4, 1);
+    var zoom = boundedNumber(camera.zoom, .25, 8, 1);
     var secondWidth = NotesPaperGeometry.logicalWidth(note);
     doubleSheet.style.aspectRatio = secondWidth + ' / ' + PAGE_HEIGHT;
     var view = infinite ? { x: camera.x, y: camera.y, w: secondWidth / zoom, h: PAGE_HEIGHT / zoom } :
@@ -7696,7 +7696,7 @@ window.NotesReady = (async function () {
 
   function zoomPaper(factor, cx, cy) {
     var camera = app.camera, from = camera.zoom;
-    var to = Math.min(4, Math.max(.25, from * factor));
+    var to = Math.min(8, Math.max(.25, from * factor));
     camera.x += cx / from - cx / to;
     camera.y += cy / from - cy / to;
     camera.zoom = to;
@@ -7763,7 +7763,7 @@ window.NotesReady = (async function () {
   }
   function fitCameraTo(box) {
     var width = Math.max(40, box.x1 - box.x0), height = Math.max(40, box.y1 - box.y0);
-    app.camera.zoom = Math.min(4, Math.max(.25, Math.min(canvasScroller.clientWidth / (width * 1.15), canvasScroller.clientHeight / (height * 1.15))));
+    app.camera.zoom = Math.min(8, Math.max(.25, Math.min(canvasScroller.clientWidth / (width * 1.15), canvasScroller.clientHeight / (height * 1.15))));
     centreCamera((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
     saveCamera();
   }

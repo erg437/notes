@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.44.1 (11 Dec 2026) · more zoom on the canvas
+### Improved
+- **Canvas zoom range.** The infinite canvas zooms in to 800%, up from 400%. This covers the zoom buttons, the pinch and wheel gestures, Fit, and a saved view restoring its zoom (`editor.js`: the clamps in `zoomPaper`, the fit calculation and the saved-camera load). The minimum stays at 25%, so the grid never gets too crowded when zoomed out. Version bump to 5.44.1 for the service worker cache.
+
 ## 5.44 (11 Dec 2026) · canvas grid fades with zoom
 ### Improved
 - **Infinite canvas grid.** Dots, grid and lined papers draw two levels, as TLDraw does. Every fourth cell is darker and always stays at full strength. The lighter, smaller cells between them fade out continuously as you zoom out, between 16 px and 8 px apart on screen, and fade back in when you zoom in. This replaces the old step where every other dot or line was dropped. `editor.js` sets `--canvas-minor-alpha` and the coarse spacing; `app.css` draws both levels. X40 checks the coarse spacing stays at 14 px or more and that the fine level's alpha falls when zoomed out.
