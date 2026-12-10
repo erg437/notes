@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.44 (11 Dec 2026) · canvas grid fades with zoom
+### Improved
+- **Infinite canvas grid.** Dots, grid and lined papers draw two levels, as TLDraw does. Every fourth cell is darker and always stays at full strength. The lighter, smaller cells between them fade out continuously as you zoom out, between 16 px and 8 px apart on screen, and fade back in when you zoom in. This replaces the old step where every other dot or line was dropped. `editor.js` sets `--canvas-minor-alpha` and the coarse spacing; `app.css` draws both levels. X40 checks the coarse spacing stays at 14 px or more and that the fine level's alpha falls when zoomed out.
+- **Cache.** `sw.js` VERSION and the `?v=` numbers move to 5.44, so browsers that already have the app fetch the new canvas code instead of an older cached copy.
+
 ## 5.43.2 (11 Dec 2026) · overview ink
 ### Fixed
 - **Overview map ink on dark paper.** `overview-map.js` drew each stroke in `stroke.color` without resolving automatic ink, so `#202b49` stayed navy on a dark palette. It now calls `api.ink()`, which is `inkForPaper()` for the current paper, the same resolver the page uses (editor.js). The picture's cache key includes that resolved ink, and a MutationObserver on the root element repaints it when the palette changes. X52.
