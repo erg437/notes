@@ -1,0 +1,496 @@
+/* Layout shared by the Library, notebook desk and settings. */
+@media screen {
+  #gallery {
+    --library-mast-height: 72px;
+    scroll-padding-top: calc(var(--library-mast-height) + var(--sp-4));
+  }
+  .gallery-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    min-height: var(--library-mast-height);
+    background: var(--gallery-ground, var(--background));
+  }
+  .library-navigation { top: calc(var(--library-mast-height) + var(--sp-4)); }
+  .gallery-mast h1 { overflow-wrap: anywhere; }
+  .version-chip.has-update span::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-inline-start: var(--sp-1);
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: 1px;
+  }
+  .shelf-actions:has(#shelfSelectionActions:not([hidden])) {
+    position: sticky;
+    top: var(--library-mast-height);
+    z-index: 2;
+    row-gap: var(--sp-2);
+    padding-block: var(--sp-2);
+    background: var(--gallery-ground, var(--background));
+  }
+  .shelf-actions:has(#shelfSelectionActions:not([hidden])) h2 { font-size: clamp(1.3rem, 2vw, 1.8rem); }
+  #shelfSelectionActions { gap: var(--sp-2); }
+  #shelfSelectionCount { padding-inline-end: var(--sp-2); font: 400 var(--fs-xs)/1.25 var(--note-ui); font-variant-numeric: tabular-nums; }
+  #finishNotebookSelection { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+  #finishNotebookSelection:hover { background: var(--primary-hover); }
+  .shelf-tile.is-selected .book-cover-button { background: var(--iris-soft); border-color: var(--iris-line); }
+  .shelf-tile .tile-more { border-radius: var(--r-sm); }
+  .shelf-tile .tile-more[aria-expanded="true"] { background: var(--iris-soft); color: var(--iris); }
+  .shelf-tile .note-open-title { font-weight: 400; }
+  .continue-items .note-open-title { font-weight: 500; }
+  .shelf-empty { margin: 0; padding-block: var(--sp-5); }
+  .cover-in-flight { visibility: hidden; }
+
+  /* The notebook uses the Library's type and dividers. Controls beside the title are quiet. */
+  .app-shell .notebook-mast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: var(--sp-4);
+    min-height: 72px;
+    padding-inline: clamp(12px, 2.6vw, 40px);
+    background: var(--gallery-ground, var(--background));
+  }
+  .notebook-mast .notebook-identity { gap: var(--sp-3); padding-block: 3px; }
+  .notebook-mast .library-return { gap: var(--sp-2); margin: 0; border-radius: var(--r-md); }
+  .notebook-mast .library-return > .icon { width: 14px; height: 14px; color: var(--muted); }
+  .notebook-mast .library-return::after { display: none; }
+  .notebook-mast #versionChipEditor { flex: none; margin: 0; }
+  .notebook-mast #mastCover {
+    width: 30px;
+    box-sizing: content-box;
+    flex: none;
+    margin-inline-start: var(--sp-1);
+    padding-inline-start: var(--sp-4);
+    border-inline-start: 1px solid var(--line);
+  }
+  .notebook-mast #mastCover .book-art { box-shadow: var(--elev-1); }
+  .notebook-mast :is(#displayTitle, .note-title) {
+    font: 500 clamp(1.2rem, 1.9vw, 1.72rem)/1.15 var(--font-title);
+    letter-spacing: -.044em;
+    min-height: 0;
+    padding-inline: var(--sp-1);
+  }
+  .notebook-mast .notebook-breadcrumb { padding-inline-start: var(--sp-1); }
+  .notebook-mast .notebook-breadcrumb .save-dot { flex: none; }
+  .notebook-mast #saveStatus { flex: 0 1 auto; }
+  .notebook-mast .book-navigation {
+    padding: 2px;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--panel) 45%, var(--surface-muted));
+  }
+  .notebook-mast .book-navigation #showPages { margin: 0; }
+  .notebook-mast .book-navigation .page-position { gap: var(--sp-1); padding-inline: var(--sp-2); justify-content: center; }
+  .notebook-mast #pagePosition .page-position-chevron { display: inline-block; width: 11px; height: 11px; color: var(--quiet); }
+  .notebook-mast .notebook-utilities { gap: var(--sp-1); }
+  .notebook-mast .notebook-utilities :is(.reading-switch, .action-trigger, .view-trigger, #currentNoteOptions) {
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .notebook-mast .quick-zoom { padding-inline-end: var(--sp-2); margin-inline-end: var(--sp-1); border-inline-end: 1px solid var(--line); }
+  .quick-zoom .canvas-zoom {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  .quick-zoom .canvas-zoom button {
+    display: grid;
+    place-items: center;
+    min-width: var(--ctl-sm);
+    min-height: var(--ctl-sm);
+    padding: 0 var(--sp-1);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--muted);
+    font: 400 var(--fs-sm)/1 var(--note-ui);
+  }
+  .quick-zoom .canvas-zoom button:hover { background: var(--hover); color: var(--ink); }
+  .quick-zoom .canvas-zoom #resetCanvas { min-width: 47px; font-size: var(--fs-xs); }
+  .canvas-scroller:not([data-layout="canvas"]) {
+    background: color-mix(in srgb, var(--board) 42%, var(--gallery-ground, var(--background)));
+  }
+  .canvas-scroller[data-layout="horizontal"] .page-sheet { box-shadow: none; background: transparent; }
+  .workspace .page-intro {
+    gap: var(--sp-1);
+    padding: 2px var(--sp-1);
+    border: 1px solid color-mix(in srgb, var(--paper-grid) 76%, var(--paper));
+    border-radius: var(--r-md);
+    background: var(--paper);
+    color: var(--paper-ink, var(--muted));
+    font-size: var(--fs-xs);
+  }
+  .workspace .page-intro > span { padding-inline: var(--sp-2) var(--sp-1); }
+  .workspace .page-intro button {
+    gap: var(--sp-1);
+    min-height: var(--ctl-sm);
+    padding-inline: var(--sp-2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: inherit;
+    font-size: var(--fs-xs);
+  }
+  .workspace .page-intro button .icon { color: currentColor; }
+  .workspace .page-intro #dismissPageIntro { width: var(--ctl-sm); min-height: var(--ctl-sm); color: inherit; opacity: .7; }
+
+  /* Page browser: preview, current page, bookmark and add controls stay in one panel. */
+  .workspace { --page-rail-width: 220px; }
+  .workspace .page-rail {
+    width: min(var(--page-rail-width), calc(100% - 2 * var(--sp-3)));
+    padding: var(--sp-3);
+  }
+  .page-rail > header h2 { font: 500 1.55rem/1.15 var(--font-title); letter-spacing: -.035em; }
+  .page-rail .rail-filters { gap: var(--sp-1); padding: 0 0 var(--sp-2); border-bottom: 1px solid var(--line); }
+  .page-rail .rail-filters button { min-height: var(--ctl-sm); border: 0; border-radius: var(--r-sm); background: transparent; }
+  .page-rail .rail-filters button[aria-pressed="true"] { color: var(--ink); background: var(--surface-muted); }
+  .page-rail #railThumbs { gap: var(--sp-2); }
+  .page-rail .thumb-jump { background: var(--field); }
+  .page-rail .thumb-paper { width: clamp(76px, 11.5dvh, 126px); max-width: 100%; }
+  .page-rail [aria-current="page"] > .thumb-jump { background: var(--iris-soft); }
+  .page-rail .rail-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding-block-start: var(--sp-2);
+    border-top: 1px solid var(--line);
+    color: var(--quiet);
+    font: 400 var(--fs-xs)/1.3 var(--note-ui);
+  }
+  .rail-footer #railAddPage {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    min-height: var(--ctl-sm);
+    padding: 0 var(--sp-2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+  }
+  .rail-footer #railAddPage:hover { background: var(--hover); }
+  .rail-footer #railAddPage .icon { width: var(--icon-md); height: var(--icon-md); }
+  .book-corner .paper-ear { opacity: .85; }
+  .book-corner:is(:hover, :focus-visible) .paper-ear { opacity: 1; }
+
+  /* Shared density for settings, action lists and dialog controls. */
+  #settingsDialog .settings-index .quiet-button {
+    min-height: var(--ctl-md);
+    padding: 0 var(--sp-3);
+    font: 400 var(--fs-sm)/1.25 var(--note-ui);
+  }
+  .settings-label-short { display: none; }
+  #settingsDialog .settings-pane { gap: var(--sp-5); padding-inline: var(--sp-1) var(--sp-4); }
+  #settingsDialog .settings-pane fieldset > legend {
+    padding-block-end: var(--sp-2);
+    font: 500 1.35rem/1.2 var(--font-title);
+    letter-spacing: -.025em;
+  }
+  #settingsDialog .setting-group > summary { border-radius: var(--r-md); }
+  #settingsDialog .setting-group[open] > summary { background: var(--field); }
+  #settingsDialog .settings-empty {
+    display: grid;
+    justify-items: start;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+  }
+  #settingsDialog .settings-empty p { padding: 0; }
+  #settingsDialog #clearSettingsSearch { min-height: var(--ctl-sm); }
+  #settingsDialog #resetAllPreferences { margin-block-start: var(--sp-2); }
+}
+
+/* Leave the page browser and writing controls in separate regions. */
+@media screen and (min-width: 650px) {
+  .workspace:not([data-split]):has(> #pageRail:not([hidden])) > #floatingTools:is([data-position="top"], [data-position="bottom"]) {
+    margin-inline-start: calc(var(--page-rail-width) + 2 * var(--sp-3));
+  }
+}
+@media screen and (max-width: 649px) {
+  .workspace:has(> #pageRail:not([hidden])) > #floatingTools { visibility: hidden; }
+}
+@media screen {
+  .workspace[data-split]:has(> #pageRail:not([hidden])) > #floatingTools,
+  .workspace:has(> #pageRail:not([hidden])) > #floatingTools[data-position="left"] { visibility: hidden; }
+}
+@media screen and (min-width: 700px) {
+  #settingsDialog .settings-body { grid-template-columns: minmax(134px, 22%) minmax(0, 1fr); column-gap: var(--sp-5); }
+  #settingsDialog .settings-index { padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-1); border-inline-end: 1px solid var(--line); }
+}
+@media screen and (max-width: 1100px) {
+  .app-shell .notebook-mast { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@media screen and (max-width: 800px) {
+  #gallery { --library-mast-height: 59px; }
+  .app-shell .notebook-mast { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-2); min-height: 64px; }
+  .notebook-mast .notebook-identity { gap: var(--sp-2); }
+  .notebook-mast #mastCover { width: 24px; padding-inline-start: var(--sp-2); }
+}
+@media screen and (max-width: 699px) {
+  #settingsDialog .settings-body { height: min(720px, calc(100dvh - 88px)); max-height: none; }
+  #settingsDialog .settings-index {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--sp-1);
+    padding: 0 0 var(--sp-2);
+    overflow: visible;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #settingsDialog .settings-index .quiet-button { justify-content: center; gap: var(--sp-1); min-width: 0; padding: 0 var(--sp-1); font-size: var(--fs-xs); }
+  #settingsDialog .settings-index :is(.icon, .settings-label-full) { display: none; }
+  .settings-label-short { display: inline; }
+  #settingsDialog .settings-pane { gap: var(--sp-4); padding-inline: 2px; }
+}
+@media screen and (max-width: 560px) {
+  .gallery-header .version-chip { display: inline-flex; margin-inline: 0 auto; }
+  .gallery-header-tools { gap: var(--sp-2); }
+  .gallery-search input { width: clamp(62px, 23vw, 108px); }
+  #shelfSelectionActions:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-1);
+  }
+  #shelfSelectionCount { grid-area: 1 / 1; align-self: center; }
+  #selectAllNotebooks { grid-area: 1 / 2; }
+  #finishNotebookSelection { grid-area: 1 / 3; }
+  .shelf-selection-actions .bulk-folder-control select { width: 100%; max-width: none; }
+  .shelf-selection-actions :is(.folio-button, .bulk-folder-control select) { min-height: var(--ctl-sm); }
+  .continue-items {
+    grid-auto-flow: column;
+    grid-auto-columns: min(87%, 280px);
+    grid-template-columns: none;
+    overflow-x: auto;
+    padding: 2px 2px var(--sp-2);
+    scroll-snap-type: x proximity;
+  }
+  .continue-items .shelf-tile { scroll-snap-align: start; }
+  .app-shell .notebook-mast {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 0 var(--sp-2);
+    padding: var(--sp-1) var(--sp-3);
+  }
+  .notebook-mast .notebook-identity { grid-column: 1; grid-row: 1; align-self: stretch; }
+  .notebook-mast .notebook-utilities { grid-column: 2; grid-row: 1; }
+  .notebook-mast .book-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    margin-block-start: var(--sp-1);
+  }
+  .notebook-mast .book-navigation :is(#previousLeaf, #nextLeaf):not([hidden]) { display: inline-grid; }
+  .notebook-mast .library-return { min-height: var(--ctl-md); }
+  .notebook-mast .library-return > .icon { display: none; }
+  .notebook-mast .book-navigation #pagePosition { min-height: var(--ctl-md); }
+}
+@media screen and (max-height: 520px) and (orientation: landscape) {
+  .app-shell .notebook-mast { min-height: 48px; padding-block: 2px; }
+  .notebook-mast #mastCover { width: 21px; }
+  .notebook-mast :is(#displayTitle, .note-title) { font-size: 1.2rem; }
+  #settingsDialog .settings-index .quiet-button { min-height: var(--ctl-sm); }
+}
+@media screen and (max-height: 520px) and (min-width: 700px) {
+  #settingsDialog .settings-body { grid-template-columns: minmax(205px, 31%) minmax(0, 1fr); }
+  #settingsDialog .settings-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1); }
+  #settingsDialog .settings-index .quiet-button { padding-inline: var(--sp-1); font-size: var(--fs-xs); }
+}
+
+/* A surface opens from its trigger or edge. Its position and hit area settle immediately.
+   The ink and scroll surfaces stay in place while the surrounding interface moves. */
+@keyframes surface-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes toolbar-in { from { opacity: .5; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes tool-pop { 0% { scale: .9; } 64% { scale: 1.05; } 100% { scale: 1; } }
+
+@media screen {
+  :root:not([data-motion="off"]) :is(.panel, .page-rail, #activeToolDock, #textDock, .reading-pill):not([hidden]),
+  :root:not([data-motion="off"]) dialog[open] {
+    animation: surface-fade var(--dur-2) var(--ease-out);
+  }
+
+  :root:not([data-motion="off"]) .editor-arriving .notebook-name,
+  :root:not([data-motion="off"]) .gallery-arriving .gallery-mast,
+  :root:not([data-motion="off"]) #activeToolDock .tool-options:not([hidden]) {
+    animation: surface-fade var(--dur-2) var(--ease-out);
+  }
+  #floatingTools[data-position="bottom"] :is(.toolbar.nt-bar, #activeToolDock), #textDock { transform-origin: 50% 100%; }
+  #floatingTools[data-position="top"] :is(.toolbar.nt-bar, #activeToolDock) { transform-origin: 50% 0; }
+  #floatingTools[data-position="left"] :is(.toolbar.nt-bar, #activeToolDock) { transform-origin: 0 24px; }
+  #floatingTools[data-position="right"] :is(.toolbar.nt-bar, #activeToolDock) { transform-origin: 100% 24px; }
+  #floatingTools:is([data-position="top"],[data-position="bottom"])[data-opposite="true"] #activeToolDock { transform-origin: center; }
+  #textDock.side-text-dock { transform-origin: center; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="off"]) .editor-arriving #floatingTools .nt-bar { animation: toolbar-in var(--dur-3) var(--ease-out); }
+    :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool.just-chosen:is(.selected, [aria-pressed="true"]) .icon {
+      animation: tool-pop var(--dur-3) var(--ease-out);
+    }
+  }
+
+  @supports (transition-behavior: allow-discrete) {
+    :root:not([data-motion="off"]) :is(.panel, .page-rail, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus),
+    :root:not([data-motion="off"]) dialog {
+      opacity: 0;
+      transition: opacity var(--dur-1) var(--ease-out), display var(--dur-1) allow-discrete, overlay var(--dur-1) allow-discrete;
+    }
+    :root:not([data-motion="off"]) :is(.panel, .page-rail, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus):not([hidden]),
+    :root:not([data-motion="off"]) dialog[open] {
+      opacity: 1;
+      animation: none;
+      transition-duration: var(--dur-2);
+    }
+    :is(.panel, .page-rail, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus)[hidden],
+    dialog:not([open]) { pointer-events: none; interactivity: inert; }
+    :root:not([data-motion="off"]) dialog::backdrop {
+      opacity: 0;
+      transition: opacity var(--dur-1) var(--ease-out), display var(--dur-1) allow-discrete, overlay var(--dur-1) allow-discrete;
+      pointer-events: none;
+    }
+    :root:not([data-motion="off"]) dialog[open]::backdrop { opacity: 1; pointer-events: auto; transition-duration: var(--dur-2); }
+
+    @starting-style {
+      :root:not([data-motion="off"]) :is(.panel, .page-rail, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus):not([hidden]),
+      :root:not([data-motion="off"]) dialog[open],
+      :root:not([data-motion="off"]) dialog[open]::backdrop { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :root:not([data-motion="off"]) :is(.panel, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus),
+      :root:not([data-motion="off"]) dialog {
+        scale: .98;
+        transition-property: opacity, scale, display, overlay;
+        transition-behavior: allow-discrete;
+      }
+      :root:not([data-motion="off"]) :is(.panel, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus):not([hidden]),
+      :root:not([data-motion="off"]) dialog[open] { scale: 1; }
+      :root:not([data-motion="off"]) .page-rail {
+        translate: -8px 0;
+        transition-property: opacity, translate, display;
+        transition-behavior: allow-discrete;
+      }
+      :root:not([data-motion="off"]) .page-rail:not([hidden]) { translate: 0 0; }
+      @starting-style {
+        :root:not([data-motion="off"]) :is(.panel, #activeToolDock, #textDock, .reading-pill, .exit-writing-focus):not([hidden]),
+        :root:not([data-motion="off"]) dialog[open] { scale: .98; }
+        :root:not([data-motion="off"]) .page-rail:not([hidden]) { translate: -8px 0; }
+      }
+    }
+  }
+
+  @supports selector(select::picker(select)) {
+    :root:not([data-motion="off"]) select::picker(select) {
+      opacity: 0;
+      transition: opacity var(--dur-1) var(--ease-out), display var(--dur-1) allow-discrete, overlay var(--dur-1) allow-discrete;
+    }
+    :root:not([data-motion="off"]) select:open::picker(select) { opacity: 1; transition-duration: var(--dur-2); }
+    @starting-style { :root:not([data-motion="off"]) select:open::picker(select) { opacity: 0; } }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .setting-group[open] > .setting-row { animation: surface-fade var(--dur-1) var(--ease-out); }
+    :root .nt-tray { transition-property: opacity, display; scale: 1; }
+  }
+  :root[data-motion="off"] dialog, :root[data-motion="off"] dialog::backdrop { transition: none !important; animation: none !important; }
+}
+
+@media screen {
+  /* Give the pen a compact palette beside a vertical dock, with the stroke visible while changing it. */
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock[data-options="inkMenu"] {
+    width: 122px;
+    max-width: calc(100% - var(--side-dock-x, 80px) - var(--sp-3));
+    padding: var(--sp-2);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu {
+    gap: var(--sp-2);
+    align-items: stretch;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .ink-tools-switch {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+    gap: var(--sp-1);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .color-tools {
+    grid-template-columns: repeat(3, 30px);
+    justify-items: center;
+    gap: var(--sp-1);
+    padding-block: var(--sp-1);
+    border-block: 1px solid var(--line);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu :is(.color-swatch, .custom-color) {
+    width: 28px;
+    height: 28px;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .ink-signature {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-1);
+    padding-inline: var(--sp-1);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu #penSample {
+    display: block;
+    width: 100%;
+    height: 23px;
+    background: var(--field);
+    border-radius: var(--r-sm);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .ink-size {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2);
+    padding-inline: var(--sp-1);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu input[type="range"] {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    width: 100%;
+    min-width: 0;
+    height: var(--ctl-sm);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .menu-fields,
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .menu-fields label {
+    width: 100%;
+    max-width: none;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu #penStyle {
+    width: 100%;
+    max-width: none;
+    text-align: center;
+    background: var(--field);
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #closeSubdock { align-self: end; }
+  .nt-tray .nt-chip { font-weight: 400; }
+  .nt-tray .nt-chip .icon { color: currentColor; }
+}
+
+@media screen and (pointer: coarse) {
+  .notebook-mast .notebook-name { position: relative; min-width: 104px; }
+  .notebook-mast :is(#displayTitle, .note-title) {
+    min-height: var(--ctl-lg);
+    min-width: var(--ctl-lg);
+    padding-block: 2px var(--sp-4);
+  }
+  .notebook-mast .notebook-breadcrumb {
+    position: absolute;
+    inset: auto 0 1px;
+    pointer-events: none;
+  }
+  .quick-zoom .canvas-zoom button,
+  .workspace .page-intro button,
+  .workspace .page-intro #dismissPageIntro {
+    min-width: var(--ctl-lg);
+    min-height: var(--ctl-lg);
+  }
+}

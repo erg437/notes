@@ -217,25 +217,41 @@
       divider.classList.add('nt-sep-strong');
       dock.replaceChildren(tools, divider, pinned, customise);
     }
-    function overflowing() {
-      const v = ['left', 'right'].includes(app.toolbarPosition);
-      return v ? tools.scrollHeight > tools.clientHeight + 1 : tools.scrollWidth > tools.clientWidth + 1;
+    function fittingToolCount(count) {
+      const vertical = ['left', 'right'].includes(app.toolbarPosition);
+      const size = vertical ? tools.clientHeight : tools.clientWidth;
+      const contents = vertical ? tools.scrollHeight : tools.scrollWidth;
+      if (contents <= size + 1) return count;
+      const style = getComputedStyle(tools);
+      const padding = vertical ? [style.paddingTop, style.paddingBottom] : [style.paddingLeft, style.paddingRight];
+      const available = size - parseFloat(padding[0]) - parseFloat(padding[1]);
+      const gap = parseFloat(vertical ? style.rowGap : style.columnGap) || 0;
+      const first = tools.querySelector('.nt-cell');
+      const cellSize = vertical ? first.offsetHeight : first.offsetWidth;
+      // One slot belongs to More whenever any tools overflow.
+      return Math.max(1, Math.min(count - 1, Math.floor((available + gap) / (cellSize + gap)) - 1));
     }
     function render() {
       const full = draft || order();
+      const focused = dock.contains(document.activeElement) ? document.activeElement : null;
       paintCustomise();
       dock.classList.toggle('is-editing', editing);
       floating.classList.toggle('is-customising', editing);
       paint(full, []);
-      if (!editing && !draft) {
-        let n = full.length;
-        while (n > 1 && overflowing()) { n--; paint(full.slice(0, n), full.slice(n)); }
+      if (!editing && full.length > 1) {
+        const fit = fittingToolCount(full.length);
+        if (fit < full.length) paint(full.slice(0, fit), full.slice(fit));
       }
       toolChanged(app.tool);
       api.updateInkButton();
       api.docks();
-      if (editing) { paintTray(); placeTray(); }
-      rove();
+      if (editing) {
+        if (!dragId) paintTray();
+        placeTray();
+      }
+      const focusTarget = focused && (dock.contains(focused) ? focused : dock.querySelector('[data-slot="more"]') || customise);
+      rove(focusTarget?.matches('.nt-tool, .nt-customise') ? focusTarget : null);
+      focusTarget?.focus({preventScroll: true});
     }
     // One Tab stop for the whole toolbar; arrow keys, Home and End move between its buttons.
     const focusables = () => [...dock.querySelectorAll('.nt-tool, .nt-customise')].filter(b => b.getBoundingClientRect().width && !b.disabled);
@@ -270,7 +286,7 @@
 
     /* ---------- editing ---------- */
     const tray = elem('div', 'nt-tray');
-    tray.hidden = true;
+    tray.inert = tray.hidden = true;
     tray.setAttribute('role', 'region');
     tray.setAttribute('aria-label', 'Tools you can add');
     document.body.append(tray);
@@ -332,17 +348,15 @@
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       api.close();
       editing = true;
-      tray.hidden = false;
+      tray.inert = tray.hidden = false;
       render();
-      requestAnimationFrame(() => tray.classList.add('is-open'));
       say('Customising the toolbar. Drag tools to reorder. Shift and arrow keys move the focused tool; Delete removes it.');
       dock.querySelector('.nt-cell .nt-tool')?.focus({preventScroll: true});
     }
     function exit() {
       if (!editing) return;
       editing = false; draft = null; dragId = null;
-      tray.classList.remove('is-open');
-      setTimeout(() => { if (!editing) tray.hidden = true; }, 180);
+      tray.inert = tray.hidden = true;
       render();
       customise.focus({preventScroll: true});
     }
@@ -368,12 +382,20 @@
       if (holdFired && e.target.closest('.nt-tool')) { holdFired = false; e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
 
-    // 5.42: the icon springs only when you choose a tool, not every time the toolbar redraws.
+    let chosenTool, chosenTimer;
+    // Tool feedback follows an explicit choice.
     dock.addEventListener('click', e => {
       const t = !editing && e.target.closest('.nt-tool');
-      if (!t) return;
-      t.classList.remove('just-chosen'); void t.offsetWidth; t.classList.add('just-chosen');
-      setTimeout(() => t.classList.remove('just-chosen'), 400);
+      if (!t || !app.interfaceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      t.classList.remove('just-chosen');
+      requestAnimationFrame(() => {
+        if (!t.isConnected || editing) return;
+        t.classList.add('just-chosen');
+        clearTimeout(chosenTimer);
+        if (chosenTool !== t) chosenTool?.classList.remove('just-chosen');
+        chosenTool = t;
+        chosenTimer = setTimeout(() => t.classList.remove('just-chosen'), 250);
+      });
     });
 
     dock.addEventListener('keydown', e => {
@@ -419,12 +441,13 @@
     function beginDrag(e, id, node) {
       if (e.button !== 0 || !editing) return;
       const sx = e.clientX, sy = e.clientY;
-      const vertical = ['left', 'right'].includes(app.toolbarPosition);
+      const vertical = ['left', 'right'].includes(app.toolbarPosition), pointer = e.pointerId;
       let ghost = null, last = '';
       const base = order().filter(x => x !== id);
       const fromDock = order().includes(id);
       const rectOf = el => el.getBoundingClientRect();
       function move(ev) {
+        if (ev.pointerId !== pointer || !editing) return;
         if (!ghost) {
           if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX) return;
           ghost = node.cloneNode(true);
@@ -436,7 +459,7 @@
           document.body.classList.add('nt-dragging');
         }
         ghost.style.transform = 'translate(' + (ev.clientX - 22) + 'px,' + (ev.clientY - 22) + 'px)';
-        const overTray = rectOf(tray).left <= ev.clientX && ev.clientX <= rectOf(tray).right && rectOf(tray).top <= ev.clientY && ev.clientY <= rectOf(tray).bottom;
+        const t = rectOf(tray), overTray = t.left <= ev.clientX && ev.clientX <= t.right && t.top <= ev.clientY && ev.clientY <= t.bottom;
         const d = rectOf(dock), slack = 56;
         const overDock = ev.clientX >= d.left - slack && ev.clientX <= d.right + slack && ev.clientY >= d.top - slack && ev.clientY <= d.bottom + slack;
         tray.classList.toggle('is-drop', overTray && fromDock);
@@ -454,6 +477,7 @@
         if (key !== last) { last = key; draft = next; render(); }
       }
       function finish(ev, cancelled) {
+        if (ev.pointerId !== pointer) return;
         document.removeEventListener('pointermove', move);
         document.removeEventListener('pointerup', up);
         document.removeEventListener('pointercancel', cancel);
@@ -463,7 +487,7 @@
         tray.classList.remove('is-drop');
         const result = draft;
         draft = null; dragId = null;
-        if (cancelled || last === 'none' || !result) { render(); return; }
+        if (!editing || cancelled || last === 'none' || !result) { if (editing) render(); return; }
         const had = order().includes(id), has = result.includes(id);
         commit(result);
         if (had && !has) say(catalog[id][0] + ' removed from the toolbar.');

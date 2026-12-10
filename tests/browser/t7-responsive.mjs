@@ -66,16 +66,25 @@ export default [
   const separate = files['library.js'] > 0 && files['editor.js'] > 0 && files['toolbar.js'] > 0 && !/function renderShelf/.test(studio) && !/function shapePaths|function fitGraphRanges/.test(editor);
   return separate ? pass('library, editor and toolbar are separate modules; shared maths and geometry in their own files: ' + JSON.stringify(files)) : fail(JSON.stringify(files));
 }},
-{ id: 'R9', kind: 'B', area: A, name: '"What\'s new" launch page', matrix: 'once', run: async (page, { base }) => {
-  // After an update the newest release shows once; a first visit and later launches show nothing.
-  await page.context().addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('_notes-seen-version', '5.0'); } });
-  const open = () => page.evaluate(() => document.getElementById('whatsNewDialog')?.open || false);
-  await openApp(page, base); await page.waitForTimeout(800); const afterUpdate = await open();
-  const title = await page.evaluate(() => document.getElementById('whatsNewTitle')?.textContent || '');
-  await page.keyboard.press('Escape'); await page.reload(); await page.waitForTimeout(800); const again = await open();
-  const fresh = await page.context().browser().newContext(); const p2 = await fresh.newPage(); await openApp(p2, base); await p2.waitForTimeout(800);
-  const firstVisit = await p2.evaluate(() => document.getElementById('whatsNewDialog')?.open || false); await fresh.close();
-  return afterUpdate && !again && !firstVisit ? pass(`"${title}" opens once after an update; not again, and not on a first visit`) : fail(JSON.stringify({ afterUpdate, again, firstVisit }));
+{ id: 'R9', kind: 'B', area: A, name: 'A new version is indicated without interrupting the Library or writing', matrix: 'once', run: async (page, { base }) => {
+  await page.context().addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('_notes-seen-version', '5.0'); }
+  });
+  const state = p => p.evaluate(() => ({ update: document.getElementById('versionChipLibrary').classList.contains('has-update'), modal: !!document.querySelector('dialog[open]') }));
+  await openApp(page, base); await page.waitForTimeout(600);
+  const afterUpdate = await state(page);
+  await page.reload(); await page.waitForTimeout(600);
+  const beforeReading = await state(page);
+  await page.locator('#versionChipLibrary').click(); await page.waitForSelector('#guideDialog[open]');
+  const read = await state(page);
+  await page.keyboard.press('Escape');
+  await page.reload(); await page.waitForTimeout(600);
+  const afterReading = await state(page);
+  const fresh = await page.context().browser().newContext(), p2 = await fresh.newPage();
+  await openApp(p2, base); const first = await state(p2); await fresh.close();
+  const ok = afterUpdate.update && beforeReading.update && !afterUpdate.modal && !beforeReading.modal &&
+    read.modal && !read.update && !afterReading.update && !afterReading.modal && !first.update && !first.modal;
+  return ok ? pass('the marker stays until the version log is read; the app opens without a modal') : fail(JSON.stringify({ afterUpdate, beforeReading, read, afterReading, first }));
 }},
 { id: 'R10', kind: 'B', area: A, name: 'Works offline after the first visit', matrix: 'once', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);

@@ -103,7 +103,7 @@
     addEventListener('popstate',()=>applyRoute(parseRoute(location.hash)));
     const library=NotesLibrary.create({api,app,prefs,icon,$,elem,button,persist,sizes,isHome,setFocus,syncAddress,closePanels});
     const {galleryState,art,home,enter,switchView,render}=library;
-    function closePanels(){api.close(); $('pageRail').hidden=true; $('showPages').setAttribute('aria-expanded','false');}
+    function closePanels(){api.close();toggleRail(false, false);}
     function markPage(){
       Array.from($('railThumbs').children).forEach(el=>el.setAttribute('aria-current',el.dataset.index==app.pageIndex?'page':'false'));
       if(!isHome()){syncAddress(pushPage);pushPage=false;}
@@ -113,8 +113,11 @@
     let thumbObserver, railContentSignature='';
     function rail(force){
       const panel=$('pageRail'),note=api.current();if(panel.hidden||!note)return;
-      const count=Math.ceil(note.pageHeight/1100), sig=[note.id,count,railFilter,app.readOnly,
-        MathpadNotebook.bookmarkedPages(note.pageOptions,count).join(',')].join('/');
+      const count=Math.ceil(note.pageHeight/1100);
+      const marks=MathpadNotebook.bookmarkedPages(note.pageOptions,count);
+      const sig=[note.id,count,railFilter,app.readOnly,marks.join(',')].join('/');
+      $('railAddPage').hidden=app.readOnly;
+      $('railPageCount').textContent=railFilter ? marks.length+' of '+count : count+(count===1?' page':' pages');
       if(!force&&sig===railSignature){
         if(note.updatedAt!==railContentSignature){
           railContentSignature=note.updatedAt;
@@ -125,7 +128,9 @@
         markPage();return;
       }
       railSignature=sig;railContentSignature=note.updatedAt;
-      thumbObserver?.disconnect();const wrap=$('railThumbs');wrap.replaceChildren();
+      thumbObserver?.disconnect();
+      const wrap=$('railThumbs'), scroll=wrap.scrollTop;
+      wrap.replaceChildren();
       thumbObserver = typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
         entries.filter(e=>e.isIntersecting).forEach(e=>{thumbObserver.unobserve(e.target);api.thumbnail(note,+e.target.dataset.page,e.target);});
       },{root:wrap,rootMargin:'120px'}):null;
@@ -134,18 +139,49 @@
         const row=elem('div','thumb-row');row.dataset.index=i;
         const link=button('Page '+(i+1),()=>{pushPage=true;api.jump(i);markPage();if(window.innerWidth<650)toggleRail(false);},null,'thumb-jump');
         const preview=elem('canvas','thumb-paper');preview.dataset.page=i;preview.width=304;preview.height=Math.round(304*1100/NotesPaperGeometry.logicalWidth(note));link.prepend(preview);
-        const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{api.bookmark(i,!marked);rail(true);},marked?'bookmark-fill':'bookmark','thumb-flag icon-button');
+        const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{
+          api.bookmark(i,!marked);rail(true);
+          (wrap.querySelector('.thumb-row[data-index="'+i+'"] .thumb-flag') || $('railMarks')).focus({preventScroll:true});
+        },marked?'bookmark-fill':'bookmark','thumb-flag icon-button');
         flag.setAttribute('aria-pressed',String(marked));flag.setAttribute('aria-label',marked?'Remove bookmark from page '+(i+1):'Bookmark page '+(i+1));flag.disabled=app.readOnly;
         const grip=elem('span','thumb-grip');grip.append(icon('grip'));grip.title='Drag to move this page';grip.setAttribute('aria-hidden','true');
         row.append(link,flag);if(!app.readOnly&&!railFilter&&count>1)row.append(grip);wrap.append(row);if(thumbObserver)thumbObserver.observe(preview);else api.thumbnail(note,i,preview);
       }
       if(!wrap.children.length)wrap.append(elem('p','shelf-empty','No bookmarked pages.'));
+      wrap.scrollTop=scroll;
       markPage();
     }
-    function toggleRail(show){$('pageRail').hidden=!show;$('showPages').setAttribute('aria-expanded',String(show));if(show)rail(true);if(!isHome())api.resize();}
-    $('showPages').onclick=()=>toggleRail($('pageRail').hidden);$('hidePages').onclick=()=>toggleRail(false);
+    function toggleRail(show, resize = true) {
+      const panel=$('pageRail'), trigger=$('showPages');
+      if (!show && panel.contains(document.activeElement) && !trigger.hidden) trigger.focus({preventScroll:true});
+      const changed = panel.hidden === show;
+      panel.inert = panel.hidden = !show;
+      trigger.setAttribute('aria-expanded', String(show));
+      if (show) rail(true);
+      if (changed && resize && !isHome()) api.resize();
+    }
+    $('showPages').onclick=event=>{
+      const show=$('pageRail').hidden;
+      toggleRail(show);
+      if (!show) return;
+      const current=$('railThumbs').querySelector('[aria-current="page"] .thumb-jump');
+      current?.scrollIntoView({block:'nearest',inline:'nearest'});
+      if (event.detail===0) (current || $('railAll')).focus({preventScroll:true});
+    };
+    $('hidePages').onclick=()=>toggleRail(false);
+    $('railAddPage').onclick=()=>{
+      pushPage=true;
+      $('addPage').click();
+      if (railFilter) setRailFilter(false);
+      rail(true);
+      $('railThumbs').lastElementChild?.scrollIntoView({block:'nearest',inline:'nearest'});
+    };
     $('railAll').onclick=()=>setRailFilter(false);$('railMarks').onclick=()=>setRailFilter(true);
-    function setRailFilter(on){railFilter=on;$('railAll').setAttribute('aria-pressed',String(!on));$('railMarks').setAttribute('aria-pressed',String(on));rail(true);}
+    function setRailFilter(on){
+      railFilter=on;$('railAll').setAttribute('aria-pressed',String(!on));$('railMarks').setAttribute('aria-pressed',String(on));
+      $('railThumbs').scrollTop=0;
+      rail(true);
+    }
     /* Reorder pages. Drag a thumbnail with a mouse, drag its grip with a finger or pen (the rest of the
        thumbnail still scrolls the panel), or press Alt+↑ / Alt+↓ on a focused thumbnail. */
     let thumbDrag=null,suppressThumbClick=false;
@@ -208,9 +244,39 @@
     new MutationObserver(()=>{$('readingPage').textContent=$('pagePositionLabel').textContent;}).observe($('pagePositionLabel'),{childList:true,characterData:true,subtree:true});
     $('readingPage').textContent=$('pagePositionLabel').textContent;
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.readOnly&&!document.body.classList.contains('gallery-open')&&!document.querySelector('dialog[open],.panel:not([hidden])')&&!e.target.closest('input,textarea,[contenteditable=true]')){e.preventDefault();readOnly(false);api.focusCanvas();}});
-    // Version history lives top left, beside the wordmark, in the Library and in a notebook.
     const version=document.querySelector('.version-entry strong')?.textContent||'';
-    document.querySelectorAll('.version-chip').forEach(chip=>{chip.querySelector('span').textContent=version;chip.title='Version history';chip.setAttribute('aria-label','Version history, '+version);chip.onclick=()=>{$('openGuide').click();document.querySelector('[data-guide="guideVersions"]')?.click();};});
+    const versionChips=[...document.querySelectorAll('.version-chip')];
+    const versionTab=document.querySelector('[data-guide="guideVersions"]');
+    const seenKey='_notes-seen-version';
+    let hasUpdate=false;
+    try {
+      const seen=localStorage.getItem(seenKey);
+      if (seen) hasUpdate=seen!==version;
+      else localStorage.setItem(seenKey,version);
+    } catch {}
+    function markVersion(read) {
+      versionChips.forEach(chip=>{
+        chip.classList.toggle('has-update', !read);
+        chip.title=read?'Version history':'What’s new in '+version;
+        chip.setAttribute('aria-label', read?'Version history, '+version:'New version '+version+'. Open version history');
+      });
+    }
+    versionChips.forEach(chip=>{
+      chip.querySelector('span').textContent=version;
+      chip.onclick=()=>{$('openGuide').click();versionTab?.click();};
+    });
+    markVersion(!hasUpdate);
+    if (hasUpdate && versionTab) {
+      const guide=$('guideDialog');
+      const seenObserver=new MutationObserver(()=>{
+        if (!guide.open || versionTab.getAttribute('aria-selected')!=='true') return;
+        markVersion(true);
+        try { localStorage.setItem(seenKey,version); } catch {}
+        seenObserver.disconnect();
+      });
+      seenObserver.observe(guide,{attributes:true,attributeFilter:['open']});
+      seenObserver.observe(versionTab,{attributes:true,attributeFilter:['aria-selected']});
+    }
     function noteChanged(){if(app.readOnly)readOnly(false);const n=api.current();if(n){
         const jacket=art(n);$('mastCover').replaceChildren(jacket);
         const colours={estuary:'#52665a',orrery:'#4e526b',contour:'#886947',herbarium:'#73483e',solid:n.cover?.colour||'#9c5840',upload:'#575754'};
@@ -231,6 +297,7 @@
     group('Grid and shape aids',['gridSnap','gridDivisions','showSnapMarker','resetSnapping','geometryTools','rightAngleSnap','lineAxisLock']);
     group('Colour drop and laser',['enableFill','laserMode','laserTime']);group('Placement and page memory',['insertPlacement','rememberPage']);
     const settingsBody=document.querySelector('.settings-body'), sectionPane=elem('div','settings-pane');
+    sectionPane.id='settingsPane';
     settingsBody.append(sectionPane);
     [...settingsBody.querySelectorAll(':scope>fieldset,:scope>#settingsNoMatches,:scope>#resetAllPreferences')].forEach(n=>sectionPane.append(n));
     const appearance={}, html=document.documentElement;
@@ -376,26 +443,24 @@
       if(isHome()&&e.key==='/'&&!e.target.closest('input,textarea')){e.preventDefault();e.stopImmediatePropagation();$('librarySearch').focus();}
       else if(!isHome()&&e.key==='Escape'&&!e.target.closest('input,textarea')&&!$('pageRail').hidden){toggleRail(false);}
     },true);
-    // What's new: after an update, the first launch shows the newest release once (taken from the version log,
-    // so there is one source). First visits and versions already seen show nothing.
-    function whatsNew(){
-      const entry=document.querySelector('#guideVersions .version-entry');if(!entry)return;
-      const version=entry.querySelector('summary strong').textContent.trim();let seen=null;
-      try{seen=localStorage.getItem('_notes-seen-version');localStorage.setItem('_notes-seen-version',version);}catch{}
-      if(!seen||seen===version)return;
-      $('whatsNewTitle').textContent='What’s new in '+version;
-      $('whatsNewRelease').textContent=entry.querySelector('summary span')?.textContent||'';
-      $('whatsNewLead').textContent=entry.querySelector('.release-lead')?.textContent||'';
-      $('whatsNewTopics').replaceChildren(...[...entry.querySelectorAll('.release-topic')].flatMap(t=>[elem('dt','',t.querySelector('summary').textContent),elem('dd','',t.querySelector('p').textContent)]));
-      setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('whatsNewDialog').showModal();},400);
-    }
-    $('whatsNewAll').onclick=()=>{$('whatsNewDialog').close();$('galleryGuide').click();};
     // Offline: the service worker keeps the app's own files (not your notebooks) so _notes opens without a connection.
     if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const register=()=>navigator.serviceWorker.register('./sw.js').catch(()=>{});if(document.readyState==='complete')register();else addEventListener('load',register,{once:true});}
     // On phones Read, Find an action and Settings live in the notebook menu, so the title has room.
+    // Use the same zoom controls in the header or the notebook menu.
+    const wideDesk=matchMedia('(min-width: 1240px) and (min-height: 560px)');
+    function placeZoom(){
+      const quick=$('quickZoom'), menu=$('menuZoom'), zoom=$('canvasZoom');
+      const focused=zoom.contains(document.activeElement)?document.activeElement:null;
+      (wideDesk.matches?quick:menu).append(zoom);
+      quick.hidden=!wideDesk.matches;
+      menu.hidden=wideDesk.matches;
+      if(focused) (focused.getClientRects().length?focused:$('currentNoteOptions')).focus({preventScroll:true});
+    }
+    wideDesk.addEventListener('change',placeZoom);
+    placeZoom();
     $('menuRead').onclick=()=>{api.close();readOnly(true);};$('menuFind').onclick=()=>{api.close();$('findAction').click();};$('menuSettings').onclick=()=>{api.close();api.settings();};
     $('quickInk').onclick=e=>api.panel(e.currentTarget,$('quickInkPanel'));$('fastWords').onclick=()=>{api.close();api.quick('text');};$('fastMath').onclick=()=>{api.close();api.quick('math');};
-    bar.render();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();whatsNew();
+    bar.render();settings();persist();document.querySelector('.app-shell').inert=true;render();restoreActiveNotebook();
     return {home,enter,refresh,rail,markPage,theme,settings,placeNotice,noteChanged,toolChanged,penPreview:brush.preview,
       rememberActiveNotebook};
   }

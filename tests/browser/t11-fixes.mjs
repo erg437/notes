@@ -476,18 +476,20 @@ export default [
   const latex = await page.evaluate(() => ({ chips: document.querySelectorAll('#equationExamples .example-chip').length, hidden: document.getElementById('equationExamples').hidden }));
   return chips === 3 && after.value === '(x + 1) / (x - 1)' && after.hidden ? pass('three chips on an empty field; Fraction fills it and the chips hide') : fail(JSON.stringify({ chips, after, latex }));
 }},
-{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'The pen strip beside a side toolbar is as wide as the toolbar, level with its top (5.42; centred before), with every control on one centre line', run: async (page, { base }) => {
+{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'The compact pen panel stays beside the toolbar and puts the swatches, stroke preview and width within reach', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
-  await settings(page); await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-  await page.locator('#dismissPageIntro').click().catch(() => {});
-  await tool(page, 'pen'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await tool(page, 'pen'); await page.waitForTimeout(350);
   const r = await page.evaluate(() => {
-    const d = document.getElementById('activeToolDock').getBoundingClientRect(), b = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(), cx = d.left + d.width / 2;
-    const off = ['.ink-tools-switch', '#colourWheel', '.ink-size', '#penStyle', '#closeSubdock'].map(sel => { const e = document.querySelector('#activeToolDock ' + sel); if (!e || !e.offsetParent) return 0; const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - cx); });
-    const swatches = [...document.querySelectorAll('#activeToolDock .color-swatch, #activeToolDock .custom-color')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 - cx; });
-    return { dockW: Math.round(d.width), barW: Math.round(b.width), topGap: Math.round(d.top - b.top), inside: d.bottom <= b.bottom + 1, maxOff: Math.max(...off), swatchSpread: Math.round(Math.max(...swatches) + Math.min(...swatches)) };
+    const dock = document.getElementById('activeToolDock').getBoundingClientRect();
+    const bar = document.querySelector('#floatingTools .toolbar').getBoundingClientRect();
+    const preview = document.getElementById('penSample').getBoundingClientRect();
+    const width = document.getElementById('strokeSize');
+    return { w: dock.width, h: dock.height, beside: dock.left >= bar.right && Math.abs(dock.top - bar.top) <= 20, height: bar.height,
+      preview: preview.width, horizontal: getComputedStyle(width).writingMode === 'horizontal-tb' };
   });
-  return r.dockW <= r.barW + 2 && r.topGap >= 4 && r.topGap <= 20 && r.inside && r.maxOff <= 2 && Math.abs(r.swatchSpread) <= 2 ? pass(`strip ${r.dockW}px (toolbar ${r.barW}px), ${r.topGap}px below the toolbar's top and within its length, controls within ${r.maxOff.toFixed(1)}px of the centre line`) : fail(JSON.stringify(r));
+  return r.w <= 140 && r.h < r.height - 80 && r.beside && r.preview >= 38 && r.horizontal
+    ? pass(`pen options ${r.w} × ${r.h}px beside the toolbar, with a live stroke preview`) : fail(JSON.stringify(r));
 }},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
@@ -521,7 +523,7 @@ export default [
   const afterTap = await framed();
   return selected && afterDrag && !afterTap ? pass('a stroke was selected; a finger drag kept it; a finger tap on empty page cleared it') : fail(JSON.stringify({ selected, afterDrag, afterTap }));
 }},
-{ id: 'X10', kind: 'B', area: TOOLBAR, name: 'The vertical tool strip is built for a column: narrow, icon-only switches, vertical sliders, a colour grid', run: async (page, { base }) => {
+{ id: 'X10', kind: 'B', area: TOOLBAR, name: 'Side tool panels fit without covering the toolbar and retain their accessible controls', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
   const out = {};
   for (const t of ['pen', 'erase', 'select', 'laser']) {
@@ -533,8 +535,8 @@ export default [
         inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
   }
   const pen = out.pen;
-  const ok = Object.values(out).every(v => v.inView && v.h > v.w) && pen.w <= 90 && pen.sliderVertical && pen.switchesIconOnly && out.erase.w <= 90 && out.erase.sliderVertical && out.erase.switchesIconOnly && out.select.w <= 100 && out.select.switchesIconOnly && out.laser.sliderVertical;
-  return ok ? pass('pen strip ' + pen.w + 'px wide, eraser ' + out.erase.w + 'px, select ' + out.select.w + 'px; vertical sliders and icon-only switches') : fail(JSON.stringify(out));
+  const ok = Object.values(out).every(v => v.inView && v.h > v.w) && pen.w <= 140 && !pen.sliderVertical && pen.switchesIconOnly && out.erase.w <= 90 && out.erase.sliderVertical && out.erase.switchesIconOnly && out.select.w <= 100 && out.select.switchesIconOnly && out.laser.sliderVertical;
+  return ok ? pass('pen strip ' + pen.w + 'px wide, eraser ' + out.erase.w + 'px, select ' + out.select.w + 'px; compact width controls and icon switches') : fail(JSON.stringify(out));
 }},
 { id: 'P27', kind: 'B', area: PEN, name: 'The laser does not write with a finger when Fingers is on Scroll: the finger scrolls instead; with Fingers on Draw it writes', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
@@ -571,14 +573,22 @@ export default [
   const even = gaps.length > 5 && Math.max(...gaps) - Math.min(...gaps) <= 1;
   return even ? pass(`${gaps.length + 1} cells, every gap ${gaps[0]}px`) : fail(JSON.stringify(gaps));
 }},
-{ id: 'X30', kind: 'B', area: EDITOR, name: 'The Pages panel is calm: bookmark and grip show on hover, the hint is spoken, the scrollbar is thin', run: async (page, { base }) => {
+{ id: 'X30', kind: 'B', area: EDITOR, name: 'Pages reveals bookmark controls on hover or keyboard focus and keeps the rail scrollable', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
-  await page.evaluate(() => document.getElementById('showPages').click()); await page.waitForSelector('#railThumbs .thumb-row', { timeout: 4000 }); await page.waitForTimeout(400);
+  await page.locator('#showPages').click(); await page.waitForSelector('#railThumbs .thumb-row', { timeout: 4000 }); await page.waitForTimeout(400);
   const rest = await page.evaluate(() => { const f = document.querySelector('#railThumbs .thumb-flag'), h = document.getElementById('railHint'), t = document.getElementById('railThumbs'); const hr = h.getBoundingClientRect(); return { flagOpacity: +getComputedStyle(f).opacity, flagW: Math.round(f.getBoundingClientRect().width), hintVisible: hr.width > 4 && hr.height > 4, scrollbar: getComputedStyle(t).scrollbarWidth }; });
   await page.locator('#railThumbs .thumb-row').first().hover(); await page.waitForTimeout(400);
   const hover = await page.evaluate(() => +getComputedStyle(document.querySelector('#railThumbs .thumb-flag')).opacity);
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches);
-  return (coarse ? rest.flagOpacity <= .6 && rest.flagW <= 38 : rest.flagOpacity === 0 && rest.flagW <= 30) && hover === 1 && !rest.hintVisible && rest.scrollbar === 'thin' ? pass(`bookmark ${rest.flagW}px, hidden at rest (${rest.flagOpacity}) and shown on hover (${hover}); hint hidden; scrollbar ${rest.scrollbar}`) : fail(JSON.stringify({ rest, hover }));
+  await page.locator('#hidePages').click();
+  await page.locator('#showPages').press('Enter');
+  const keyboard = await page.evaluate(() => document.activeElement?.classList.contains('thumb-jump'));
+  await page.keyboard.press('Escape');
+  const restored = await page.evaluate(() => document.activeElement?.id === 'showPages');
+  const compact = coarse ? rest.flagOpacity <= .6 && rest.flagW <= 38 : rest.flagOpacity === 0 && rest.flagW <= 30;
+  return compact && hover === 1 && keyboard && restored && !rest.hintVisible && rest.scrollbar === 'thin'
+    ? pass(`bookmark ${rest.flagW}px, opacity ${rest.flagOpacity} at rest and 1 on hover; keyboard opens on the current page and restores focus`)
+    : fail(JSON.stringify({ rest, hover, keyboard, restored }));
 }},
 { id: 'X31', kind: 'B', area: NAVDOC, name: 'The GitHub link is in the Library and the Guide, and the Google account heading says it is in progress (the sidebar tab does not)', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base);
@@ -688,24 +698,40 @@ export default [
   const r = await page.evaluate(() => document.getElementById('convertResult')?.value || '');
   return r.replace(/\s/g, '') === '21+34' ? pass(`a 6-wide pen was read as "${r}"`) : fail(`read "${r}"`);
 }},
-{ id: 'X38', kind: 'B', area: EDITOR, name: 'The notebook has one motion style: menus grow from their button, the options strip from the toolbar, dialogs rise, the Pages panel slides in; reduced motion turns it off', run: async (page, { base }) => {
-  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
-  const name = sel => page.evaluate(s => { const e = document.querySelector(s); const c = e && getComputedStyle(e); return c ? { n: c.animationName, d: c.animationDuration } : null; }, sel);
-  await page.evaluate(() => document.getElementById('pagePosition').click()); await page.waitForSelector('#pageMenu:not([hidden])');
-  const menu = await name('#pageMenu'); await page.keyboard.press('Escape');
-  await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {});
-  const strip = await name('#activeToolDock');
-  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]');
-  const dialog = await name('#settingsDialog'); await page.keyboard.press('Escape');
-  await page.evaluate(() => document.getElementById('showPages').click()); await page.waitForSelector('#pageRail:not([hidden])');
-  const rail = await name('#pageRail'); await page.evaluate(() => document.getElementById('hidePages').click());
+{ id: 'X38', kind: 'B', area: EDITOR, name: 'Menus, tool options, dialogs and Pages use short transitions that respect motion preferences', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  const inspect = (id, button) => page.evaluate(([id, button]) => {
+    document.getElementById(button).click();
+    const el = document.getElementById(id);
+    const css = getComputedStyle(el);
+    return { shown: el instanceof HTMLDialogElement ? el.open : !el.hidden,
+      properties: css.transitionProperty, duration: parseFloat(css.transitionDuration) };
+  }, [id, button]);
+  const menu = await inspect('pageMenu', 'pagePosition'); await page.keyboard.press('Escape');
+  await tool(page, 'pen');
+  const strip = await page.locator('#activeToolDock').evaluate(el => ({ shown: !el.hidden,
+    properties: getComputedStyle(el).transitionProperty, duration: parseFloat(getComputedStyle(el).transitionDuration) }));
+  const dialog = await inspect('settingsDialog', 'topSettings'); await page.keyboard.press('Escape');
+  const rail = await inspect('pageRail', 'showPages'); await page.locator('#hidePages').click();
+  const exit = await page.evaluate(async () => {
+    const menu = document.getElementById('pageMenu'), button = document.getElementById('pagePosition');
+    button.click(); await new Promise(resolve => setTimeout(resolve, 220));
+    button.click();
+    const css = getComputedStyle(menu);
+    const immediate = menu.hidden && menu.inert && css.pointerEvents === 'none';
+    const fading = css.display !== 'none';
+    await new Promise(resolve => setTimeout(resolve, 220));
+    return { immediate, fading, removed: getComputedStyle(menu).display === 'none' };
+  });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.keyboard.press('Escape');
-  const calm = await page.evaluate(async () => { document.getElementById('pagePosition').click(); await new Promise(r => setTimeout(r, 30)); const a = document.getAnimations().find(x => x.animationName === 'grow-in'); const d = parseFloat(getComputedStyle(document.getElementById('pageMenu')).animationDuration); return { d, moves: a ? a.effect.getKeyframes().some(k => 'scale' in k || 'translate' in k || 'transform' in k) : null }; });
-  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; document.getElementById('pagePosition').click(); document.getElementById('pagePosition').click(); });
-  const off = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('pageMenu')).animationDuration));
-  const ok = menu?.n === 'grow-in' && strip?.n === 'dock-in' && dialog?.n === 'rise-in' && rail?.n === 'edge-in' && calm.d > 0.05 && calm.d < 0.25 && calm.moves === false && off < 0.01;
-  return ok ? pass('menu grow-in, strip dock-in, dialog rise-in, Pages edge-in; reduced motion keeps a short fade without movement; Motion off is instant') : fail(JSON.stringify({ menu, strip, dialog, rail, calm, off }));
+  const reduced = await inspect('pageMenu', 'pagePosition'); await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => document.documentElement.dataset.motion = 'off');
+  const off = await inspect('pageMenu', 'pagePosition');
+  const motion = [menu, strip, dialog, rail].every(r => r.shown && r.duration > .05 && r.duration <= .3 && r.properties.includes('opacity'));
+  const ok = motion && exit.immediate && exit.fading && exit.removed && reduced.duration < .02 && off.duration < .02;
+  return ok ? pass('surfaces transition in and out; closed menus immediately stop taking input; reduced motion and Motion off are instant')
+    : fail(JSON.stringify({ menu, strip, dialog, rail, exit, reduced, off }));
 }},
 { id: 'X39', kind: 'B', area: EDITOR, name: 'The notebook header never cuts the save state short, and the options strip shares the toolbar surface', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
@@ -726,13 +752,13 @@ export default [
   const ok = base1.dot > 0 && zin.dot > base1.dot && zin.size > base1.size && zout.dot < base1.dot && zout.size >= 14;
   return ok ? pass(`dots ${base1.dot}px at ${base1.zoom}, ${zin.dot}px at ${zin.zoom}, ${zout.dot}px at ${zout.zoom} with spacing ${Math.round(zout.size)}px`) : fail(JSON.stringify({ base1, zin, zout }));
 }},
-{ id: 'X41', kind: 'B', area: EDITOR, name: 'Pages have curved corners, and the pen strip beside a side toolbar is one column of colours', run: async (page, { base }) => {
+{ id: 'X41', kind: 'B', area: EDITOR, name: 'Pages have curved corners and the compact side palette uses three swatch columns', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
   const radius = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.page-card')).borderTopLeftRadius));
   await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); if (s) { s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); } });
   await page.waitForTimeout(300); await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {}); await page.waitForTimeout(400);
   const cols = await page.evaluate(() => { const sw = [...document.querySelectorAll('#activeToolDock .color-tools .color-swatch')].filter(e => e.getBoundingClientRect().width > 0); const xs = new Set(sw.map(e => Math.round(e.getBoundingClientRect().left))); return { n: sw.length, columns: xs.size, width: Math.round(document.getElementById('activeToolDock').getBoundingClientRect().width), side: document.getElementById('floatingTools').dataset.position, short: innerHeight < 761 }; });
-  const ok = radius >= 10 && (cols.side === 'bottom' || cols.side === 'top' || cols.columns === 1 || cols.short);
+  const ok = radius >= 10 && (cols.side === 'bottom' || cols.side === 'top' || cols.columns === 3 && cols.width <= 140);
   return ok ? pass(`page corner ${radius}px; strip ${cols.width}px wide, ${cols.columns} colour column(s) with the toolbar at the ${cols.side}`) : fail(JSON.stringify({ radius, cols }));
 }},
 { id: 'X42', kind: 'B', area: PEN, name: 'The pen strip uses the toolbar\'s accent: the chosen Pen / Highlighter tile, the slider and the colour picker match the selected tool tile', run: async (page, { base }) => {
@@ -854,4 +880,20 @@ export default [
   const ok = idle === 0 && chosen >= 1 && afterRedraw === 0 && Math.abs(top1 - top2) <= 1 && pane;
   return ok ? pass(`icon spring on choice only; strip top ${top1}px for eraser and ${top2}px for pen; Settings category fades in`) : fail(JSON.stringify({ idle, chosen, afterRedraw, top1, top2, pane }));
 }},
+{ id: 'X51', kind: 'B', area: TOOLBAR, name: 'The Pages panel leaves the main dock and pen options reachable on wide screens', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'bottom'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await tool(page, 'pen');
+  await page.locator('#showPages').click();
+  await page.waitForTimeout(350);
+  const ranges = await page.evaluate(() => {
+    const right = document.getElementById('pageRail').getBoundingClientRect().right;
+    return [...document.querySelectorAll('#floatingTools .toolbar, #activeToolDock')].map(el => {
+      const rect = el.getBoundingClientRect();
+      return { width: rect.width, clearance: Math.round(rect.left - right) };
+    });
+  });
+  return ranges.every(box => box.width > 0 && box.clearance >= 0) ? pass(`dock and options clear the panel by ${ranges.map(box=>box.clearance).join('/')}px`) : fail(JSON.stringify(ranges));
+}},
+
 ];

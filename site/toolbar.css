@@ -108,8 +108,6 @@
 
   /* ---- editing ---- */
   #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) { touch-action: none; cursor: grab; }
-  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned):not(.is-placeholder) { animation: nt-wiggle .52s ease-in-out infinite alternate; }
-  #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned):nth-child(even) { animation-delay: -.26s; animation-direction: alternate-reverse; }
   #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-tool {
     background: transparent; color: var(--ink); outline: 1.5px dashed var(--iris-line); outline-offset: -3px; pointer-events: auto;
   }
@@ -119,7 +117,6 @@
   #floatingTools .toolbar.nt-bar.is-editing .nt-cell.is-placeholder { opacity: .4; }
   #floatingTools .toolbar.nt-bar.is-editing .nt-cell.is-placeholder .tool-button.nt-tool { outline: 2px dashed var(--iris); background: var(--iris-soft); }
   #floatingTools .toolbar.nt-bar.is-editing .nt-cell:not(.is-pinned) .tool-button.nt-tool:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-  @keyframes nt-wiggle { from { rotate: -1.1deg; } to { rotate: 1.1deg; } }
 
   #floatingTools .toolbar.nt-bar .nt-remove {
     position: absolute; z-index: 2; top: -6px; left: -6px; display: grid; place-items: center;
@@ -167,12 +164,13 @@
     width: min(460px, calc(100vw - 24px)); max-height: min(60vh, 420px); padding: 14px 14px 12px; overflow: auto;
     border-radius: var(--r-xl); background: var(--panel); color: var(--ink);
     box-shadow: var(--elev-3);
-    opacity: 0; scale: .96; transition: opacity .16s ease-out, scale .18s cubic-bezier(.2, .8, .2, 1);
+    opacity: 1; scale: 1;
+    transition: opacity var(--dur-2) var(--ease-out), scale var(--dur-2) var(--ease-out), display var(--dur-2) allow-discrete;
   }
-  .nt-tray[hidden] { display: none; }
+  .nt-tray[hidden] { display: none; opacity: 0; scale: .98; pointer-events: none; }
+  @starting-style { .nt-tray:not([hidden]) { opacity: 0; scale: .98; } }
   /* 5.41: while customising, the Add tools tray is the only thing open beside the bar. */
   #floatingTools.is-customising #activeToolDock, #floatingTools.is-customising #textDock { display: none !important; }
-  .nt-tray.is-open { opacity: 1; scale: 1; }
   .nt-tray.is-drop { box-shadow: 0 0 0 2px var(--iris), var(--elev-3); }
   .nt-tray-head { display: flex; flex-direction: column; gap: 3px; }
   .nt-tray-head strong { font: 500 1.3rem/1.15 var(--note-display, Georgia, serif); letter-spacing: -.03em; }

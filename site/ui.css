@@ -410,7 +410,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .turn-stage *, .floating-tools .nt-cell, .floating-tools .nt-cell *, #toast { animation: none !important; transition: none !important; }
-  .panel, .floating-tools .panel { transition: none !important; }
 }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 :root[data-motion="off"] :is(.turn-stage, .floating-tools) *, :root[data-motion="off"] #toast { animation: none !important; transition: none !important; }
@@ -555,22 +554,14 @@ input[type="range"] { touch-action: none; }
 .placement-preview.has-content .math-content { display: block; white-space: nowrap; opacity: .85; }
 
 /* What's new: shown once after an update. */
-#whatsNewDialog { width: min(520px, calc(100vw - 24px)); }
-#whatsNewDialog .whats-new-body { display: grid; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); max-height: min(60vh, 520px); overflow: auto; }
-#whatsNewDialog .whats-new-release { margin: 0; font: 400 1.25rem/1.3 var(--font-title); color: var(--ink); }
-#whatsNewDialog .whats-new-lead { margin: 0; color: var(--muted); font: 400 var(--fs-sm)/1.5 var(--note-ui); }
-#whatsNewDialog .whats-new-topics { display: grid; gap: var(--sp-2); margin: 0; }
-#whatsNewDialog .whats-new-topics dt { font: 500 var(--fs-sm)/1.3 var(--note-ui); color: var(--ink); }
-#whatsNewDialog .whats-new-topics dd { margin: 0 0 var(--sp-2); color: var(--muted); font: 400 var(--fs-sm)/1.5 var(--note-ui); }
-#whatsNewDialog .dialog-heading { display: flex; align-items: center; justify-content: space-between; }
 
 /* ---- finishing details (audit-suite:make-interfaces-feel-better) ---- */
 /* Numbers that change in place keep their width, so labels beside them do not jump. */
 #pagePositionLabel, #pageZoomLabel, .canvas-zoom, #libraryCount, .tile-meta, #railThumbs .thumb-jump,
 .graph-result, #laserOptions output, #studyDialog .math-action-result { font-variant-numeric: tabular-nums; }
 /* Headings break into even lines; paragraphs avoid a lone last word. */
-:is(h1, h2, h3, .dialog-heading h2, .shelf-actions h2, .whats-new-release) { text-wrap: balance; }
-:is(.release-content p, .guide-section dd, .whats-new-topics dd, .rail-hint, .setting-note, #confirmMessage) { text-wrap: pretty; }
+:is(h1, h2, h3, .dialog-heading h2, .shelf-actions h2) { text-wrap: balance; }
+:is(.release-content p, .guide-section dd, .rail-hint, .setting-note, #confirmMessage) { text-wrap: pretty; }
 /* Crisper text on macOS screens (no effect elsewhere). */
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
@@ -832,45 +823,13 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
 
 /* 5.37 A softer, more fluid feel: notebooks rise in one after another, tiles press and lift, and the page position and toolbar ease. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"]) .tiles-rise .shelf-tile { animation: tile-rise .42s var(--ease-out, cubic-bezier(.23, 1, .32, 1)) both; animation-delay: calc(min(var(--i, 0), 14) * 28ms); }
+  :root:not([data-motion="off"]) .tiles-rise .shelf-tile:nth-child(-n+6) { animation: tile-rise var(--dur-2) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 5) * 12ms); }
   :root:not([data-motion="off"]) .shelf-tile { transition: translate .22s var(--ease-out, ease), box-shadow .22s var(--ease-out, ease), scale .14s var(--ease-out, ease); }
   :root:not([data-motion="off"]) .shelf-tile:active { scale: .985; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .shelf-tile:hover { translate: 0 -3px; } }
-@keyframes tile-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes tile-rise { from { opacity: .35; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
 
-
-/* ================= 5.38: one motion style, and a calmer notebook header ================= */
-/* Motion in the notebook follows three rules. Things that come from somewhere grow out of it (menus from their button,
-   the options strip from the toolbar, the Pages panel from its edge). Things that arrive in the middle (dialogs) rise
-   a few pixels. Everything is under 220 ms, uses opacity and scale/translate only, and is off for reduced motion. */
-@keyframes grow-in { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
-@keyframes dock-in { from { opacity: 0; scale: .94; } to { opacity: 1; scale: 1; } }
-@keyframes rise-in { from { opacity: 0; translate: 0 8px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes edge-in { from { opacity: 0; translate: -14px 0; } to { opacity: 1; translate: 0 0; } }
-@keyframes editor-arrive { from { opacity: .4; } to { opacity: 1; } }
-@media screen {
-  :root:not([data-motion="off"]) .panel:not([hidden]) { animation: grow-in .16s var(--ease-out) both; transform-origin: top right; }
-  :root:not([data-motion="off"]) #pageMenu:not([hidden]) { transform-origin: top center; }
-  :root:not([data-motion="off"]) .panel.opens-above:not([hidden]) { transform-origin: bottom right; }
-  :root:not([data-motion="off"]) dialog[open] { animation: rise-in .22s var(--ease-out) both; }
-  :root:not([data-motion="off"]) dialog[open]::backdrop { animation: studio-fade .18s ease-out both; }
-  :root:not([data-motion="off"]) .page-rail:not([hidden]) { animation: edge-in .22s var(--ease-out) both; }
-  :root:not([data-motion="off"]) #floatingTools #activeToolDock:not([hidden]),
-  :root:not([data-motion="off"]) #textDock:not([hidden]) { animation: dock-in .16s var(--ease-out) both; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="bottom"] #activeToolDock:not([hidden]), :root:not([data-motion="off"]) #textDock:not([hidden]) { transform-origin: 50% 100%; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="top"] #activeToolDock:not([hidden]) { transform-origin: 50% 0; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="left"] #activeToolDock:not([hidden]) { transform-origin: 0 24px; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="right"] #activeToolDock:not([hidden]) { transform-origin: 100% 24px; }
-  :root:not([data-motion="off"]) body.editor-arriving .canvas-scroller { animation: editor-arrive .24s ease-out both; }
-  /* Press: everything pressable in the notebook gives a little, the same way. */
-  :root:not([data-motion="off"]) :is(#activeToolDock, #textDock, .page-rail, .panel) :is(button, summary):not(:disabled) {
-    transition: background-color .17s var(--turn, ease), color .17s var(--turn, ease), box-shadow .2s var(--turn, ease), transform .23s var(--turn, ease), scale .12s var(--ease-out);
-  }
-  :root:not([data-motion="off"]) :is(#activeToolDock, #textDock, .page-rail) :is(button, summary):active:not(:disabled) { scale: .95; }
-  :root:not([data-motion="off"]) .panel .menu-action:active:not(:disabled) { scale: .985; }
-  :root:not([data-motion="off"]) .save-dot { transition: background-color .3s ease; }
-}
 
 /* The options strip is part of the toolbar: same surface, same corner, same shadow. */
 #floatingTools #activeToolDock, #textDock { border: 0; border-radius: 14px; box-shadow: var(--elev-2); }
@@ -891,42 +850,6 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
   #pdfCanvas .paper-tile { border-radius: var(--page-radius); }
   .page-sheet[data-layout="spread"] .page-cards > .page-card, .page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(odd) { border-radius: var(--page-radius) 0 0 var(--page-radius); }
   .page-sheet[data-layout="spread"] .page-cards > .page-card:nth-child(2), .page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(even) { border-radius: 0 var(--page-radius) var(--page-radius) 0; }
-}
-
-/* Notebook arrives; tools respond. */
-@keyframes tool-pop { 0% { scale: .78; } 60% { scale: 1.08; } 100% { scale: 1; } }
-@keyframes arrive-up { from { opacity: 0; translate: 0 14px; scale: .992; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes bar-in { from { opacity: 0; scale: .92; } to { opacity: 1; scale: 1; } }
-@keyframes mast-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
-@media screen {
-  :root:not([data-motion="off"]) body.editor-arriving .canvas-scroller { animation: arrive-up .38s var(--ease-out) both; }
-  :root:not([data-motion="off"]) body.editor-arriving .notebook-mast { animation: mast-in .28s var(--ease-out) both; }
-  :root:not([data-motion="off"]) body.editor-arriving #floatingTools .toolbar.nt-bar { animation: bar-in .3s var(--ease-out) .08s both; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="bottom"] .toolbar.nt-bar { transform-origin: 50% 100%; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="top"] .toolbar.nt-bar { transform-origin: 50% 0; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="left"] .toolbar.nt-bar { transform-origin: 0 50%; }
-  :root:not([data-motion="off"]) #floatingTools[data-position="right"] .toolbar.nt-bar { transform-origin: 100% 50%; }
-  /* Choosing a tool: the tile tints in and the icon springs. */
-  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool { transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .12s var(--ease-out); }
-  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool.just-chosen:is(.selected, [aria-pressed="true"]) .icon { animation: tool-pop .34s var(--ease-out); }
-  /* What the options strip shows changes with the tool: the new options fade up. */
-  :root:not([data-motion="off"]) #activeToolDock .tool-options:not([hidden]) { animation: studio-pop .18s var(--ease-out) both; }
-}
-/* Reduced motion keeps what helps you follow (short fades, colour changes) and drops movement and scale. */
-@media (prefers-reduced-motion: reduce) {
-  @keyframes grow-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes dock-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes rise-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes edge-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes arrive-up { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes bar-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes mast-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes tile-rise { from { opacity: 0; } to { opacity: 1; } }
-  :root:not([data-motion="off"]) :is(.panel:not([hidden]), dialog[open], .page-rail:not([hidden]), #floatingTools #activeToolDock:not([hidden]), #textDock:not([hidden])) { animation-duration: .14s !important; }
-  :root:not([data-motion="off"]) :is(.panel:not([hidden]), dialog[open], .page-rail:not([hidden]), #floatingTools #activeToolDock:not([hidden]), #textDock:not([hidden])) { animation-timing-function: ease-out !important; }
-  :root:not([data-motion="off"]) body.editor-arriving :is(.canvas-scroller, .notebook-mast, #floatingTools .toolbar.nt-bar) { animation-duration: .2s !important; }
-  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool { transition-duration: .14s !important; transition-property: background-color, color !important; }
-  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar:not(.is-editing) .nt-cell { animation: none !important; }
 }
 
 /* The pen strip beside a side toolbar is thinner: one column of colours. */

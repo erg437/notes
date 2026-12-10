@@ -7,7 +7,8 @@
   function create(ctx) {
     const {api,app,prefs,icon,$,elem,button,persist,sizes,isHome,setFocus,syncAddress,closePanels}=ctx;
     const gallery=$('gallery'), galleryState={view:'all',folder:'',cover:null,edit:null,trash:false};
-    const selectedNotes=new Set();let selectingNotes=false,visibleNotes=[],libraryCountLabel='';
+    const selectedNotes=new Set();
+    let selectingNotes=false, visibleNotes=[], bulkFolders=[];
     function art(note) {
       const choices=Object.keys(covers).filter(k=>k!=='solid');
       const seed=Array.from(note.id||'').reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,0);
@@ -20,55 +21,119 @@
       }
       return node;
     }
-    function bookOnShelf(id){return $('shelfItems').querySelector('[data-shelf-id="'+CSS.escape(String(id))+'"] .book-art');}
-    function coverRect(el){if(!el||!el.offsetWidth)return null;const rect=el.getBoundingClientRect();return rect.bottom>0&&rect.top<innerHeight&&rect.left<innerWidth?rect:null;}
-    let flyingCover=null;
-    function carryCover(note,from,to){
-      flyingCover?.remove();flyingCover=null;
-      if(!note||!from||!to||!app.interfaceMotion||matchMedia('(prefers-reduced-motion:reduce)').matches||Math.abs(from.left-to.left)+Math.abs(from.top-to.top)<22)return;
-      const cover=art(note);flyingCover=cover;cover.classList.add('travelling-cover');cover.setAttribute('aria-hidden','true');
-      Object.assign(cover.style,{width:from.width+'px',height:from.height+'px',left:from.left+'px',top:from.top+'px'});document.body.append(cover);
-      const animation=cover.animate([{transform:'translate(0,0) scale(1) rotate(0)',opacity:1},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+to.width/from.width+','+to.height/from.height+') rotate(-2deg)',opacity:.94}],{duration:330,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
-      animation.onfinish=()=>{cover.remove();if(flyingCover===cover)flyingCover=null;};
+    function shelfButton(id, area = $('shelfItems')) {
+      return area.querySelector('[data-shelf-id="' + CSS.escape(String(id)) + '"] .book-cover-button');
     }
-    function home(options={}) {
-      if(isHome()){render();syncAddress(false);return;}
-      const quiet=options.quiet===true;
-      document.body.classList.toggle('gallery-arriving',!quiet);
-      const note=api.current(),from=coverRect($('mastCover'));setFocus(false,false);
-      api.finish();api.remember();api.close();api.flush();closePanels();
-      freshTiles=true;document.body.classList.add('gallery-open');document.querySelector('.app-shell').inert=true;
-      gallery.hidden=false; document.title='_notes · Your notebooks'; render();syncAddress(!options.quiet);if(!quiet)carryCover(note,from,coverRect(bookOnShelf(note.id)));
-      requestAnimationFrame(()=>{$('shelfTitle').setAttribute('tabindex','-1');$(options.search?'librarySearch':'shelfTitle').focus({preventScroll:true});});
+    function coverRect(el) {
+      if (!el?.isConnected) return null;
+      const bounds = el.getBoundingClientRect();
+      const top = isHome() ? gallery.querySelector('.gallery-header').getBoundingClientRect().bottom : 0;
+      return bounds.width && bounds.bottom > top && bounds.top < innerHeight &&
+        bounds.right > 0 && bounds.left < innerWidth ? bounds : null;
     }
-    let tileIndex=0, freshTiles=true;   // tiles rise in when the Library is opened or its view changes, not on every re-render
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let coverFlight, arrivalTimer, departure;
+    function carryCover(note, from, destination) {
+      coverFlight?.cancel();
+      const to = coverRect(destination);
+      if (!note || !from || !to || !app.interfaceMotion || reducedMotion.matches ||
+        !destination.animate || Math.abs(from.left - to.left) + Math.abs(from.top - to.top) < 22) return;
+
+      const cover = art(note);
+      cover.classList.add('travelling-cover');
+      cover.setAttribute('aria-hidden', 'true');
+      Object.assign(cover.style, {width: from.width + 'px', height: from.height + 'px', left: from.left + 'px', top: from.top + 'px'});
+      document.body.append(cover);
+      destination.classList.add('cover-in-flight');
+      const motion = cover.animate([
+        {transform: 'translate(0, 0)'},
+        {transform: 'translate(' + (to.left - from.left) + 'px,' + (to.top - from.top) + 'px) scale(' + to.width / from.width + ',' + to.height / from.height + ')'}
+      ], {duration: 260, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'both'});
+      const clear = () => {
+        destination.classList.remove('cover-in-flight');
+        cover.remove();
+        if (coverFlight?.motion === motion) coverFlight = null;
+      };
+      coverFlight = {motion, cancel() { motion.cancel(); clear(); }};
+      motion.onfinish = clear;
+    }
+    reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) coverFlight?.cancel(); });
+
+    function home(options = {}) {
+      if (isHome()) { render(); syncAddress(false); return; }
+      const quiet = options.quiet === true;
+      const note = api.current(), from = coverRect($('mastCover').querySelector('.book-art'));
+      coverFlight?.cancel();
+      setFocus(false, false);
+      api.finish(); api.remember(); api.close(); api.flush(); closePanels();
+      document.body.classList.remove('editor-arriving');
+      document.body.classList.toggle('gallery-arriving', !quiet);
+      document.body.classList.add('gallery-open');
+      document.querySelector('.app-shell').inert = true;
+      gallery.hidden = false;
+      document.title = '_notes · Your notebooks';
+      render();
+      syncAddress(!quiet);
+      if (departure) gallery.scrollTop = departure.scroll;
+      const button = note?.id === departure?.id &&
+        shelfButton(note.id, departure.recent ? $('continueItems') : $('shelfItems'));
+      const target = button && coverRect(button.querySelector('.book-art')) ? button : null;
+      if (!quiet) carryCover(note, from, target?.querySelector('.book-art'));
+      requestAnimationFrame(() => {
+        if (isHome()) $(options.search ? 'librarySearch' : 'shelfTitle').focus({preventScroll: true});
+        if (isHome() && target?.isConnected && !options.search) target.focus({preventScroll: true});
+      });
+    }
+    $('shelfTitle').tabIndex = -1;
+
+    let freshTiles = true;
     function enter() {
       setNotebookSelection(false);
       api.close();
       app.dockOpen = false;
       api.docks();
-      document.body.classList.remove('gallery-open','gallery-arriving');gallery.hidden=true;
-      document.body.classList.add('editor-arriving');setTimeout(()=>document.body.classList.remove('editor-arriving'),320);
+      document.body.classList.remove('gallery-open', 'gallery-arriving');
+      gallery.hidden = true;
+      document.body.classList.add('editor-arriving');
+      clearTimeout(arrivalTimer);
+      arrivalTimer = setTimeout(() => document.body.classList.remove('editor-arriving'), 280);
       syncAddress(true);
-      document.querySelector('.app-shell').inert=false;document.title=api.name(api.current())+' · _notes';
-      requestAnimationFrame(()=>{api.resize();api.focusCanvas();});
-      window.MathpadEngine?.soon(); // the maths engine loads in idle time once a notebook is open
+      document.querySelector('.app-shell').inert = false;
+      document.title = api.name(api.current()) + ' · _notes';
+      requestAnimationFrame(() => { if (!isHome()) { api.resize(); api.focusCanvas(); } });
+      window.MathpadEngine?.soon();
     }
-    function openNote(note){const from=coverRect(bookOnShelf(note.id));api.activate(note);enter();carryCover(note,from,coverRect($('mastCover')));}
-    function switchView(view,folder='') {
-      setNotebookSelection(false);
-      freshTiles=true;galleryState.view=view; galleryState.folder=folder;app.folderFilter=view==='folder'?folder:'';
-      $('librarySearch').value='';render();syncAddress(true);
+    function openNote(note, source) {
+      const from = coverRect(source?.closest('.shelf-tile')?.querySelector('.book-art'));
+      departure = {id: note.id, recent: Boolean(source?.closest('#continueItems')), scroll: gallery.scrollTop};
+      api.activate(note);
+      enter();
+      carryCover(note, from, $('mastCover').querySelector('.book-art'));
+    }
+    function switchView(view, folder = '') {
+      const changed = galleryState.view !== view || galleryState.folder !== folder;
+      if (selectingNotes) setNotebookSelection(false);
+      galleryState.view = view;
+      galleryState.folder = folder;
+      app.folderFilter = view === 'folder' ? folder : '';
+      if (changed) {
+        $('librarySearch').value = '';
+        gallery.scrollTop = 0;
+      }
+      freshTiles = changed;
+      render();
+      syncAddress(true);
     }
     function noteTile(note, selectable=false) {
-      const tile=elem('article','shelf-tile');tile.dataset.shelfId=note.id;tile.style.setProperty('--i',String(tileIndex++));
-      const activate=()=>selectingNotes&&selectable?toggleNotebookSelection(note.id):openNote(note);
+      const tile=elem('article','shelf-tile');tile.dataset.shelfId=note.id;
+      const activate=e=>selectingNotes&&selectable?toggleNotebookSelection(note.id):openNote(note,e.currentTarget);
       const open=button(api.name(note),activate,null,'book-cover-button');
       open.replaceChildren(art(note));open.setAttribute('aria-label','Open '+api.name(note));
       if(note.pinned)open.append(icon('pin','tile-pin'));
-      const line=elem('div','tile-title');line.append(button(api.name(note),activate,null,'note-open-title'));
+      const line=elem('div','tile-title'), title=button(api.name(note),activate,null,'note-open-title');
+      title.tabIndex=-1;line.append(title);
       const more=button('Notebook options',e=>api.noteOptions(note,e.currentTarget),'more','tile-more icon-button');
-      more.title='Options for '+api.name(note);line.append(more);
+      more.title='Options for '+api.name(note);more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','noteMenu');line.append(more);
       const select=button('Select '+api.name(note),()=>toggleNotebookSelection(note.id),'check','tile-select');
       select.setAttribute('aria-pressed','false');select.hidden=true;
       const count=Math.max(1,Math.ceil(note.pageHeight/1100));
@@ -76,21 +141,26 @@
       sub.append(elem('span','','·'),document.createTextNode(api.date(note.updatedAt)));
       tile.append(open,select,line,sub);return tile;
     }
-    const shelfTiles=new Map();
-    function renderShelf(area,notes){
+    const shelfTiles=new Map(), recentTiles=new Map();
+    function renderItems(area,notes,tiles,selectable){
       const live=new Set(notes.map(n=>n.id));
-      for(const [id,entry] of shelfTiles)if(!live.has(id)){entry.tile.remove();shelfTiles.delete(id);}
+      for(const [id,entry] of tiles)if(!live.has(id)){entry.tile.remove();tiles.delete(id);}
       for(const child of [...area.children])if(!child.dataset.shelfId)child.remove();
       notes.forEach((note,index)=>{
         const signature=[note.title,note.pinned,note.updatedAt,note.layout,note.pageHeight,note.cover,api.date(note.updatedAt)];
-        let entry=shelfTiles.get(note.id);
+        let entry=tiles.get(note.id);
         if(!entry||entry.note!==note||signature.some((value,i)=>value!==entry.signature[i])){
-          const tile=noteTile(note,true);entry?.tile.replaceWith(tile);
-          entry={tile,signature,note};shelfTiles.set(note.id,entry);
+          const tile=noteTile(note,selectable);
+          const controls = ['.book-cover-button', '.note-open-title', '.tile-more', '.tile-select'];
+          const focused = entry?.tile.contains(document.activeElement) &&
+            controls.find(selector => document.activeElement.matches(selector));
+          entry?.tile.replaceWith(tile);
+          if (focused) tile.querySelector(focused)?.focus({preventScroll:true});
+          entry={tile,signature,note};tiles.set(note.id,entry);
         }
+        entry.tile.style.setProperty('--i', String(index));
         if(area.children[index]!==entry.tile)area.insertBefore(entry.tile,area.children[index]||null);
       });
-      updateNotebookSelectionUi();
     }
     function setNotebookSelection(enabled) {
       selectingNotes=enabled;selectedNotes.clear();updateNotebookSelectionUi();
@@ -101,8 +171,8 @@
       updateNotebookSelectionUi();
     }
     function updateNotebookSelectionUi() {
-      const visibleIds=new Set(visibleNotes.map(note=>note.id));
-      for(const id of selectedNotes)if(!visibleIds.has(id))selectedNotes.delete(id);
+      const visibleById=new Map(visibleNotes.map(note=>[note.id,note]));
+      for(const id of selectedNotes)if(!visibleById.has(id))selectedNotes.delete(id);
       const count=selectedNotes.size,all=visibleNotes.length>0&&visibleNotes.every(note=>selectedNotes.has(note.id));
       const selected=visibleNotes.filter(note=>selectedNotes.has(note.id)),allPinned=count>0&&selected.every(note=>note.pinned);
       $('shelfStandardActions').hidden=selectingNotes;
@@ -118,23 +188,29 @@
       $('toggleSelectedPin').disabled=!count;
       $('toggleSelectedPin').querySelector('span').textContent=allPinned?'Unpin':'Pin';
       $('toggleSelectedPin').setAttribute('aria-label',(allPinned?'Unpin':'Pin')+' selected notebooks');
-      const folderSelect=$('moveSelectedFolder'),folderValue=folderSelect.value;
-      folderSelect.replaceChildren(new Option(count?'Move '+count+' to…':'Move to…',''));
-      (typeof api.folders==='function'?api.folders(app.folders):app.folders).slice().sort((a,b)=>a.name=== 'Unsorted'?-1:b.name==='Unsorted'?1:a.name.localeCompare(b.name))
-        .forEach(folder=>folderSelect.add(new Option(folder.name,folder.name)));
-      folderSelect.value=Array.from(folderSelect.options).some(option=>option.value===folderValue)?folderValue:'';
+      const folderSelect=$('moveSelectedFolder');
+      const names=(typeof api.folders==='function'?api.folders(app.folders):app.folders)
+        .map(folder=>folder.name).sort((a,b)=>a==='Unsorted'?-1:b==='Unsorted'?1:a.localeCompare(b));
+      if (names.length!==bulkFolders.length || names.some((name,i)=>name!==bulkFolders[i])) {
+        const value=folderSelect.value;
+        bulkFolders=names;
+        folderSelect.replaceChildren(new Option('', ''), ...names.map(name=>new Option(name,name)));
+        folderSelect.value=names.includes(value)?value:'';
+      }
+      folderSelect.options[0].textContent=count?'Move '+count+' to…':'Move to…';
       folderSelect.disabled=!count;
-      if(selectingNotes)$('libraryCount').textContent=count+' selected · '+visibleNotes.length+' '+(visibleNotes.length===1?'notebook':'notebooks');
-      else if(galleryState.view!=='trash')$('libraryCount').textContent=libraryCountLabel;
+      $('shelfSelectionCount').textContent=count+' selected';
       $('shelfItems').querySelectorAll('.shelf-tile[data-shelf-id]').forEach(tile=>{
         const selected=selectedNotes.has(tile.dataset.shelfId),control=tile.querySelector('.tile-select');
         tile.classList.toggle('is-selectable',selectingNotes);tile.classList.toggle('is-selected',selected);
-        const name=api.name(visibleNotes.find(note=>note.id===tile.dataset.shelfId)||{});
+        const name=api.name(visibleById.get(tile.dataset.shelfId)||{});
         const open=tile.querySelector('.book-cover-button'),title=tile.querySelector('.note-open-title');
-        if(open)open.setAttribute('aria-label',(selectingNotes?(selected?'Deselect ':'Select '):'Open ')+name);
-        if(title)title.setAttribute('aria-label',(selectingNotes?(selected?'Deselect ':'Select '):'Open ')+name);
+        for (const b of [open, title]) {
+          b.setAttribute('aria-label',(selectingNotes?(selected?'Deselect ':'Select '):'Open ')+name);
+          b.tabIndex = selectingNotes || b===title ? -1 : 0;
+        }
         if(control){control.hidden=!selectingNotes;control.setAttribute('aria-pressed',String(selected));
-          control.setAttribute('aria-label',(selected?'Deselect ':'Select ')+name);}
+          control.setAttribute('aria-label','Select '+name);}
         const more=tile.querySelector('.tile-more');if(more)more.hidden=selectingNotes;
       });
     }
@@ -157,32 +233,49 @@
       };
       api.panel(anchor,$('folderItemMenu'));
     }
+    let lastFolders = [], folderNames = [];
+    function renderFolders() {
+      const folders = $('galleryFolders');
+      const unchanged = app.folders.length === lastFolders.length &&
+        app.folders.every((folder, i) => folder === lastFolders[i] && folder.name === folderNames[i]);
+      if (!unchanged) {
+        lastFolders = app.folders.slice();
+        folderNames = lastFolders.map(folder => folder.name);
+        folders.replaceChildren(...lastFolders.map(folder => {
+          const row = elem('div', 'folder-row');
+          row.append(button(folder.name, () => switchView('folder', folder.name), 'folder'));
+          if (folder.name !== 'Unsorted') {
+            const more = button('Options for '+folder.name, e => openFolderMenu(folder, e.currentTarget), 'more', 'folder-more icon-button');
+            more.title = 'Options for '+folder.name;
+            row.append(more);
+          }
+          return row;
+        }));
+      }
+      [...folders.children].forEach((row, i) => row.firstElementChild.setAttribute('aria-pressed',
+        String(galleryState.view === 'folder' && galleryState.folder === folderNames[i])));
+    }
     function render(){
       if(!isHome())return;
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
-      tileIndex=0;area.classList.toggle('tiles-rise',freshTiles);freshTiles=false;
+      if (freshTiles) {
+        area.classList.remove('tiles-rise');
+        const shouldAnimate = app.interfaceMotion && !reducedMotion.matches;
+        if (shouldAnimate) requestAnimationFrame(() => area.classList.add('tiles-rise'));
+      }
+      freshTiles=false;
       $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
       $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
       $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;
       document.querySelector('.gallery-create').hidden=trash;
-      const folders=$('galleryFolders');folders.replaceChildren();
-      app.folders.forEach(f=>{
-        const row=elem('div','folder-row');
-        const b=button(f.name,()=>switchView('folder',f.name),'folder');b.setAttribute('aria-pressed',String(state.view==='folder'&&state.folder===f.name));
-        row.append(b);
-        if(f.name!=='Unsorted'){
-          const more=button('Options for '+f.name,e=>openFolderMenu(f,e.currentTarget),'more','folder-more icon-button');
-          more.title='Options for '+f.name;row.append(more);
-        }
-        folders.append(row);
-      });
+      renderFolders();
       document.querySelectorAll('[data-collection]').forEach(b=>b.setAttribute('aria-pressed',String(state.view===b.dataset.collection)));
       const query=$('librarySearch').value.trim(), terms=MathpadNotebook.searchTerms(query);
       area.classList.toggle('list-mode',prefs.shelfList||trash);
       $('shelfSort').parentElement.hidden=trash;$('emptyTrash').hidden=!trash;
       if(trash){
         visibleNotes=[];
-        $('continueRow').hidden=true;$('continueItems').replaceChildren();
+        $('continueRow').hidden=true;renderItems($('continueItems'),[],recentTiles,false);
         area.replaceChildren();shelfTiles.clear();
         $('selectNotebooks').hidden=true;
         const all=api.archives();$('emptyTrash').disabled=!all.length;
@@ -200,13 +293,12 @@
       const notes=app.notes.filter(n=>(state.view!=='pinned'||n.pinned)&&(state.view!=='folder'||n.folder===state.folder)&&MathpadNotebook.matchesSearch(n,terms));
       notes.sort((a,b)=>prefs.shelfSort==='title'?api.name(a).localeCompare(api.name(b)):prefs.shelfSort==='oldest'?new Date(a.updatedAt)-new Date(b.updatedAt):Number(b.pinned)-Number(a.pinned)||new Date(b.updatedAt)-new Date(a.updatedAt));
       visibleNotes=notes;
-      libraryCountLabel=notes.length+' '+(notes.length===1?'notebook':'notebooks')+(state.view==='all'?' in your library':'');
-      $('libraryCount').textContent=libraryCountLabel;
+      $('libraryCount').textContent=notes.length+' '+(notes.length===1?'notebook':'notebooks')+(state.view==='all'?' in your library':'');
       $('shelfView').setAttribute('aria-label',prefs.shelfList?'Switch to cover view':'Switch to list view');
       $('shelfView').replaceChildren(icon(prefs.shelfList?'gridview':'list'));
       const recent=state.view==='all'&&!query&&app.notes.length>=4?app.notes.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3):[];
-      $('continueRow').hidden=!recent.length;$('continueItems').replaceChildren(...recent.map(noteTile));
-      renderShelf(area,notes);
+      $('continueRow').hidden=selectingNotes||!recent.length;renderItems($('continueItems'),recent,recentTiles,false);
+      renderItems(area,notes,shelfTiles,true);
       if(!notes.length&&!area.querySelector('.shelf-empty'))area.append(elem('p','shelf-empty',query?'No notebooks match this search.':state.view==='pinned'?'Pin a notebook using its options menu.':state.view==='folder'?'This folder is empty.':'Create a notebook or import a PDF to begin.'));
       updateNotebookSelectionUi();
     }
@@ -266,8 +358,21 @@
     const narrow=matchMedia('(max-width: 560px)'), placeholder=()=>{$('librarySearch').placeholder=narrow.matches?'Search':'Search notebooks';};
     placeholder();narrow.addEventListener('change',placeholder);$('shelfSort').value=prefs.shelfSort;$('shelfSort').onchange=e=>{prefs.shelfSort=e.target.value;persist();render();};
     $('shelfView').onclick=()=>{prefs.shelfList=!prefs.shelfList;persist();render();};
-    $('selectNotebooks').onclick=()=>{setNotebookSelection(!selectingNotes);render();};
-    $('finishNotebookSelection').onclick=()=>{setNotebookSelection(false);render();};
+    $('selectNotebooks').onclick=()=>{
+      setNotebookSelection(true);render();
+      $('selectAllNotebooks').focus({preventScroll:true});
+    };
+    function finishSelection() {
+      setNotebookSelection(false);render();
+      $('selectNotebooks').focus({preventScroll:true});
+    }
+    $('finishNotebookSelection').onclick=finishSelection;
+    gallery.addEventListener('keydown', event => {
+      if (!selectingNotes || event.key !== 'Escape' || event.target.closest('input, select, textarea') ||
+          document.querySelector('dialog[open], .panel:not([hidden])')) return;
+      event.preventDefault();
+      finishSelection();
+    });
     $('selectAllNotebooks').onclick=()=>{
       const all=visibleNotes.length>0&&visibleNotes.every(note=>selectedNotes.has(note.id));
       if(all)visibleNotes.forEach(note=>selectedNotes.delete(note.id));else visibleNotes.forEach(note=>selectedNotes.add(note.id));
@@ -277,13 +382,13 @@
       const folder=event.target.value;if(!folder)return;
       const selected=visibleNotes.filter(note=>selectedNotes.has(note.id)),moved=selected.filter(note=>note.folder!==folder);
       moved.forEach(note=>{note.folder=folder;});if(moved.length)api.saveMany(moved);
-      selectedNotes.clear();event.target.value='';render();
+      selectedNotes.clear();event.target.value='';render();$('selectAllNotebooks').focus({preventScroll:true});
       api.toast(moved.length?'Moved '+moved.length+' '+(moved.length===1?'notebook':'notebooks')+' to '+folder+'.':'The selected notebooks are already in '+folder+'.','action');
     };
     $('toggleSelectedPin').onclick=()=>{
       const selected=visibleNotes.filter(note=>selectedNotes.has(note.id)),pin=selected.some(note=>!note.pinned);
       selected.forEach(note=>{note.pinned=pin;});if(selected.length)api.saveMany(selected);
-      selectedNotes.clear();render();
+      selectedNotes.clear();render();$('selectAllNotebooks').focus({preventScroll:true});
       if(selected.length)api.toast((pin?'Pinned ':'Unpinned ')+selected.length+' '+(selected.length===1?'notebook.':'notebooks.'),'action');
     };
     $('deleteSelectedNotebooks').onclick=async()=>{

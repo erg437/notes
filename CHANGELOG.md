@@ -2,6 +2,15 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.43 (10 Dec 2026) · a more fluid workspace
+### Improved
+- **Notebook desk.** A quieter mast puts the title and cover first. Wide screens have direct zoom and fit controls. Phones retain page arrows in a dedicated row. The blank-page prompt is one compact group.
+- **Pen options and Pages.** Beside a vertical toolbar, pen swatches use a shorter grid with a live stroke preview and horizontal width control. Pages offers Add page, a count and predictable keyboard focus after bookmarking, and leaves room for the dock on wider layouts.
+- **Library.** Search remains reachable while browsing. Bulk actions stay within view and announce the selection count. Returning from an open notebook restores the shelf position and focus, including from Continue writing.
+- **Settings and release history.** Clearer headings and a category grid on small screens. Search has a clear action when there are no matches. A marker on the version chip replaces the automatic release dialog.
+- **Motion.** Menus, dialogs, pickers, tool options and the Pages panel have short entry and exit transitions. The cover transition follows the actual card, and the writing surface stays in place while the editor opens. System and in-app motion preferences are respected.
+- **Toolbar and Library rendering.** Toolbar overflow is measured in one pass. Library cards and folder controls are reused when their contents are the same. Tool arrangement uses stationary drag targets and feedback on input.
+
 ## 5.42.1 (10 Dec 2026) · glide adds no page
 ### Fixed
 - **Extra page after a glide.** `paintScrolledPages()` adds a page when you scroll down to within 180 px of the end; the 5.42 page glide scrolled frame by frame, so reaching the last page (arrow or Add a page at the end) could add another. Auto-extension is skipped while `pageGlideFrame` is set; `lastScroll` is updated when the glide settles. Caught by E3 at 820 px (4 thumbnails for 3 pages).

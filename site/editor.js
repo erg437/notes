@@ -2576,10 +2576,13 @@ window.NotesReady = (async function () {
     fold.querySelector('span').textContent = foldLabel;
     var active = document.getElementById('activeToolDock');
     layer.dataset.opposite = String(app.dockOpposite);
-    active.hidden = !dock;
-    document.getElementById('laserOptions').hidden=dock!=='laserOptions';
+    active.inert = active.hidden = !dock;
+    if (dock) {
+      active.dataset.options = dock;
+      document.getElementById('laserOptions').hidden = dock !== 'laserOptions';
+    }
     [['inkMenu', 'inkMenuToggle'], ['eraserMenu', 'eraserMenuToggle'], ['selectMenu', 'selectMenuToggle']].forEach(function ([id, toggle]) {
-      document.getElementById(id).hidden = dock !== id;
+      if (dock) document.getElementById(id).hidden = dock !== id;
       var separateHighlighter = toggle === 'inkMenuToggle' && app.tool === 'highlighter' && studioPrefs.dock.includes('highlight');
       document.getElementById(toggle).setAttribute('aria-expanded', String(dock === id && !separateHighlighter));
     });
@@ -5694,7 +5697,7 @@ window.NotesReady = (async function () {
     var item = app.activePanel, noteId = app.noteMenuId;
     app.activePanel = null;
     app.noteMenuId = null;
-    item.panel.hidden = true;
+    item.panel.inert = item.panel.hidden = true;
     item.anchor.setAttribute('aria-expanded', 'false');
     var anchor = item.anchor;
     if (app.noteListDirty) {
@@ -5712,12 +5715,26 @@ window.NotesReady = (async function () {
     app.activePanel = { anchor: anchor, panel: panel, above: options.above, start: options.start,
       center: options.center, side: options.side };
     panel.style.maxHeight = '';
-    panel.hidden = false;
+    panel.inert = panel.hidden = false;
     anchor.setAttribute('aria-expanded', 'true');
     placePanel();
     panel.tabIndex = -1;
     panel.focus({ preventScroll: true });
   }
+
+  var libraryPanelFrame = 0;
+  document.getElementById('gallery').addEventListener('scroll', function () {
+    if (libraryPanelFrame || !app.activePanel?.anchor.closest('#gallery')) return;
+    libraryPanelFrame = requestAnimationFrame(function () {
+      libraryPanelFrame = 0;
+      var anchor = app.activePanel?.anchor;
+      if (!anchor?.closest('#gallery')) return;
+      var rect = anchor.getBoundingClientRect();
+      var header = document.querySelector('.gallery-header').getBoundingClientRect();
+      if (rect.bottom <= header.bottom || rect.top >= innerHeight) closePanel();
+      else placePanel();
+    });
+  }, { passive: true });
 
   function bindPanel(anchorId, panelId, options) {
     var anchor = document.getElementById(anchorId);
@@ -8691,7 +8708,10 @@ window.NotesReady = (async function () {
       section.hidden = query.length ? !visible : settingsTab !== 'all' && section.dataset.settingsSection !== settingsTab;
       if (!section.hidden) matches += 1;
     });
-    document.getElementById('settingsNoMatches').hidden = matches > 0;
+    var empty = document.getElementById('settingsNoMatches');
+    empty.hidden = matches > 0;
+    document.getElementById('resetAllPreferences').hidden = query.length > 0;
+    if (!empty.hidden) document.getElementById('settingsPane').scrollTop = 0;
   }
 
   function openSettings() {
@@ -8707,6 +8727,7 @@ window.NotesReady = (async function () {
     settingsSearch.value = '';
     settingsTab = 'all';
     showSettingsSection();
+    document.getElementById('settingsPane').scrollTop = 0;
     studio?.settings();
     document.getElementById('settingsDialog').showModal();
     document.querySelector('[data-settings][aria-pressed="true"]').focus({ preventScroll: true });
@@ -8765,7 +8786,15 @@ window.NotesReady = (async function () {
       savePreferences();
     });
   });
-  settingsSearch.addEventListener('input', showSettingsSection);
+  settingsSearch.addEventListener('input', function () {
+    document.getElementById('settingsPane').scrollTop = 0;
+    showSettingsSection();
+  });
+  document.getElementById('clearSettingsSearch').addEventListener('click', function () {
+    settingsSearch.value = '';
+    settingsSearch.dispatchEvent(new Event('input'));
+    settingsSearch.focus();
+  });
   // 5.41: in "All settings" the list marks the category you are reading, so a long page still says where you are.
   (function () {
     var frame = 0;
@@ -8800,9 +8829,8 @@ window.NotesReady = (async function () {
       settingsSearch.value = '';
       document.querySelector('.settings-body').scrollTop = 0;
       var settingsPane=document.querySelector('.settings-pane');if(settingsPane)settingsPane.scrollTop=0;
-      savePreferences();
       showSettingsSection();
-      // 5.42: the new category's settings fade in, so the switch reads as a change of page, not a flicker.
+      // the new category's settings fade in, so the switch reads as a change of page, not a flicker.
       if (settingsPane) { settingsPane.classList.remove('is-switching'); void settingsPane.offsetWidth; settingsPane.classList.add('is-switching'); }
     });
   });

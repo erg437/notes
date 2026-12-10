@@ -103,11 +103,18 @@ export default [
   const h = await page.evaluate(() => ({ cover: !!document.querySelector('#mastCover .book-art, #mastCover img'), title: document.getElementById('displayTitle').textContent.trim(), range: document.getElementById('pagePositionLabel').textContent.trim(), save: document.getElementById('saveStatus').textContent.trim() }));
   return h.cover && h.title && /\d/.test(h.range) && h.save ? pass(`cover, "${h.title}", "${h.range}", "${h.save}"`) : fail(JSON.stringify(h));
 }},
-{ id: 'E11', area: A, name: 'Three-dot menu groups layout, zoom, focus, toolbar and details', run: async (page, { base }) => {
+{ id: 'E11', area: A, name: 'Notebook options keep layout, focus, toolbar and details; zoom is reachable at every width', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#currentNoteOptions').click(); await page.waitForTimeout(250);
-  const t = await page.locator('#noteMenu').innerText();
-  const has = ['layout', 'Zoom', 'Focus', 'toolbar', 'details'].map(k => [k, t.toLowerCase().includes(k.toLowerCase())]);
-  return has.every(x => x[1]) ? pass('layout, zoom, focus, toolbar, details present') : fail(JSON.stringify(has));
+  const r = await page.evaluate(() => {
+    const menu = document.getElementById('noteMenu');
+    const zoom = document.querySelector('#canvasZoom');
+    const names = ['layout', 'focus', 'toolbar', 'details'];
+    return { missing: names.filter(name => !menu.innerText.toLowerCase().includes(name)),
+      zoomVisible: !!zoom.getClientRects().length, wide: matchMedia('(min-width: 1240px) and (min-height: 560px)').matches,
+      inHeader: Boolean(zoom.closest('#quickZoom')), zoomCount: document.querySelectorAll('#canvasZoom').length };
+  });
+  return !r.missing.length && r.zoomVisible && r.inHeader === r.wide && r.zoomCount === 1
+    ? pass(`zoom in the ${r.inHeader ? 'header' : 'menu'}; notebook options present`) : fail(JSON.stringify(r));
 }},
 { id: 'E12', area: A, name: 'Page sizes: A4, Letter, landscape, square, phone', run: async (page, { base }) => {
   await openApp(page, base); await page.locator('#galleryNew').click(); await page.waitForSelector('#coverDialog[open]');
@@ -128,9 +135,18 @@ export default [
   if (asked) await page.locator('#confirmAction').click(); await page.waitForTimeout(400); const n1 = await pageCount(page);
   return asked && n1 === n0 - 1 ? pass(`confirm shown; ${n0} → ${n1} pages (notebook delete covered by N5)`) : fail(JSON.stringify({ asked, n0, n1 }));
 }},
-{ id: 'E15', kind: 'B', area: A, name: 'Equation, Graph and Table prompt as outlined buttons', run: async (page, { base }) => {
+{ id: 'E15', kind: 'B', area: A, name: 'Equation, Graph and Table share a compact blank-page prompt', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
-  const r = await page.evaluate(() => [...document.querySelectorAll('#pageIntro button[data-insert-shortcut]')].map(b => { const c = getComputedStyle(b); return { t: b.textContent.trim(), border: parseFloat(c.borderTopWidth) || (c.boxShadow !== 'none' ? 1 : 0), h: b.getBoundingClientRect().height }; }));
-  return r.length === 3 && r.every(b => b.border > 0 && b.h >= 32) ? pass(r.map(b => b.t).join(', ') + ' outlined, ' + Math.round(r[0].h) + 'px tall') : fail(JSON.stringify(r));
+  const r = await page.evaluate(() => {
+    const prompt = document.getElementById('pageIntro');
+    return { border: parseFloat(getComputedStyle(prompt).borderTopWidth), hidden: prompt.hidden,
+      shortcuts: [...prompt.querySelectorAll('[data-insert-shortcut]')].map(b => ({
+        title: b.textContent.trim(), height: b.getBoundingClientRect().height, border: parseFloat(getComputedStyle(b).borderTopWidth)
+      })) };
+  });
+  return !r.hidden && r.border === 1 && r.shortcuts.map(b => b.title).join(',') === 'Equation,Graph,Table' &&
+    r.shortcuts.every(b => b.height >= 32 && b.border === 0)
+    ? pass('one outline around three reachable actions') : fail(JSON.stringify(r));
 }},
+
 ];
