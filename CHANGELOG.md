@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.43.1 (11 Dec 2026) · thin, centred docks
+### Changed
+- Side pen and highlighter options return to one thin strip with one colour column and a vertical width slider.
+- Side subdocks align with the middle of the main dock and keep within the viewport. Close buttons, switches and option controls align down the centre, including laser and text controls.
+
 ## 5.43 (10 Dec 2026) · a more fluid workspace
 ### Improved
 - **Notebook desk.** A quieter mast puts the title and cover first. Wide screens have direct zoom and fit controls. Phones retain page arrows in a dedicated row. The blank-page prompt is one compact group.

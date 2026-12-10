@@ -2604,9 +2604,7 @@ window.NotesReady = (async function () {
     if (dock.hidden || !['left', 'right'].includes(app.toolbarPosition)) return;
     var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
     var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
-    // Level with the top of the toolbar (5.42; centred before), so switching tools only changes where the strip
-    // ends: its close button and first row stay put instead of the whole strip jumping up or down.
-    var y = bar.top - box.top + 12;
+    var y = bar.top - box.top + (bar.height - dock.offsetHeight) / 2;
     y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
     layer.style.setProperty('--side-dock-x', x + 'px');
     layer.style.setProperty('--side-dock-y', y + 'px');
@@ -5657,7 +5655,7 @@ window.NotesReady = (async function () {
       var minTop = Math.max(gutter, headerBottom + 8);
       panel.style.maxHeight = Math.max(80, window.innerHeight - minTop - gutter) + 'px';
       var sx = position === 'left' ? barRect.right + 8 : barRect.left - panel.offsetWidth - 8;
-      var sy = (anchor.top + anchor.bottom) / 2 - panel.offsetHeight / 2;
+      var sy = barRect.top + (barRect.height - panel.offsetHeight) / 2;
       panel.style.left = Math.max(gutter, Math.min(sx, window.innerWidth - panel.offsetWidth - gutter)) + 'px';
       panel.style.top = Math.max(minTop, Math.min(sy, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
       panel.classList.remove('opens-above');

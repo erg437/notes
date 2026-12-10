@@ -476,20 +476,28 @@ export default [
   const latex = await page.evaluate(() => ({ chips: document.querySelectorAll('#equationExamples .example-chip').length, hidden: document.getElementById('equationExamples').hidden }));
   return chips === 3 && after.value === '(x + 1) / (x - 1)' && after.hidden ? pass('three chips on an empty field; Fraction fills it and the chips hide') : fail(JSON.stringify({ chips, after, latex }));
 }},
-{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'The compact pen panel stays beside the toolbar and puts the swatches, stroke preview and width within reach', run: async (page, { base }) => {
+{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'Side subdocks centre beside the main dock and the pen uses one thin strip', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
-  await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); });
-  await tool(page, 'pen'); await page.waitForTimeout(350);
-  const r = await page.evaluate(() => {
-    const dock = document.getElementById('activeToolDock').getBoundingClientRect();
-    const bar = document.querySelector('#floatingTools .toolbar').getBoundingClientRect();
-    const preview = document.getElementById('penSample').getBoundingClientRect();
-    const width = document.getElementById('strokeSize');
-    return { w: dock.width, h: dock.height, beside: dock.left >= bar.right && Math.abs(dock.top - bar.top) <= 20, height: bar.height,
-      preview: preview.width, horizontal: getComputedStyle(width).writingMode === 'horizontal-tb' };
-  });
-  return r.w <= 140 && r.h < r.height - 80 && r.beside && r.preview >= 38 && r.horizontal
-    ? pass(`pen options ${r.w} × ${r.h}px beside the toolbar, with a live stroke preview`) : fail(JSON.stringify(r));
+  const states = [];
+  for (const side of ['left', 'right']) {
+    await page.evaluate(side => { const s = document.getElementById('toolbarPosition'); s.value = side; s.dispatchEvent(new Event('change', { bubbles: true })); }, side);
+    for (const t of ['pen', 'erase', 'select', 'laser']) {
+      await tool(page, t); await page.waitForTimeout(250);
+      states.push(await page.evaluate(({side,t}) => {
+        const dock = document.getElementById('activeToolDock'), d = dock.getBoundingClientRect();
+        const b = document.querySelector('#floatingTools .toolbar').getBoundingClientRect();
+        const cx = d.left + d.width / 2;
+        const selectors = ['#closeSubdock', '.tool-options:not([hidden]) > .ink-tools-switch', '.tool-options:not([hidden]) .ink-size',
+          '.tool-options:not([hidden]) .menu-fields', '#laserOptions:not([hidden]) > label'];
+        const offsets = selectors.flatMap(s => [...dock.querySelectorAll(s)]).filter(e => e.offsetWidth)
+          .map(e => { const r=e.getBoundingClientRect(); return Math.abs(r.left+r.width/2-cx); });
+        return {side,t,width:d.width,dy:Math.abs(d.top+d.height/2-b.top-b.height/2),maxOff:Math.max(...offsets),
+          inside:d.top>=0&&d.bottom<=innerHeight,beside:side==='left'?d.left>=b.right:d.right<=b.left};
+      }, {side,t}));
+    }
+  }
+  const ok=states.every(s=>s.inside&&s.beside&&s.dy<=2&&s.maxOff<=2&&(s.t!=='pen'||s.width<=60));
+  return ok?pass('pen, eraser, select and laser centred on both sides; pen strip at most 60px'):fail(JSON.stringify(states));
 }},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
@@ -535,7 +543,7 @@ export default [
         inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
   }
   const pen = out.pen;
-  const ok = Object.values(out).every(v => v.inView && v.h > v.w) && pen.w <= 140 && !pen.sliderVertical && pen.switchesIconOnly && out.erase.w <= 90 && out.erase.sliderVertical && out.erase.switchesIconOnly && out.select.w <= 100 && out.select.switchesIconOnly && out.laser.sliderVertical;
+  const ok = Object.values(out).every(v => v.inView && v.h > v.w) && pen.w <= 60 && pen.sliderVertical && pen.switchesIconOnly && out.erase.w <= 90 && out.erase.sliderVertical && out.erase.switchesIconOnly && out.select.w <= 100 && out.select.switchesIconOnly && out.laser.sliderVertical;
   return ok ? pass('pen strip ' + pen.w + 'px wide, eraser ' + out.erase.w + 'px, select ' + out.select.w + 'px; compact width controls and icon switches') : fail(JSON.stringify(out));
 }},
 { id: 'P27', kind: 'B', area: PEN, name: 'The laser does not write with a finger when Fingers is on Scroll: the finger scrolls instead; with Fingers on Draw it writes', context: touchCtx, run: async (page, { base }) => {
@@ -752,13 +760,13 @@ export default [
   const ok = base1.dot > 0 && zin.dot > base1.dot && zin.size > base1.size && zout.dot < base1.dot && zout.size >= 14;
   return ok ? pass(`dots ${base1.dot}px at ${base1.zoom}, ${zin.dot}px at ${zin.zoom}, ${zout.dot}px at ${zout.zoom} with spacing ${Math.round(zout.size)}px`) : fail(JSON.stringify({ base1, zin, zout }));
 }},
-{ id: 'X41', kind: 'B', area: EDITOR, name: 'Pages have curved corners and the compact side palette uses three swatch columns', run: async (page, { base }) => {
+{ id: 'X41', kind: 'B', area: EDITOR, name: 'Pages have curved corners and the side pen palette uses one colour column', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
   const radius = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.page-card')).borderTopLeftRadius));
   await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); if (s) { s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); } });
   await page.waitForTimeout(300); await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {}); await page.waitForTimeout(400);
   const cols = await page.evaluate(() => { const sw = [...document.querySelectorAll('#activeToolDock .color-tools .color-swatch')].filter(e => e.getBoundingClientRect().width > 0); const xs = new Set(sw.map(e => Math.round(e.getBoundingClientRect().left))); return { n: sw.length, columns: xs.size, width: Math.round(document.getElementById('activeToolDock').getBoundingClientRect().width), side: document.getElementById('floatingTools').dataset.position, short: innerHeight < 761 }; });
-  const ok = radius >= 10 && (cols.side === 'bottom' || cols.side === 'top' || cols.columns === 3 && cols.width <= 140);
+  const ok = radius >= 10 && (cols.side === 'bottom' || cols.side === 'top' || cols.columns === 1 && cols.width <= 60);
   return ok ? pass(`page corner ${radius}px; strip ${cols.width}px wide, ${cols.columns} colour column(s) with the toolbar at the ${cols.side}`) : fail(JSON.stringify({ radius, cols }));
 }},
 { id: 'X42', kind: 'B', area: PEN, name: 'The pen strip uses the toolbar\'s accent: the chosen Pen / Highlighter tile, the slider and the colour picker match the selected tool tile', run: async (page, { base }) => {
@@ -861,7 +869,7 @@ export default [
   const ok = [pm, nm, tm].every(near);
   return ok ? pass([pm, nm, tm].map(r => `${r.id} origin ${r.dx}/${r.dy}px from trigger`).join('; ')) : fail(JSON.stringify([pm, nm, tm]));
 }},
-{ id: 'X50', kind: 'B', area: TOOLBAR, name: 'Motion only where something changed: the tool icon springs when chosen (not on redraw), the side strip keeps its top when switching tools, and a Settings category fades in', run: async (page, { base }) => {
+{ id: 'X50', kind: 'B', area: TOOLBAR, name: 'Motion only where something changed: the tool icon springs when chosen (not on redraw), the side strip keeps its centre when switching tools, and a Settings category fades in', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
   await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(500);
   const pops = () => page.evaluate(() => document.getAnimations().filter(a => a.animationName === 'tool-pop').length);
@@ -869,16 +877,16 @@ export default [
   await tool(page, 'pen'); await page.waitForTimeout(400);
   await page.locator('#floatingTools .nt-tool[data-slot="erase"], #floatingTools [data-slot="erase"]').first().click(); await page.waitForTimeout(30);
   const chosen = await pops(); await page.waitForTimeout(450);
-  const top1 = await page.evaluate(() => Math.round(document.getElementById('activeToolDock').getBoundingClientRect().top));
+  const top1 = await page.evaluate(() => Math.round((document.getElementById('activeToolDock').getBoundingClientRect().top+document.getElementById('activeToolDock').getBoundingClientRect().bottom)/2));
   await tool(page, 'pen'); await page.waitForTimeout(450);
-  const top2 = await page.evaluate(() => Math.round(document.getElementById('activeToolDock').getBoundingClientRect().top));
+  const top2 = await page.evaluate(() => Math.round((document.getElementById('activeToolDock').getBoundingClientRect().top+document.getElementById('activeToolDock').getBoundingClientRect().bottom)/2));
   await page.setViewportSize({ width: (page.viewportSize()?.width || 1280) - 40, height: page.viewportSize()?.height || 800 }); await page.waitForTimeout(400);
   const afterRedraw = await pops();
   await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]'); await page.waitForTimeout(400);
   await page.locator('[data-settings="writing"]').click(); await page.waitForTimeout(30);
   const pane = await page.evaluate(() => document.getAnimations().some(a => a.animationName === 'pane-in'));
   const ok = idle === 0 && chosen >= 1 && afterRedraw === 0 && Math.abs(top1 - top2) <= 1 && pane;
-  return ok ? pass(`icon spring on choice only; strip top ${top1}px for eraser and ${top2}px for pen; Settings category fades in`) : fail(JSON.stringify({ idle, chosen, afterRedraw, top1, top2, pane }));
+  return ok ? pass(`icon spring on choice only; strip centre ${top1}px for eraser and ${top2}px for pen; Settings category fades in`) : fail(JSON.stringify({ idle, chosen, afterRedraw, top1, top2, pane }));
 }},
 { id: 'X51', kind: 'B', area: TOOLBAR, name: 'The Pages panel leaves the main dock and pen options reachable on wide screens', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);

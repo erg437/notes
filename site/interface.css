@@ -405,72 +405,33 @@
 }
 
 @media screen {
-  /* Give the pen a compact palette beside a vertical dock, with the stroke visible while changing it. */
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock[data-options="inkMenu"] {
-    width: 122px;
-    max-width: calc(100% - var(--side-dock-x, 80px) - var(--sp-3));
-    padding: var(--sp-2);
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock {
+    align-items: center;
   }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu {
-    gap: var(--sp-2);
-    align-items: stretch;
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #closeSubdock {
+    align-self: center;
   }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .ink-tools-switch {
-    display: flex;
-    justify-content: center;
-    padding: 0;
-    gap: var(--sp-1);
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock .tool-options {
+    align-items: center;
+    text-align: center;
+  }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock .ink-tools-switch {
+    justify-items: center;
   }
   #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .color-tools {
-    grid-template-columns: repeat(3, 30px);
+    grid-template-columns: 22px;
     justify-items: center;
-    gap: var(--sp-1);
-    padding-block: var(--sp-1);
-    border-block: 1px solid var(--line);
   }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu :is(.color-swatch, .custom-color) {
-    width: 28px;
-    height: 28px;
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .ink-signature {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--sp-1);
-    padding-inline: var(--sp-1);
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu #penSample {
-    display: block;
-    width: 100%;
-    height: 23px;
-    background: var(--field);
-    border-radius: var(--r-sm);
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .ink-size {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--sp-2);
-    padding-inline: var(--sp-1);
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu input[type="range"] {
-    writing-mode: horizontal-tb;
-    direction: ltr;
-    width: 100%;
-    min-width: 0;
-    height: var(--ctl-sm);
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .menu-fields,
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu .menu-fields label {
-    width: 100%;
-    max-width: none;
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #inkMenu #penStyle {
-    width: 100%;
-    max-width: none;
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #laserOptions label {
     text-align: center;
-    background: var(--field);
   }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock #closeSubdock { align-self: end; }
+  #textDock.side-text-dock :is(.text-format-group, .text-dock-fields) {
+    align-items: center;
+    justify-content: center;
+  }
+  #textDock.side-text-dock :is(select, input, .text-done) { text-align: center; }
+  #floatingTools:is([data-position="left"], [data-position="right"]) #activeToolDock select { text-align: center; }
+
   .nt-tray .nt-chip { font-weight: 400; }
   .nt-tray .nt-chip .icon { color: currentColor; }
 }
