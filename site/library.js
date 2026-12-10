@@ -37,10 +37,11 @@
       document.body.classList.toggle('gallery-arriving',!quiet);
       const note=api.current(),from=coverRect($('mastCover'));setFocus(false,false);
       api.finish();api.remember();api.close();api.flush();closePanels();
-      document.body.classList.add('gallery-open');document.querySelector('.app-shell').inert=true;
+      freshTiles=true;document.body.classList.add('gallery-open');document.querySelector('.app-shell').inert=true;
       gallery.hidden=false; document.title='_notes · Your notebooks'; render();syncAddress(!options.quiet);if(!quiet)carryCover(note,from,coverRect(bookOnShelf(note.id)));
       requestAnimationFrame(()=>{$('shelfTitle').setAttribute('tabindex','-1');$(options.search?'librarySearch':'shelfTitle').focus({preventScroll:true});});
     }
+    let tileIndex=0, freshTiles=true;   // tiles rise in when the Library is opened or its view changes, not on every re-render
     function enter() {
       setNotebookSelection(false);
       api.close();
@@ -55,11 +56,11 @@
     function openNote(note){const from=coverRect(bookOnShelf(note.id));api.activate(note);enter();carryCover(note,from,coverRect($('mastCover')));}
     function switchView(view,folder='') {
       setNotebookSelection(false);
-      galleryState.view=view; galleryState.folder=folder;app.folderFilter=view==='folder'?folder:'';
+      freshTiles=true;galleryState.view=view; galleryState.folder=folder;app.folderFilter=view==='folder'?folder:'';
       $('librarySearch').value='';render();syncAddress(true);
     }
     function noteTile(note, selectable=false) {
-      const tile=elem('article','shelf-tile');tile.dataset.shelfId=note.id;
+      const tile=elem('article','shelf-tile');tile.dataset.shelfId=note.id;tile.style.setProperty('--i',String(tileIndex++));
       const activate=()=>selectingNotes&&selectable?toggleNotebookSelection(note.id):openNote(note);
       const open=button(api.name(note),activate,null,'book-cover-button');
       open.replaceChildren(art(note));open.setAttribute('aria-label','Open '+api.name(note));
@@ -158,6 +159,7 @@
     function render(){
       if(!isHome())return;
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
+      tileIndex=0;area.classList.toggle('tiles-rise',freshTiles);freshTiles=false;
       $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
       $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
       $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;

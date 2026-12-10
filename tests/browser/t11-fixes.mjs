@@ -577,7 +577,8 @@ export default [
   const rest = await page.evaluate(() => { const f = document.querySelector('#railThumbs .thumb-flag'), h = document.getElementById('railHint'), t = document.getElementById('railThumbs'); const hr = h.getBoundingClientRect(); return { flagOpacity: +getComputedStyle(f).opacity, flagW: Math.round(f.getBoundingClientRect().width), hintVisible: hr.width > 4 && hr.height > 4, scrollbar: getComputedStyle(t).scrollbarWidth }; });
   await page.locator('#railThumbs .thumb-row').first().hover(); await page.waitForTimeout(400);
   const hover = await page.evaluate(() => +getComputedStyle(document.querySelector('#railThumbs .thumb-flag')).opacity);
-  return rest.flagOpacity === 0 && hover === 1 && rest.flagW <= 30 && !rest.hintVisible && rest.scrollbar === 'thin' ? pass(`bookmark ${rest.flagW}px, hidden at rest (${rest.flagOpacity}) and shown on hover (${hover}); hint hidden; scrollbar ${rest.scrollbar}`) : fail(JSON.stringify({ rest, hover }));
+  const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches);
+  return (coarse ? rest.flagOpacity <= .6 && rest.flagW <= 38 : rest.flagOpacity === 0 && rest.flagW <= 30) && hover === 1 && !rest.hintVisible && rest.scrollbar === 'thin' ? pass(`bookmark ${rest.flagW}px, hidden at rest (${rest.flagOpacity}) and shown on hover (${hover}); hint hidden; scrollbar ${rest.scrollbar}`) : fail(JSON.stringify({ rest, hover }));
 }},
 { id: 'X31', kind: 'B', area: NAVDOC, name: 'The GitHub link is in the Library and the Guide, and the Google account says it is in progress', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base);
@@ -620,5 +621,71 @@ export default [
   await page.waitForTimeout(2200);
   const later = await page.evaluate(() => document.body.classList.contains('pen-near'));
   return near.cls && near.scroller === 'none' && near.sheet === 'none' && !later ? pass('pen hover turns native scrolling off on the page, and it comes back after the pen leaves') : fail(JSON.stringify({ near, later }));
+}},
+{ id: 'X35', kind: 'B', area: EDITOR, name: 'The infinite canvas has an overview map with zoom controls that follows the view; paged notebooks do not', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page); await page.waitForTimeout(500);
+  const paged = await page.evaluate(() => { const m = document.querySelector('.overview-map'); return !m || m.hidden || !m.getClientRects().length; });
+  await newNotebook(page, 'Overview', { layout: 'canvas' }); await page.waitForTimeout(600);
+  const box = await canvasBox(page);
+  for (let r = 0; r < 4; r++) await stroke(page, Array.from({ length: 14 }, (_, k) => [box.x + 160 + r * 120 + k * 14, box.y + 160 + r * 60 + Math.sin(k) * 14]));
+  await page.waitForTimeout(900);
+  const read = () => page.evaluate(() => { const m = document.querySelector('.overview-map'), v = m?.querySelector('.overview-view')?.getBoundingClientRect(), b = m?.querySelector('.overview-body')?.getBoundingClientRect(); return m && !m.hidden ? { zoom: m.querySelector('.overview-zoom').textContent, main: document.getElementById('resetCanvas').textContent, cx: v.left + v.width / 2, cy: v.top + v.height / 2, vw: v.width, inside: v.left >= b.left - 1 && v.right <= b.right + 1 && v.top >= b.top - 1 && v.bottom <= b.bottom + 1, ink: (() => { const c = m.querySelector('.overview-picture'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })() } : null; });
+  const a = await read();
+  await page.locator('.overview-map .overview-button', { hasText: '+' }).click(); await page.waitForTimeout(500);
+  const z = await read();
+  const bb = await page.locator('.overview-body').boundingBox();
+  await page.mouse.move(bb.x + bb.width * .85, bb.y + bb.height * .8); await page.mouse.down(); await page.waitForTimeout(500);
+  const c = await read();
+  const bb2 = await page.locator('.overview-body').boundingBox(); await page.mouse.up();
+  const ok = paged && a && a.ink > 30 && a.inside && a.zoom === a.main && z.zoom !== a.zoom && z.zoom === z.main && c.zoom === c.main && Math.hypot(c.cx - (bb2.x + bb2.width * .85), c.cy - (bb2.y + bb2.height * .8)) < 30;
+  return ok ? pass(`hidden in a paged notebook; shown on the canvas with ${a.ink} drawn pixels; + ${a.zoom}→${z.zoom}; a press moves the view to the pointer`) : fail(JSON.stringify({ paged, a, z, c }));
+}},
+{ id: 'X36', kind: 'B', area: MATHS, name: 'Crossed-out handwriting is left out of what is read; a minus between marks is not', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const c = await canvasBox(page);
+  const lasso = async () => {
+    await tool(page, 'select'); await page.locator('[data-select-mode=lasso]:visible').first().click(); await page.keyboard.press('Escape');
+    const ring = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; ring.push([c.x + 330 + 260 * Math.cos(a), c.y + 330 + 150 * Math.sin(a)]); }
+    await page.mouse.move(...ring[0]); await page.mouse.down(); for (const p of ring.slice(1)) await page.mouse.move(...p); await page.mouse.up(); await page.waitForTimeout(300);
+  };
+  const convert = async () => {
+    await page.evaluate(() => { document.getElementById('toast').textContent = ''; document.getElementById('toolbarConvert').click(); });
+    await page.waitForTimeout(1500);
+    const toast = await page.evaluate(() => document.getElementById('toast')?.textContent || '');
+    await page.evaluate(() => { const d = document.getElementById('convertDialog'); if (d.open) d.close(); });
+    return toast;
+  };
+  const clear = async () => { await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await page.waitForTimeout(200); };
+  // 1. two marks, scribbled out
+  await tool(page, 'pen');
+  await stroke(page, [[c.x + 200, c.y + 300], [c.x + 240, c.y + 360]]); await stroke(page, [[c.x + 240, c.y + 300], [c.x + 200, c.y + 360]]); await stroke(page, [[c.x + 320, c.y + 300], [c.x + 320, c.y + 360]]);
+  const zig = []; for (let i = 0; i <= 14; i++) zig.push([c.x + 190 + (i % 2) * 70, c.y + 295 + i * 5]);
+  await stroke(page, zig); await lasso(); const scribble = await convert();
+  // 2. a strike through two marks
+  await newNotebook(page, 'Strike'); await page.locator('#dismissPageIntro').click().catch(() => {}); await tool(page, 'pen');
+  await stroke(page, [[c.x + 196, c.y + 300], [c.x + 210, c.y + 330], [c.x + 196, c.y + 360]]); await stroke(page, [[c.x + 246, c.y + 300], [c.x + 260, c.y + 330], [c.x + 246, c.y + 360]]); await stroke(page, [[c.x + 300, c.y + 300], [c.x + 314, c.y + 330], [c.x + 300, c.y + 360]]); await stroke(page, [[c.x + 190, c.y + 331], [c.x + 262, c.y + 329]]);
+  await lasso(); const strike = await convert();
+  // 3. a minus between two marks is writing, not a correction
+  await newNotebook(page, 'Minus'); await page.locator('#dismissPageIntro').click().catch(() => {}); await tool(page, 'pen');
+  await stroke(page, [[c.x + 196, c.y + 300], [c.x + 210, c.y + 330], [c.x + 196, c.y + 360]]); await stroke(page, [[c.x + 230, c.y + 331], [c.x + 270, c.y + 331]]); await stroke(page, [[c.x + 296, c.y + 300], [c.x + 310, c.y + 330], [c.x + 296, c.y + 360]]);
+  await lasso(); const minus = await convert();
+  const ok = /crossed-out/.test(scribble) && /crossed-out/.test(strike) && !/crossed-out/.test(minus);
+  return ok ? pass(`scribble: "${scribble}"; strike: "${strike}"; minus: "${minus || 'nothing left out'}"`) : fail(JSON.stringify({ scribble, strike, minus }));
+}},
+{ id: 'X37', kind: 'B', area: MATHS, name: 'A thick pen is read as well as a thin one: strokes are redrawn with even thin lines for the maths reader', matrix: 'once', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const G = { '2': [[[2, 12], [8, 3], [20, 3], [26, 12], [2, 48], [28, 48]]], '1': [[[6, 10], [14, 2], [14, 50]]], '3': [[[2, 6], [22, 2], [26, 12], [12, 24], [28, 36], [22, 48], [2, 46]]], '4': [[[22, 48], [22, 0], [0, 34], [30, 34]]], '+': [[[0, 25], [30, 25]], [[15, 10], [15, 40]]] };
+  await tool(page, 'pen');
+  await page.evaluate(() => { const s = document.getElementById('strokeSize'); s.value = 6; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); });
+  const box = await canvasBox(page); let x = box.x + 200; const y = box.y + 250;
+  for (const ch of '21+34') { for (const st of G[ch]) { const pts = st.map(([a, b]) => [x + a * 1.6, y + b * 1.6]); await page.mouse.move(...pts[0]); await page.mouse.down(); for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; for (let k = 1; k <= 6; k++) await page.mouse.move(x0 + (x1 - x0) * k / 6, y0 + (y1 - y0) * k / 6); } await page.mouse.up(); await page.waitForTimeout(60); } x += 62; }
+  await tool(page, 'select'); await page.locator('[data-select-mode=lasso]:visible').first().click(); await page.keyboard.press('Escape');
+  const ring = []; for (let i = 0; i <= 30; i++) { const a = i / 30 * Math.PI * 2; ring.push([box.x + 355 + 260 * Math.cos(a), box.y + 330 + 160 * Math.sin(a)]); }
+  await page.mouse.move(...ring[0]); await page.mouse.down(); for (const q of ring.slice(1)) await page.mouse.move(...q); await page.mouse.up(); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('toolbarConvert').click()); await page.waitForTimeout(500);
+  await page.evaluate(() => document.querySelector('[data-convert-mode="math"]')?.click());
+  await page.waitForFunction(() => { const d = document.getElementById('convertDialog'); return d.open && (document.getElementById('convertResult').value || (/\S/.test(document.getElementById('convertStatus')?.textContent || '') && !/Reading|Downloading/.test(document.getElementById('convertStatus').textContent))); }, null, { timeout: 40000 }).catch(() => {});
+  const r = await page.evaluate(() => document.getElementById('convertResult')?.value || '');
+  return r.replace(/\s/g, '') === '21+34' ? pass(`a 6-wide pen was read as "${r}"`) : fail(`read "${r}"`);
 }},
 ];

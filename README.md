@@ -30,6 +30,7 @@ site/                the app, and the folder that gets published
   studio.js          the shell: Pages panel, settings, addresses
   library.js         the Library
   toolbar.js/.css    the toolbar
+  overview-map.js    the overview map on the infinite canvas
   notebook-storage.js  saving notebooks on this device
   drive.js           Google sign-in and sync
   handwriting.js, recognition/   handwriting recognition

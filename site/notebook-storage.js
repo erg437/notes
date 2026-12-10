@@ -151,8 +151,14 @@
       const value = note[key], type = typeof value;
       if (value === null || type === 'number' || type === 'boolean') text += key + '=' + value + '|';
       else if (type === 'string') text += key + '=' + (value.length > 160 ? value.length + ':' + value.slice(0, 60) + value.slice(-60) : value) + '|';
-      else if (Array.isArray(value)) text += key + '#' + value.length + '|';
-      else if (type === 'object') text += key + '{' + Object.keys(value).length + '|';
+      else if (Array.isArray(value)) {
+        // Lists of words (tags) are compared by content; the big lists (strokes, objects, PDF text) by size, which every edit changes
+        // along with updatedAt.
+        text += key + '#' + value.length + (value.length <= 64 && value.every(item => typeof item === 'string' && item.length <= 80) ? ':' + value.join(',').slice(0, 300) : '') + '|';
+      } else if (type === 'object') {
+        const small = JSON.stringify(value);
+        text += key + '{' + (small.length > 400 ? small.length + ':' + small.slice(0, 120) + small.slice(-120) : small) + '|';
+      }
     }
     return text;
   }
@@ -188,11 +194,12 @@
   // What has to be written for this snapshot: notebooks that are new or whose fingerprint changed, those named as always changed
   // (the one being edited), and the ids that have gone. Everything else stays as it is in the database.
   function changes(notes, folders, always) {
-    const next = new Map(), changed = [], force = new Set(always || []);
+    // Without a hint every notebook is written, as before; the editor names the one being worked on so the rest can be skipped.
+    const next = new Map(), changed = [], force = new Set(always || []), everything = always === undefined;
     for (const note of notes) {
       const print = fingerprint(note);
       next.set(note.id, print);
-      if (known.get(note.id) !== print || force.has(note.id)) changed.push({ id: note.id, text: JSON.stringify(note) });
+      if (everything || known.get(note.id) !== print || force.has(note.id)) changed.push({ id: note.id, text: JSON.stringify(note) });
     }
     const removed = [...known.keys()].filter(id => !next.has(id));
     known = next;

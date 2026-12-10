@@ -439,6 +439,7 @@ window.NotesReady = (async function () {
     setStatus('Saving…', true);
     clearTimeout(app.saveTimer);
     app.saveTimer = setTimeout(saveNow, 350);
+    if (overviewMap) overviewMap.update();
   }
 
   function saveManySoon(notes) {
@@ -741,6 +742,7 @@ window.NotesReady = (async function () {
     updatePageZoomControls();
     rebuildPageBreaks(safeHeight);
     drawPdfBackgrounds();
+    if (overviewMap) overviewMap.update();
   }
 
   function boardFitWidth() {
@@ -4527,12 +4529,42 @@ window.NotesReady = (async function () {
       keypadToggle.setAttribute('aria-expanded', String(!keypad.hidden));
     });
 
+    // Starter examples while the box is empty (5.38).
+    var MATH_EXAMPLES = [['Solve', 'x^2 = 82'], ['Simplify', '2x + 3x'], ['Differentiate', 'd/dx x^3'], ['Integrate', 'integral of x^2'], ['Calculate', '3/4 + 5/6']];
+    var examples = document.createElement('div');
+    examples.className = 'equation-examples math-examples';
+    MATH_EXAMPLES.forEach(function (example) {
+      var chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'example-chip'; chip.textContent = example[1]; chip.title = example[0];
+      chip.addEventListener('click', function () { source.value = example[1]; source.dispatchEvent(new Event('input', { bubbles: true })); source.focus({ preventScroll: true }); });
+      examples.appendChild(chip);
+    });
+    inputCard.insertBefore(examples, inputPreview);
+    document.querySelector('#studyDialog .dialog-mark use')?.setAttribute('href', '#i-maths');
+
     var choices = document.createElement('div');
     choices.className = 'math-action-choices';
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-label', 'Maths operation');
     studyBody.appendChild(choices);
-    var options = studyRow(studyBody), integration = studyRow(studyBody), calculus = studyRow(studyBody);
+    var actionHelp = document.createElement('p');
+    actionHelp.className = 'math-action-help';
+    actionHelp.setAttribute('aria-live', 'polite');
+    studyBody.appendChild(actionHelp);
+    var ACTION_HELP = {
+      calculate: 'Works out a number, such as 3/4 + 5/6.',
+      simplify: 'Tidies an expression, such as 2x + 3x into 5x.',
+      solve: 'Finds the values that make an equation true.',
+      differentiate: 'Finds the derivative with respect to a variable.',
+      integrate: 'Finds an antiderivative, or the area between two bounds.'
+    };
+    var optionsBox = document.createElement('details');
+    optionsBox.className = 'math-options';
+    var optionsSummary = document.createElement('summary');
+    optionsSummary.textContent = 'Options';
+    optionsBox.appendChild(optionsSummary);
+    studyBody.appendChild(optionsBox);
+    var options = studyRow(optionsBox), integration = studyRow(studyBody), calculus = studyRow(studyBody);
     var fields = {
       variable: studyField(calculus, 'With respect to', { placeholder: 'x', max: 8 }),
       order: studyField(calculus, 'Order', { choices: ['1st derivative', '2nd derivative', '3rd derivative', '4th derivative', '5th derivative', '6th derivative', '7th derivative', '8th derivative', '9th derivative', '10th derivative'].map(function (label, index) { return [label, String(index + 1)]; }), value: '1' }),
@@ -4633,8 +4665,11 @@ window.NotesReady = (async function () {
       fields.order.parentElement.hidden = action !== 'differentiate';
       hint.textContent = action === 'integrate' && !embedded ? 'Leave both bounds empty to find an antiderivative.' : '';
       hint.hidden = !hint.textContent;
+      var suggesting = !chosen && Boolean(source.value.trim());
+      actionHelp.textContent = (suggesting ? 'Suggested: ' : '') + (ACTION_HELP[action] || '');
       choices.querySelectorAll('button').forEach(function (button) {
         button.setAttribute('aria-pressed', String(button.dataset.mathAction === action));
+        button.classList.toggle('is-suggested', suggesting && button.dataset.mathAction === action);
       });
     }
 
@@ -4645,6 +4680,8 @@ window.NotesReady = (async function () {
       result = null;
       var typed = source.value.trim(), typedLatex = '';
       try { typedLatex = typed && (/\\/.test(typed) ? typed : plainEquationToLatex(typed)); } catch (error) { /* Not readable yet while typing; the preview stays empty. */ }
+      examples.hidden = Boolean(typed);
+      optionsSummary.textContent = 'Options · ' + (fields.angle.value === 'deg' ? 'Degrees' : 'Radians') + ' · ' + (fields.format.value === 'decimal' ? 'Decimal' : 'Exact') + (fields.factorise.checked ? ' · factorised' : '');
       renderMathPreview(inputPreview, typedLatex || '', false, '');
       try {
         if (source.value.trim()) {
@@ -6915,6 +6952,91 @@ window.NotesReady = (async function () {
     return selectedStrokes(note).filter(function (stroke) { return stroke.mode === 'pen'; }).concat(lines);
   }
 
+  // Corrective strokes (5.39). Handwriting that has been scribbled out or struck through is not part of what the person means, but the
+  // reader used to see it as ink and tried to read it. A scribble is a dense zigzag that covers earlier strokes; a strike is a long, nearly
+  // level line drawn through the middle of earlier strokes. Both, and what they cover, are left out of the reading and removed with it.
+  function splitCorrections(strokes) {
+    var pens = strokes.filter(function (stroke) { return stroke.points && stroke.points.length > 1; });
+    var boxes = new Map(pens.map(function (stroke) { return [stroke, strokeBounds(stroke)]; }));
+    var ignored = new Set();
+    function overlapShare(inner, outer) {
+      var w = Math.min(inner.x + inner.w, outer.x + outer.w) - Math.max(inner.x, outer.x);
+      var h = Math.min(inner.y + inner.h, outer.y + outer.h) - Math.max(inner.y, outer.y);
+      return w <= 0 || h <= 0 ? 0 : (w * h) / Math.max(1, inner.w * inner.h);
+    }
+    function reversals(points) {
+      var count = 0, lastSign = 0, lastX = points[0].x;
+      for (var i = 1; i < points.length; i += 1) {
+        var dx = points[i].x - lastX;
+        if (Math.abs(dx) < 1.5) continue;
+        var sign = dx > 0 ? 1 : -1;
+        if (lastSign && sign !== lastSign) count += 1;
+        lastSign = sign; lastX = points[i].x;
+      }
+      return count;
+    }
+    pens.slice().sort(function (a, b) { return b.inkOrder - a.inkOrder; }).forEach(function (stroke) {
+      if (ignored.has(stroke)) return;
+      var box = boxes.get(stroke), earlier = pens.filter(function (other) { return other !== stroke && !ignored.has(other) && other.inkOrder < stroke.inkOrder; });
+      if (!earlier.length || box.w < 8) return;
+      var length = 0;
+      for (var i = 1; i < stroke.points.length; i += 1) length += Math.hypot(stroke.points[i].x - stroke.points[i - 1].x, stroke.points[i].y - stroke.points[i - 1].y);
+      var diagonal = Math.max(1, Math.hypot(box.w, box.h));
+      var covered;
+      if (length / diagonal >= 3.2 && reversals(stroke.points) >= 4 && box.h > 4) {
+        // A scribble: dense back-and-forth that sits on top of earlier strokes.
+        covered = earlier.filter(function (other) { return overlapShare(boxes.get(other), box) >= .6; });
+      } else if (box.h <= box.w * .22 && length / diagonal < 1.6) {
+        // A strike: a long level line through the middle of earlier strokes.
+        var mid = box.y + box.h / 2;
+        covered = earlier.filter(function (other) {
+          var o = boxes.get(other);
+          if (o.h < 6 || o.w < 3) return false;
+          var across = Math.min(o.x + o.w, box.x + box.w) - Math.max(o.x, box.x);
+          var inside = mid > o.y + o.h * .28 && mid < o.y + o.h * .72;
+          return inside && across >= o.w * .8 && box.w >= o.w * 1.15;
+        });
+        // A line through only one narrow mark beside other marks is a minus or a bar, not a strike.
+        var span = covered.length ? Math.max.apply(null, covered.map(function (c) { return boxes.get(c).x + boxes.get(c).w; })) - Math.min.apply(null, covered.map(function (c) { return boxes.get(c).x; })) : 0;
+        if (covered.length < 2 && !(covered.length === 1 && boxes.get(covered[0]).w >= 10 && box.w >= span * 1.2 && box.w <= span * 2.4 && earlier.length > covered.length)) covered = [];
+        if (covered.length === 1 && earlier.length === 1) covered = [];
+      }
+      if (covered && covered.length) { ignored.add(stroke); covered.forEach(function (other) { ignored.add(other); }); }
+    });
+    var kept = strokes.filter(function (stroke) { return !ignored.has(stroke); });
+    return kept.length ? { kept: kept, ignored: strokes.filter(function (stroke) { return ignored.has(stroke); }) } : { kept: strokes, ignored: [] };
+  }
+
+  // The maths reader works best on thin, even lines at a fixed size. The selection is drawn again straight from the strokes at the size
+  // the reader will see, with every line the same width whatever pen the writing was done with (5.39).
+  function rasteriseMath(strokes, box, alternate) {
+    var width = Math.max(18, box.w), height = Math.max(18, box.h);
+    var target = width < height * 1.6 ? (alternate ? 146 : 116) : (alternate ? 152 : 126);
+    var finalScale = Math.min(target / height, (1024 - 12) / width);
+    var scale = Math.min(4, Math.max(finalScale, 1));
+    var pad = 12, lineWidth = Math.max(1.4 / scale, (alternate ? 4.2 : 3.2) / finalScale);
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(width * scale) + pad * 2; canvas.height = Math.ceil(height * scale) + pad * 2;
+    var context = canvas.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.save();
+    context.translate(pad - box.x * scale, pad - box.y * scale);
+    context.scale(scale, scale);
+    context.lineCap = context.lineJoin = 'round';
+    context.strokeStyle = '#000';
+    var erasers = currentNote().strokes.filter(function (stroke) { return stroke.mode === 'erase' && boxesIntersect(strokeBounds(stroke), box); });
+    strokes.concat(erasers).sort(function (a, b) { return a.inkOrder - b.inkOrder; }).forEach(function (stroke) {
+      var erase = stroke.mode === 'erase';
+      context.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+      context.lineWidth = erase ? strokePaintWidth(stroke) : lineWidth;
+      paintInkPath(context, stroke.points, stroke.smooth);
+    });
+    context.restore();
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
   function rasteriseSelection(strokes, box) {
     var height = Math.max(18, box.h), width = Math.max(18, box.w);
     var scale = Math.min(3, 1100 / Math.max(width, height));
@@ -7015,6 +7137,7 @@ window.NotesReady = (async function () {
     convertPdfSource.textContent = isPdf ? inkDraft.readings.text.value : '';
     convertDialog.showModal();
     showInkMode();
+    if (inkDraft.ignoredCount) showToast('Left out ' + inkDraft.ignoredCount + ' crossed-out ' + (inkDraft.ignoredCount === 1 ? 'stroke' : 'strokes') + '.');
     document.querySelector('[data-convert-mode="' + convertMode + '"]').focus({ preventScroll: true });
   }
 
@@ -7082,8 +7205,9 @@ window.NotesReady = (async function () {
     if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openConversion.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     var pdf = selectedPdfText();
     if (pdf) { openPdfConversion(pdf, forcedMode); return; }
-    var strokes = conversionStrokes();
-    if (!strokes.length) { showToast('Select or lasso some handwriting first.'); return; }
+    var allStrokes = conversionStrokes();
+    if (!allStrokes.length) { showToast('Select or lasso some handwriting first.'); return; }
+    var split = splitCorrections(allStrokes), strokes = split.kept;
     var bounds = strokes.map(strokeBounds);
     var x = Math.min(...bounds.map(function (box) { return box.x; }));
     var y = Math.min(...bounds.map(function (box) { return box.y; }));
@@ -7095,7 +7219,7 @@ window.NotesReady = (async function () {
     }
     function reading(output) { return { value: '', candidates: [], started: false, running: false, edited: false, output: output }; }
     convertMode = forcedMode || (forMathAction ? 'math' : app.autoRecognition ? 'auto' : app.recognitionPreference);
-    inkDraft = { noteId: currentNote().id, strokeIds: strokes.map(function (stroke) { return stroke.id; }),
+    inkDraft = { noteId: currentNote().id, strokeIds: allStrokes.map(function (stroke) { return stroke.id; }), readStrokes: strokes, ignoredCount: split.ignored.length,
       box: { x: x, y: y, w: w, h: h }, endsWithCross: inkEndsWithCross(strokes), justEquals: inkLooksLikeEquals(strokes),
       endsWithUpright: inkEndsWithUpright(strokes), endsWithBang: inkEndsWithBang(strokes), hasTheta: inkHasTheta(strokes),
       hasEquals: inkHasEquals(strokes), proofSymbol: inkProofSymbol(strokes),
@@ -7206,12 +7330,14 @@ window.NotesReady = (async function () {
     var image = document.createElement('canvas');
     image.width = convertCanvas.width; image.height = convertCanvas.height;
     image.getContext('2d').drawImage(convertCanvas, 0, 0);
+    // The maths reader is given the strokes redrawn at its own size with even thin lines; crossed-out marks were already left out.
+    function mathImage(alt) { return draft.readStrokes && draft.readStrokes.length ? rasteriseMath(draft.readStrokes, draft.box, alt) : image; }
     async function readMath() {
       if (draft.justEquals) return ['='];
-      if (draft.endsWithBang && draft.strokeIds.length === 2) return ['!'];
+      if (draft.endsWithBang && (draft.readStrokes || draft.strokeIds).length === 2) return ['!'];
       if (draft.proofSymbol) return [draft.proofSymbol[0], draft.proofSymbol[1]];
-      var results = await recogniser.recogniseMath(image, alternate);
-      if (!alternate && !results.length && isVisible()) results = await recogniser.recogniseMath(image, true);
+      var results = await recogniser.recogniseMath(mathImage(alternate), alternate);
+      if (!alternate && !results.length && isVisible()) results = await recogniser.recogniseMath(mathImage(true), true);
       return results.length ? mathRecognitionChoices(results, draft) : [];
     }
     async function readWriting() {
@@ -7244,9 +7370,9 @@ window.NotesReady = (async function () {
       } else if (mode === 'math') candidates = await readMath();
       else if (mode === 'text') candidates = await readWriting();
       else {
-        var short = draft.box.w < draft.box.h * 4.8 && draft.strokeIds.length < 24;
+        var short = draft.box.w < draft.box.h * 4.8 && (draft.readStrokes || draft.strokeIds).length < 24;
         var math = (short || draft.hasEquals || draft.endsWithBang) ? await readMath().catch(function () { return []; }) : [];
-        if (draft.justEquals || draft.proofSymbol || draft.endsWithBang && draft.strokeIds.length === 2 ||
+        if (draft.justEquals || draft.proofSymbol || draft.endsWithBang && (draft.readStrokes || draft.strokeIds).length === 2 ||
             (short || draft.hasEquals) && math.length && (likelyEquation(math[0]) || /^\d+(?:\.\d+)?$/.test(math[0]))) {
           candidates = math;
           output = 'math';
@@ -7386,7 +7512,7 @@ window.NotesReady = (async function () {
   var writingRegion = null;
   var stripPicking = false;
   var gesturePointers = new Map(), touchPointers = new Map();
-  var cameraFrame = 0, cameraDirty = false;
+  var cameraFrame = 0, cameraDirty = false, overviewMap = null;
   var anglePoints = [], anglePointer = null, angleHover = null;
   var angleLayer = document.getElementById('angleLayer');
   var precisionCursor = document.getElementById('precisionCursor');
@@ -7471,6 +7597,7 @@ window.NotesReady = (async function () {
       document.getElementById('resetCanvas').textContent = Math.round(app.camera.zoom * 100) + '%';
       positionNoteObjects();
       drawAll();
+      if (overviewMap) overviewMap.update();
     });
   }
 
@@ -7543,6 +7670,38 @@ window.NotesReady = (async function () {
     zoomAtScreen, liveZoomBy, settleLiveZoom, commitLiveZoom, releaseZoomPin,
     zoomPinActive, pinToAnchor, pinchHandoffAffectsInput
   } = paperViewport;
+
+  // Overview map (5.37): a small picture of the whole infinite canvas, with the visible part outlined.
+  function centreCamera(x, y) {
+    var camera = app.camera;
+    camera.x = x - canvasScroller.clientWidth / camera.zoom / 2;
+    camera.y = y - canvasScroller.clientHeight / camera.zoom / 2;
+    cameraDirty = true;
+    requestCameraUpdate();
+    saveCameraAfterPan();
+  }
+  function fitCameraTo(box) {
+    var width = Math.max(40, box.x1 - box.x0), height = Math.max(40, box.y1 - box.y0);
+    app.camera.zoom = Math.min(4, Math.max(.25, Math.min(canvasScroller.clientWidth / (width * 1.15), canvasScroller.clientHeight / (height * 1.15))));
+    centreCamera((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
+    saveCamera();
+  }
+  if (window.NotesOverviewMap) {
+    overviewMap = window.NotesOverviewMap.create({
+      note: currentNote,
+      camera: function () { return app.camera; },
+      viewport: function () { return { w: canvasScroller.clientWidth, h: canvasScroller.clientHeight }; },
+      visible: function () { return displayMode() === 'canvas' && !document.body.classList.contains('gallery-open') && !app.printing && Boolean(currentNote()); },
+      area: function () { return canvasScroller.getBoundingClientRect(); },
+      toolbar: function () { var bar = document.querySelector('#floatingTools .toolbar'); return bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null; },
+      toolbarSide: function () { return document.getElementById('floatingTools')?.dataset.position === 'bottom' ? 'bottom' : 'side'; },
+      objectBox: function (object) { try { return objectBounds(object); } catch (error) { return null; } },
+      zoom: function (factor) { zoomFromCentre(factor); },
+      centre: centreCamera,
+      fit: fitCameraTo,
+      reset: function () { document.getElementById('resetCanvas').click(); }
+    });
+  }
 
   function zoomFromCentre(factor, target) {
     var rect = canvasScroller.getBoundingClientRect();

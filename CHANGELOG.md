@@ -2,6 +2,18 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.37 (10 Dec 2026) · overview map, Maths actions, handwriting
+### Added
+- **Overview map for the infinite canvas** (`overview-map.js`). A 164 × 112 picture of the strokes and objects with a rectangle for the visible area, − / % / + buttons and a fold button (remembered). The picture is drawn when the content changes; moving the view only moves the rectangle. A press or drag moves the view (the picture holds still while dragging); the percentage fits everything; arrow keys pan when the map is focused. It sits bottom-left of the canvas, bottom-right when a side toolbar is there, and above a bottom toolbar. Hidden in paged notebooks, the Library and print.
+- **Corrective strokes in handwriting.** `splitCorrections` leaves out scribbles (dense zigzags covering earlier strokes) and strikes (long level lines through the middle of earlier strokes) when reading. A minus or fraction bar beside or between marks is kept. The left-out strokes are still replaced with the rest, and a toast says how many were left out.
+### Improved
+- **Handwriting reading with thick pens.** The maths reader gets the strokes redrawn from the vector data at its own size with every line 3.2 px (4.2 px on the retry), instead of the page raster scaled down. `21+34` written with a 6-wide pen was read `29+24`; it now reads `21+34`.
+- **Maths actions.** Example chips while empty, a one-line description of the chosen action with a dot on the suggested one, angle / format / factorise folded into an Options row, a new header icon, a tinted result card.
+- **Library motion.** Notebooks rise in (staggered) when the Library opens or the view changes, lift on hover and press.
+### Fixed
+- `NotesNotebookStorage.save` without a hint writes every notebook again (the editor passes the current notebook as a hint); the notebook fingerprint now includes short lists and small objects.
+- X35–X37 fail on 5.36 and pass. X30 allows the touch sizes.
+
 ## 5.36 (10 Dec 2026) · faster saving, pen fix, calmer Pages panel
 ### Fixed
 - **Saving got slower with every notebook.** `notebook-storage.js` serialised and rewrote the whole library as one record on every save (about 400 ms per stroke with 60 heavy notebooks). Library format 2 stores the folders and notebook order in the root record and each notebook as its own record in a new `notes` object store (database version 2). A save sends only the notebooks whose fingerprint changed, plus the one being edited, and removes deleted ones, in one transaction in the worker. Older libraries are read as before and rewritten into the new layout by the first save. After a failed write the next save writes everything. Same 60-notebook test: long tasks 5 × ~400 ms → one 213 ms migration then ~70 ms.
