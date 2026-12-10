@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.30.1 (10 Dec 2026) · tidier folder menu
+### Fixed
+- The ⋯ button beside each folder showed its accessible label ("Options for Meth") as visible text. The label is still announced to screen readers, but it is now clipped out of view (`.library-navigation .folder-more span`).
+
 ## 5.30 (10 Dec 2026) · folders you can delete and move into
 ### Fixed
 - **Move to only listed Unsorted and folders that already held a notebook.** The Library built the list from `api.folders()` with no argument, so the saved folder list (`app.folders`) was ignored. It now passes the saved list (`library.js`). Verified: folders Meth and M appear in Move to before they hold any notebook.
