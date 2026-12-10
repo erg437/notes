@@ -2,6 +2,12 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.44.2 (11 Dec 2026) · more room to write when zoomed out
+### Improved
+- **Zoom out to 10%.** The infinite canvas zooms out to 10%, down from 25%, so more of the page fits on screen. The limits in `zoomPaper`, the fit calculation and the saved-camera load all change together. Zoom in still goes to 800%.
+- **Grid at every zoom.** The grid now has four levels, each four times the one before (every cell, every 4th, 16th and 64th). A level fades in as its spacing opens to 16 px and fades out once it is wider than about 1500 px, so at 10% the marks are 35 px and 141 px apart rather than crowding. `editor.js` sets `--canvas-size-N`, `--canvas-x-N`, `--canvas-y-N` and `--canvas-a-N` for N = 0 to 3; `app.css` draws the levels. The old `--canvas-grid-*`, `--canvas-major-*` and `--canvas-minor-alpha` names are gone. X40 reads the new names.
+- Version bump to 5.44.2 for the service worker cache.
+
 ## 5.44.1 (11 Dec 2026) · more zoom on the canvas
 ### Improved
 - **Canvas zoom range.** The infinite canvas zooms in to 800%, up from 400%. This covers the zoom buttons, the pinch and wheel gestures, Fit, and a saved view restoring its zoom (`editor.js`: the clamps in `zoomPaper`, the fit calculation and the saved-camera load). The minimum stays at 25%, so the grid never gets too crowded when zoomed out. Version bump to 5.44.1 for the service worker cache.

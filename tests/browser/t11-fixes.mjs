@@ -751,7 +751,7 @@ export default [
 }},
 { id: 'X40', kind: 'B', area: EDITOR, name: 'On the infinite canvas the dots grow and shrink with the zoom, and thin out instead of crowding', run: async (page, { base }) => {
   await openApp(page, base); await newNotebook(page, 'Dots', { layout: 'canvas', grid: 'dots' }); await page.locator('#dismissPageIntro').click().catch(() => {});
-  const read = () => page.evaluate(() => { const c = document.querySelector('.canvas-scroller'); const g = n => parseFloat(c.style.getPropertyValue(n)); return { dot: g('--canvas-dot'), size: g('--canvas-grid-size'), major: g('--canvas-major-size'), alpha: g('--canvas-minor-alpha'), zoom: document.getElementById('resetCanvas')?.textContent }; });
+  const read = () => page.evaluate(() => { const c = document.querySelector('.canvas-scroller'); const g = n => parseFloat(c.style.getPropertyValue(n)); return { dot: g('--canvas-dot'), size: g('--canvas-size-0'), major: g('--canvas-size-2'), alpha: g('--canvas-a-0'), zoom: document.getElementById('resetCanvas')?.textContent }; });
   await page.waitForTimeout(400); const base1 = await read();
   for (let i = 0; i < 3; i++) await page.evaluate(() => document.querySelector('.overview-button:nth-child(3)')?.click());
   await page.waitForTimeout(500); const zin = await read();
