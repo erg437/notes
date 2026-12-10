@@ -476,7 +476,7 @@ export default [
   const latex = await page.evaluate(() => ({ chips: document.querySelectorAll('#equationExamples .example-chip').length, hidden: document.getElementById('equationExamples').hidden }));
   return chips === 3 && after.value === '(x + 1) / (x - 1)' && after.hidden ? pass('three chips on an empty field; Fraction fills it and the chips hide') : fail(JSON.stringify({ chips, after, latex }));
 }},
-{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'The pen strip beside a side toolbar is as wide as the toolbar, centred on it, with every control on one centre line', run: async (page, { base }) => {
+{ id: 'X29', kind: 'B', area: TOOLBAR, name: 'The pen strip beside a side toolbar is as wide as the toolbar, level with its top (5.42; centred before), with every control on one centre line', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
   await settings(page); await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.locator('#dismissPageIntro').click().catch(() => {});
@@ -485,9 +485,9 @@ export default [
     const d = document.getElementById('activeToolDock').getBoundingClientRect(), b = document.querySelector('#floatingTools .toolbar').getBoundingClientRect(), cx = d.left + d.width / 2;
     const off = ['.ink-tools-switch', '#colourWheel', '.ink-size', '#penStyle', '#closeSubdock'].map(sel => { const e = document.querySelector('#activeToolDock ' + sel); if (!e || !e.offsetParent) return 0; const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - cx); });
     const swatches = [...document.querySelectorAll('#activeToolDock .color-swatch, #activeToolDock .custom-color')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 - cx; });
-    return { dockW: Math.round(d.width), barW: Math.round(b.width), centreGap: Math.round((d.top + d.height / 2) - (b.top + b.height / 2)), maxOff: Math.max(...off), swatchSpread: Math.round(Math.max(...swatches) + Math.min(...swatches)) };
+    return { dockW: Math.round(d.width), barW: Math.round(b.width), topGap: Math.round(d.top - b.top), inside: d.bottom <= b.bottom + 1, maxOff: Math.max(...off), swatchSpread: Math.round(Math.max(...swatches) + Math.min(...swatches)) };
   });
-  return r.dockW <= r.barW + 2 && Math.abs(r.centreGap) <= 8 && r.maxOff <= 2 && Math.abs(r.swatchSpread) <= 2 ? pass(`strip ${r.dockW}px (toolbar ${r.barW}px), ${r.centreGap}px off the toolbar's centre, controls within ${r.maxOff.toFixed(1)}px of the centre line`) : fail(JSON.stringify(r));
+  return r.dockW <= r.barW + 2 && r.topGap >= 4 && r.topGap <= 20 && r.inside && r.maxOff <= 2 && Math.abs(r.swatchSpread) <= 2 ? pass(`strip ${r.dockW}px (toolbar ${r.barW}px), ${r.topGap}px below the toolbar's top and within its length, controls within ${r.maxOff.toFixed(1)}px of the centre line`) : fail(JSON.stringify(r));
 }},
 { id: 'X7', kind: 'B', area: PEN, name: 'The hover cursor over the page is a small custom cross, not the large system crosshair', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
@@ -817,9 +817,10 @@ export default [
   await page.evaluate(() => { const m = document.getElementById('interfaceMotion'); m.checked = false; m.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(200);
   const off = await sample();
   await page.evaluate(() => { const m = document.getElementById('interfaceMotion'); m.checked = true; m.dispatchEvent(new Event('change', { bubbles: true })); });
-  const glides = on.b === on.a && on.c > on.a && on.c < on.d && on.d - on.a > 300;
+  const pages = await page.evaluate(() => (document.getElementById('pagePositionLabel').textContent.match(/of (\d+)/) || [])[1]);
+  const glides = pages === '3' && on.b === on.a && on.c > on.a && on.c < on.d && on.d - on.a > 300;
   const jumps = off.b - off.a > 300 && off.b === off.d;
-  return glides && jumps ? pass(`motion on: ${Math.round(on.a)} → ${Math.round(on.c)} at 90 ms → ${Math.round(on.d)}; motion off: straight to ${Math.round(off.b)}`) : fail(JSON.stringify({ on, off }));
+  return glides && jumps ? pass(`motion on: ${Math.round(on.a)} → ${Math.round(on.c)} at 90 ms → ${Math.round(on.d)}; motion off: straight to ${Math.round(off.b)}; still ${pages} pages (gliding to the end adds none)`) : fail(JSON.stringify({ on, off, pages }));
 }},
 { id: 'X49', kind: 'B', area: NAVDOC, name: 'Menus grow out of the button that opened them (transform origin at the trigger)', run: async (page, { base }) => {
   await openApp(page, base); await newNotebook(page, 'Origin A'); await newNotebook(page, 'Origin B');

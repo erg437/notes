@@ -2,6 +2,12 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.42.1 (10 Dec 2026) · glide adds no page
+### Fixed
+- **Extra page after a glide.** `paintScrolledPages()` adds a page when you scroll down to within 180 px of the end; the 5.42 page glide scrolled frame by frame, so reaching the last page (arrow or Add a page at the end) could add another. Auto-extension is skipped while `pageGlideFrame` is set; `lastScroll` is updated when the glide settles. Caught by E3 at 820 px (4 thumbnails for 3 pages).
+### Tests
+- X29 checks the side strip is level with the toolbar's top and within its length (5.42 behaviour) instead of centred; X48 also checks the page count.
+
 ## 5.42 (10 Dec 2026) · motion that shows what changed
 ### Improved
 - **Page arrows glide.** `jumpToPage()` eases the scroll over 260 ms (cubic out) for a move of up to 1.6 pages in vertical and horizontal layouts, via `glidePage()`; `stopBoardMotion()` cancels it, and `stepLeaf()` counts from the target while a glide runs. Off when `boardMotionEnabled()` is false. X48.

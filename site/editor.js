@@ -8908,7 +8908,8 @@ window.NotesReady = (async function () {
     var previousTop = lastScroll, previousLeft = lastHorizontalScroll;
     lastScroll = top;
     lastHorizontalScroll = left;
-    if (!app.readOnly && !paperViewport.previewing && !zoomPinActive()) {
+    // A page glide (5.42) is the app scrolling, not you: it must not add a page at the end (5.42.1).
+    if (!app.readOnly && !paperViewport.previewing && !zoomPinActive() && !pageGlideFrame) {
       if (layout === 'vertical' && top > previousTop &&
           top + canvasScroller.clientHeight >= canvasScroller.scrollHeight - 180) extendCanvas();
       if (layout === 'book' && left > previousLeft &&
