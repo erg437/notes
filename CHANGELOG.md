@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.31.1 (10 Dec 2026) · simpler folder list
+### Removed
+- The **All folders** entry added in 5.31. It showed the same notebooks as All notebooks. The Folder options button stays removed.
+
 ## 5.31 (10 Dec 2026) · All folders
 ### Added
 - **All folders** in the Library's folder list, above Unsorted. It shows every notebook, whatever folder it is in (`allFolders` view in `library.js`).
