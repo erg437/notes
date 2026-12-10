@@ -15,6 +15,29 @@
     laser: 'view', zoom: 'view', review: 'view', data: 'view', physics: 'view', chem: 'view', algebra: 'view'
   };
   const HAS_OPTIONS = new Set(['select', 'pen', 'highlight', 'erase', 'shape', 'math', 'laser']);
+  // One plain sentence per tool, shown as the tooltip and in the Customise toolbar tray (5.36).
+  const TIPS = {
+    select: 'Pick up strokes and objects to move, resize, copy or convert them. Draw a loop to lasso.',
+    pen: 'Write and draw. Hold the pen button to erase while you write.',
+    highlight: 'Mark text with see-through colour that stays behind your writing.',
+    erase: 'Remove a whole stroke, or cut through ink with the precision eraser.',
+    pan: 'Drag the page around with a pen or finger. Pinch to zoom.',
+    text: 'Tap the page and type. Text can hold maths between dollar signs.',
+    sticky: 'Drop a coloured note anywhere on the page.',
+    shape: 'Draw lines, arrows, boxes, circles and angles. Draw one by hand and hold to straighten it.',
+    math: 'Equations, graphs, tables and calculations.',
+    graph: 'Plot functions and inspect points, roots and slopes.',
+    equation: 'Type or write an equation and place it as typeset maths.',
+    table: 'Insert a table of numbers or text.',
+    actions: 'Solve, simplify, factor, differentiate or integrate the selected maths.',
+    image: 'Add a picture to the page.',
+    convert: 'Turn selected handwriting into typed text or maths.',
+    double: 'Open a second notebook beside this one.',
+    laser: 'Point at things while presenting. The trail fades away.',
+    zoom: 'Zoom into one part of the page.',
+    review: 'Read without editing.',
+    undo: 'Undo the last change.', redo: 'Redo what you undid.'
+  };
   const HOLD_MS = 480;
   const DRAG_PX = 6;
 
@@ -129,7 +152,7 @@
       b.classList.add('nt-tool');
       b.dataset.slot = id;
       b.setAttribute('aria-label', label);
-      b.title = HAS_OPTIONS.has(id) ? label + ' · hold for options' : label;
+      b.title = (TIPS[id] ? label + ' — ' + TIPS[id] : label) + (HAS_OPTIONS.has(id) ? ' Hold for options.' : '');
       if (HAS_OPTIONS.has(id)) b.classList.add('nt-opts');
       if (id === 'more') { b.setAttribute('aria-controls', 'customMore'); b.setAttribute('aria-expanded', 'false'); }
       if (id === 'highlight' || id === 'laser') {
@@ -260,6 +283,7 @@
       extra.forEach(id => {
         const c = button(catalog[id][0], () => addTool(id), catalog[id][1], 'nt-chip');
         c.dataset.id = id;
+        if (TIPS[id]) c.title = catalog[id][0] + ' — ' + TIPS[id];
         c.setAttribute('aria-label', 'Add ' + catalog[id][0] + ' to toolbar');
         c.addEventListener('pointerdown', e => beginDrag(e, id, c));
         chips.append(c);

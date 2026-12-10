@@ -774,7 +774,7 @@ body:not(.gallery-open) { touch-action: pan-x pan-y; }
 }
 .page-rail .thumb-jump { padding: var(--sp-2) var(--sp-2) var(--sp-1); }
 .page-rail .thumb-paper { width: min(100%, 164px); }
-.visually-hidden.rail-hint { position: absolute; }
+.page-rail .rail-hint.visually-hidden { padding: 0; margin: -1px; }
 /* Features that are still being built say so. */
 .tag-progress { display: inline-block; margin-left: var(--sp-2); padding: 1px 7px; border-radius: 999px; background: var(--iris-soft); color: var(--iris); font: 600 .68rem/1.5 var(--note-ui); letter-spacing: .02em; text-transform: none; vertical-align: middle; white-space: nowrap; }
 .library-navigation a.nav-link {
@@ -788,3 +788,6 @@ body:not(.gallery-open) { touch-action: pan-x pan-y; }
 .guide-source a { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--muted); font: 500 var(--fs-sm, .85rem)/1.2 var(--note-ui); text-decoration: none; }
 .guide-source a:hover { color: var(--ink); }
 .guide-source .icon { width: 16px; height: 16px; }
+
+/* 5.36 While a pen is near, the page does not take a drag as a native scroll, so the pen writes anywhere instead of dragging the page. */
+body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: none; }

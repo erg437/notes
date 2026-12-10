@@ -6,7 +6,7 @@
   const moved = '{"storage":"indexeddb"}';
   // Leave space for preferences and sync state before reaching the browser's Web Storage limit.
   const smallLibraryLimit = 1_500_000;
-  let database, revision = null, previous, blocked = false;
+  let database, revision = null, previous, blocked = false, known = new Map();
   let queue = Promise.resolve(), queued = 0;
   const scriptURL = new URL(document.currentScript?.src || document.baseURI);
   const writerURL = new URL('notebook-storage-worker.js', scriptURL);
@@ -43,18 +43,19 @@
     return background;
   }
 
-  async function writeSnapshot(text) {
+  async function writeSnapshot(delta) {
     const worker = await backgroundWriter();
     if (!worker) {
       const db = await open();
       if (revision === null) checkLegacy();
-      return writeLibrary(db, JSON.parse(text));
+      revision = await writeDelta(db, delta, revision);
+      return;
     }
     if (revision === null) checkLegacy();
     const id = ++requestId;
     const next = await new Promise((resolve, reject) => {
       pending.set(id, { resolve, reject });
-      try { worker.postMessage({ id, text, revision }); }
+      try { worker.postMessage({ id, delta, revision }); }
       catch (error) { pending.delete(id); reject(error); }
     });
     revision = next;
@@ -70,13 +71,17 @@
 
   function open() {
     if (!database) database = new Promise((resolve, reject) => {
-      const request = indexedDB.open('_notes-library', 1);
+      const request = indexedDB.open('_notes-library', 2);
       let timedOut = false;
       const timeout = setTimeout(() => {
         timedOut = true;
         reject(new Error('Notebook storage took too long to open.'));
       }, 2500);
-      request.onupgradeneeded = () => { request.result.createObjectStore('library'); };
+      request.onupgradeneeded = () => {
+        const names = request.result.objectStoreNames;
+        if (!names.contains('library')) request.result.createObjectStore('library');
+        if (!names.contains('notes')) request.result.createObjectStore('notes');
+      };
       request.onsuccess = () => {
         clearTimeout(timeout);
         const db = request.result;
@@ -104,10 +109,13 @@
     try { saved = await readLibrary(await open()); }
     catch (error) { if (previous.notes === moved) throw error; }
     if (saved !== undefined) {
-      if (!Array.isArray(saved?.notes) || !Array.isArray(saved.folders) || !Number.isSafeInteger(saved.revision)) {
+      const valid = saved?.format === 2 ? Array.isArray(saved.order) : Array.isArray(saved?.notes);
+      if (!valid || !Array.isArray(saved.folders) || !Number.isSafeInteger(saved.revision)) {
         throw new Error('The larger notebook store could not be read.');
       }
       revision = saved.revision;
+      if (saved.format === 2) return readNotes(saved);
+      known = new Map();   // an older single-record library: the first save writes every notebook into the new layout
       return saved;
     }
     if (previous.notes === moved) throw new Error('The larger notebook store is unavailable.');
@@ -116,6 +124,37 @@
     let folders;
     try { folders = JSON.parse(previous.folders || '[]'); } catch { folders = []; }
     return { notes, folders };
+  }
+
+  async function readNotes(root) {
+    const db = await open();
+    const records = await new Promise((resolve, reject) => {
+      const request = db.transaction('notes').objectStore('notes').getAll(undefined);
+      const keys = db.transaction('notes').objectStore('notes').getAllKeys();
+      let all, ids;
+      request.onsuccess = () => { all = request.result; if (ids) resolve({ all, ids }); };
+      keys.onsuccess = () => { ids = keys.result; if (all) resolve({ all, ids }); };
+      request.onerror = keys.onerror = () => reject(request.error || keys.error);
+    });
+    const byId = new Map(records.ids.map((id, index) => [id, records.all[index]]));
+    const notes = root.order.map(id => byId.get(id));
+    if (notes.some(note => !note || typeof note !== 'object')) throw new Error('The larger notebook store could not be read.');
+    known = new Map(notes.map(note => [note.id, fingerprint(note)]));
+    return { notes, folders: root.folders };
+  }
+
+  // A cheap description of a notebook that changes whenever anything a person can edit changes: every plain field, and the size of every
+  // list. Edits also stamp updatedAt. The notebook being worked on is always rewritten regardless (see save).
+  function fingerprint(note) {
+    let text = '';
+    for (const key in note) {
+      const value = note[key], type = typeof value;
+      if (value === null || type === 'number' || type === 'boolean') text += key + '=' + value + '|';
+      else if (type === 'string') text += key + '=' + (value.length > 160 ? value.length + ':' + value.slice(0, 60) + value.slice(-60) : value) + '|';
+      else if (Array.isArray(value)) text += key + '#' + value.length + '|';
+      else if (type === 'object') text += key + '{' + Object.keys(value).length + '|';
+    }
+    return text;
   }
 
   function conflict() {
@@ -127,27 +166,41 @@
     if (current.notes !== previous.notes || current.folders !== previous.folders) throw conflict();
   }
 
-  function writeLibrary(db, snapshot) {
+  function writeDelta(db, delta, expected) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction('library', 'readwrite', { durability: 'strict' });
-      const table = tx.objectStore('library');
+      const parsed = delta.notes.map(item => ({ id: item.id, note: JSON.parse(item.text) }));
+      const tx = db.transaction(['library', 'notes'], 'readwrite', { durability: 'strict' });
+      const table = tx.objectStore('library'), notes = tx.objectStore('notes');
       const request = table.get('current');
       let mismatch = false;
-      const next = (revision ?? 0) + 1;
+      const next = (expected ?? 0) + 1;
       request.onsuccess = () => {
-        if ((request.result?.revision ?? null) !== revision) {
-          mismatch = true;
-          tx.abort();
-        } else table.put({ ...snapshot, revision: next }, 'current');
+        if ((request.result?.revision ?? null) !== expected) { mismatch = true; tx.abort(); return; }
+        parsed.forEach(item => notes.put(item.note, item.id));
+        delta.removed.forEach(id => notes.delete(id));
+        table.put({ format: 2, folders: delta.folders, order: delta.order, revision: next }, 'current');
       };
-      tx.oncomplete = () => { revision = next; resolve(); };
+      tx.oncomplete = () => resolve(next);
       tx.onabort = () => reject(mismatch ? conflict() : tx.error || new Error('Could not save the notebook library.'));
     });
   }
 
-  function save(notes, folders) {
+  // What has to be written for this snapshot: notebooks that are new or whose fingerprint changed, those named as always changed
+  // (the one being edited), and the ids that have gone. Everything else stays as it is in the database.
+  function changes(notes, folders, always) {
+    const next = new Map(), changed = [], force = new Set(always || []);
+    for (const note of notes) {
+      const print = fingerprint(note);
+      next.set(note.id, print);
+      if (known.get(note.id) !== print || force.has(note.id)) changed.push({ id: note.id, text: JSON.stringify(note) });
+    }
+    const removed = [...known.keys()].filter(id => !next.has(id));
+    known = next;
+    return { notes: changed, removed, order: notes.map(note => note.id), folders };
+  }
+
+  function save(notes, folders, always) {
     if (blocked) return Promise.reject(new Error('The saved library is unavailable.'));
-    let text;
     if (revision === null && !queued) {
       checkLegacy();
       const noteText = JSON.stringify(notes), folderText = JSON.stringify(folders);
@@ -160,15 +213,15 @@
           return Promise.resolve();
         } catch { /* Try the larger store while keeping the previous notebook copy. */ }
       }
-      text = '{"notes":' + noteText + ',"folders":' + folderText + '}';
     }
-    // Capture the call's snapshot without recursively cloning every ink point on the UI thread.
-    // The worker decodes it and writes the same revisioned object format used by older releases.
-    text ??= JSON.stringify({ notes, folders });
+    // Only the notebooks that changed are serialised and sent; the worker writes them in one transaction.
+    const delta = changes(notes, folders, always);
     queued++;
     const work = queue.then(async () => {
       if (revision === null) checkLegacy();
-      await writeSnapshot(text);
+      try { await writeSnapshot(delta); }
+      catch (error) { known = new Map(); throw error; }   // after a failed write, the next save writes everything again
+      keepStorage();
       // The old Web Storage copy is released only when the new library has committed.
       try {
         if (legacy().notes === previous.notes) {
@@ -181,9 +234,17 @@
     return work;
   }
 
+  // Ask the browser not to clear the library when the disk is short on space. Allowed silently on installed or often-used sites.
+  let persistence = null;
+  function keepStorage() {
+    if (persistence || !navigator.storage?.persist) return;
+    persistence = navigator.storage.persisted().then(already => already || navigator.storage.persist()).catch(() => false);
+  }
+
   window.NotesNotebookStorage = {
     load, save,
     block: () => { blocked = true; },
-    expanded: () => revision !== null
+    expanded: () => revision !== null,
+    persisted: () => navigator.storage?.persisted ? navigator.storage.persisted().catch(() => false) : Promise.resolve(false)
   };
 })();

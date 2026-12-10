@@ -406,7 +406,7 @@ window.NotesReady = (async function () {
 
   var lastLibrarySave = Promise.resolve(true), archiveWrite = null, saveAttempt = 0, saveProblem = '', libraryUnavailable = false;
   function saveLibrary() {
-    return notebookStorage.save(app.notes.concat(archivedNotes), app.folders);
+    return notebookStorage.save(app.notes.concat(archivedNotes), app.folders, [app.currentId]);
   }
   function flushLibrary() {
     if (archiveWrite) return archiveWrite.then(flushLibrary, function () { return false; });
@@ -418,6 +418,7 @@ window.NotesReady = (async function () {
     var description = notebookStorage.expanded() ? 'Expanded storage is active.' : 'Storage expands automatically as your notebooks grow.';
     if (libraryUnavailable) description = 'The saved library could not be opened. Reload to try again.';
     try {
+      if (notebookStorage.expanded() && await notebookStorage.persisted()) description += ' The browser has been asked to keep it even when the disk is short on space.';
       var estimate = await navigator.storage?.estimate();
       if (estimate?.usage) {
         var size = estimate.usage;
@@ -7621,7 +7622,7 @@ window.NotesReady = (async function () {
     }
     if (!app.readOnly && target === canvas && !temporaryScroll && !app.panKey && pdfWordAt(getPoint(event, null, true))) return;
     var fingersPan = touch && (app.penOnly || (app.tool === 'select' && app.selectMode === 'object'));
-    var wantsPan = temporaryScroll || fingersPan || app.readOnly || app.panKey || app.tool === 'scroll' || event.button === 1;
+    var wantsPan = temporaryScroll || fingersPan || app.readOnly || app.panKey || app.tool === 'scroll' || event.button === 1 && event.pointerType !== 'pen'; // a pen that reports button 1 is still writing (5.36)
     if (fromHandoff && target === canvas && !wantsPan) { beginStroke(event); return; }
     if (!temporaryScroll && !empty || !wantsPan || app.activePointerId !== null || app.drag || app.selectionGesture) return;
     if (gesturePointers.size >= (touch ? 2 : 1)) return;
@@ -7770,6 +7771,19 @@ window.NotesReady = (async function () {
     canvasScroller.classList.remove('paper-panning');
   }
 
+  // 5.36 A pen that touches down on any part of the page the browser treats as scrollable (the desk around a sheet, a text or image
+  // object) is taken as a scroll: the page drags and nothing is written. Whether a press scrolls is decided at the moment it lands, and a
+  // pen is seen hovering just before it touches, so while a pen is near the whole page stops accepting native scroll. Fingers get it back
+  // as soon as one lands without a pen having been near for a moment.
+  var penNearTimer = 0;
+  function penNear(on) {
+    clearTimeout(penNearTimer);
+    document.body.classList.toggle('pen-near', on);
+    if (on) penNearTimer = setTimeout(function () { document.body.classList.remove('pen-near'); }, 1800);
+  }
+  window.addEventListener('pointermove', function (event) { if (event.pointerType === 'pen') penNear(true); }, { capture: true, passive: true });
+  window.addEventListener('pointerdown', function (event) { if (event.pointerType === 'pen') penNear(true); else if (event.pointerType === 'touch' && !app.drawing) penNear(false); }, true);
+  window.addEventListener('pointerup', function (event) { if (event.pointerType === 'pen') penNear(true); }, true);
   canvasScroller.addEventListener('pointerdown', startPaperGesture, true);
   canvasScroller.addEventListener('pointermove', movePaperGesture);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {

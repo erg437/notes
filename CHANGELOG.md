@@ -2,6 +2,20 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.36 (10 Dec 2026) · faster saving, pen fix, calmer Pages panel
+### Fixed
+- **Saving got slower with every notebook.** `notebook-storage.js` serialised and rewrote the whole library as one record on every save (about 400 ms per stroke with 60 heavy notebooks). Library format 2 stores the folders and notebook order in the root record and each notebook as its own record in a new `notes` object store (database version 2). A save sends only the notebooks whose fingerprint changed, plus the one being edited, and removes deleted ones, in one transaction in the worker. Older libraries are read as before and rewritten into the new layout by the first save. After a failed write the next save writes everything. Same 60-notebook test: long tasks 5 × ~400 ms → one 213 ms migration then ~70 ms.
+- **The pen could drag the page instead of writing.** A pen touching the desk around a sheet or an inserted object in the infinite canvas was taken by the browser as a scroll (`touch-action: pan-y`). The page now sets `touch-action: none` while a pen has been seen near (`body.pen-near`, cleared after 1.8 s or when a finger lands), and a pen that reports button 1 no longer starts a page pan.
+### Improved
+- **Storage persistence.** The library asks the browser for persistent storage after the first save in the large store, and Settings says when it was granted.
+- **Pages panel.** Bookmark and grip buttons are 28 px and appear on hover or focus (36 px and dimmed on touch); a bookmarked page keeps a filled marker; the hint is visually hidden but still read; the filters are one segmented control; the scrollbar is thin.
+- **Tool info.** Each tool has a one-line description in its tooltip and in the Customise toolbar tray.
+- **Maths actions icon.** New `i-maths` (Phosphor math-operations) replaces the calculator.
+- **README** is shorter.
+### Added
+- GitHub link in the Library menu and the Guide. "in progress" tags on the Account tab and the Google account heading.
+- X30–X34 fail on 5.35 and pass.
+
 ## 5.35 (10 Dec 2026) · narrower, centred option strips
 ### Improved
 - **The pen strip beside a side toolbar is 56 px, the width of the toolbar** (it was 62 px): colour swatches 22 px (two columns, 48 px), pen style 44 px, horizontal padding 4 px. The tool switch, colours, pen colour, size slider and pen style share one centre line (X29).

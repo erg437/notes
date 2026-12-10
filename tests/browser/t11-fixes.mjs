@@ -571,4 +571,54 @@ export default [
   const even = gaps.length > 5 && Math.max(...gaps) - Math.min(...gaps) <= 1;
   return even ? pass(`${gaps.length + 1} cells, every gap ${gaps[0]}px`) : fail(JSON.stringify(gaps));
 }},
+{ id: 'X30', kind: 'B', area: EDITOR, name: 'The Pages panel is calm: bookmark and grip show on hover, the hint is spoken, the scrollbar is thin', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await openFirst(page);
+  await page.evaluate(() => document.getElementById('showPages').click()); await page.waitForSelector('#railThumbs .thumb-row', { timeout: 4000 }); await page.waitForTimeout(400);
+  const rest = await page.evaluate(() => { const f = document.querySelector('#railThumbs .thumb-flag'), h = document.getElementById('railHint'), t = document.getElementById('railThumbs'); const hr = h.getBoundingClientRect(); return { flagOpacity: +getComputedStyle(f).opacity, flagW: Math.round(f.getBoundingClientRect().width), hintVisible: hr.width > 4 && hr.height > 4, scrollbar: getComputedStyle(t).scrollbarWidth }; });
+  await page.locator('#railThumbs .thumb-row').first().hover(); await page.waitForTimeout(400);
+  const hover = await page.evaluate(() => +getComputedStyle(document.querySelector('#railThumbs .thumb-flag')).opacity);
+  return rest.flagOpacity === 0 && hover === 1 && rest.flagW <= 30 && !rest.hintVisible && rest.scrollbar === 'thin' ? pass(`bookmark ${rest.flagW}px, hidden at rest (${rest.flagOpacity}) and shown on hover (${hover}); hint hidden; scrollbar ${rest.scrollbar}`) : fail(JSON.stringify({ rest, hover }));
+}},
+{ id: 'X31', kind: 'B', area: NAVDOC, name: 'The GitHub link is in the Library and the Guide, and the Google account says it is in progress', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base);
+  const r = await page.evaluate(() => ({ lib: document.querySelector('#gallery a[href="https://github.com/erg437/notes"]')?.getBoundingClientRect().width > 0, guide: !!document.querySelector('#guideVersions a[href="https://github.com/erg437/notes"]'), legend: /in progress/i.test(document.querySelector('#accountSettings legend')?.textContent || ''), tab: /in progress/i.test(document.querySelector('[data-settings="account"]')?.textContent || '') }));
+  return r.lib && r.guide && r.legend && r.tab ? pass('GitHub link in the Library menu and the Guide; "in progress" on the Account tab and heading') : fail(JSON.stringify(r));
+}},
+{ id: 'X32', kind: 'B', area: MATHS, name: 'Maths actions has its own icon, not the calculator', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  const r = await page.evaluate(() => { const use = id => document.querySelector('#' + id + ' use')?.getAttribute('href'); return { launcher: use('openMathActions'), bar: use('toolbarMath'), symbol: !!document.querySelector('symbol#i-maths path') }; });
+  return r.launcher === '#i-maths' && r.bar === '#i-maths' && r.symbol ? pass('both Maths actions buttons use the new maths-operations icon') : fail(JSON.stringify(r));
+}},
+{ id: 'X33', kind: 'B', area: NAVDOC, name: 'A save writes only the notebooks that changed, and an older single-record library moves over intact', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openApp(page, base);
+  await page.evaluate(async () => {
+    const mk = i => ({ id: 'n' + i, title: 'Notebook ' + i, folder: 'Unsorted', tags: [], colour: 'iris', pinned: false, updatedAt: new Date(Date.now() - i * 1000).toISOString(), grid: 'grid', layout: 'vertical', pageHeight: 1100, pdfPages: {}, pdfFileName: '', pdfText: [], nextInkOrder: 0, strokes: Array.from({ length: 40 }, (_, s) => ({ id: 's' + i + '_' + s, color: '#223', lineWidth: 2, style: 'smooth', points: Array.from({ length: 20 }, (_, k) => ({ x: 50 + k * 2, y: 80 + s * 10, p: .5 })) })), objects: [] });
+    const notes = Array.from({ length: 12 }, (_, i) => mk(i));
+    await new Promise((res, rej) => { const r = indexedDB.open('_notes-library'); r.onsuccess = () => { const db = r.result; const tx = db.transaction('library', 'readwrite'); tx.objectStore('library').put({ notes, folders: [], revision: 1 }, 'current'); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = () => rej(tx.error); }; });
+    localStorage.setItem('mathpad-notes-v1', '{"storage":"indexeddb"}');
+  });
+  await page.reload(); await page.waitForTimeout(2500);
+  const count = () => page.evaluate(() => (document.getElementById('libraryCount')?.textContent.match(/\d+/) || [0])[0] * 1);
+  const before = await count();
+  await openFirst(page); await page.waitForTimeout(800);
+  const idb = fn => page.evaluate(fnText => new Promise(res => { const q = indexedDB.open('_notes-library'); q.onsuccess = () => { const db = q.result; Promise.resolve(new Function('db', 'return (' + fnText + ')(db)')(db)).then(v => { db.close(); res(v); }); }; }), fn.toString());
+  const box = await canvasBox(page); await stroke(page, [[box.x + 120, box.y + 120], [box.x + 180, box.y + 150], [box.x + 240, box.y + 120]]); await page.waitForTimeout(1800);   // the first save moves the library into the new layout
+  // Mark a notebook that is not being edited, directly in the database. If a save rewrote every notebook, the marker would be lost.
+  await idb(db => new Promise(res => { const tx = db.transaction('notes', 'readwrite'), s = tx.objectStore('notes'), g = s.get('n7'); g.onsuccess = () => { const v = g.result; v.__marker = 'kept'; s.put(v, 'n7'); }; tx.oncomplete = () => res(true); }));
+  await stroke(page, [[box.x + 200, box.y + 200], [box.x + 260, box.y + 230], [box.x + 320, box.y + 200]]); await page.waitForTimeout(1800);
+  const r = await idb(db => new Promise(res => { const g = db.transaction('library').objectStore('library').get('current'); g.onsuccess = () => { const m = db.transaction('notes').objectStore('notes').get('n7'); m.onsuccess = () => { const c = db.transaction('notes').objectStore('notes').count(); c.onsuccess = () => res({ format: g.result.format, hasNotes: !!g.result.notes, order: g.result.order?.length, records: c.result, marker: m.result?.__marker }); }; }; }));
+  await page.reload(); await page.waitForTimeout(2500);
+  const after = await count();
+  return r.format === 2 && !r.hasNotes && r.order === r.records && r.marker === 'kept' && before >= 12 && after === before ? pass(`format 2, ${r.records} records; an untouched notebook was not rewritten; ${after} notebooks after reload`) : fail(JSON.stringify({ r, before, after }));
+}},
+{ id: 'X34', kind: 'B', area: PEN, name: 'While a pen is near, the page stops accepting a drag as a native scroll, so the pen writes instead', run: async (page, { base }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base); await newNotebook(page, 'Pen near', { layout: 'canvas' }); await page.waitForTimeout(600);
+  const cdp = await page.context().newCDPSession(page); const box = await canvasBox(page);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x + 300, y: box.y + 300, pointerType: 'pen', button: 'none' }); await page.waitForTimeout(150);
+  const near = await page.evaluate(() => ({ cls: document.body.classList.contains('pen-near'), scroller: getComputedStyle(document.querySelector('.canvas-scroller')).touchAction, sheet: getComputedStyle(document.getElementById('pageSheet')).touchAction }));
+  await page.waitForTimeout(2200);
+  const later = await page.evaluate(() => document.body.classList.contains('pen-near'));
+  return near.cls && near.scroller === 'none' && near.sheet === 'none' && !later ? pass('pen hover turns native scrolling off on the page, and it comes back after the pen leaves') : fail(JSON.stringify({ near, later }));
+}},
 ];
