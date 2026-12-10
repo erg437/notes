@@ -942,3 +942,24 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
 @media screen and (orientation: landscape) and (max-height: 520px) {
   .notebook-mast { min-height: 52px; }
 }
+
+/* ================= 5.40: the pen strip speaks the toolbar's colour language ================= */
+/* The option strips use the theme's accent like the toolbar does (the notebook menus and dialogs stay neutral). */
+:root, #floatingTools { --accent: var(--iris); --accent-soft: var(--iris-soft); --accent-line: var(--iris-line); --accent-hover: var(--iris-hover); }
+#floatingTools #activeToolDock, #textDock { --iris: var(--accent); --iris-soft: var(--accent-soft); --iris-line: var(--accent-line); --iris-hover: var(--accent-hover); }
+/* The chosen item is the toolbar's tinted tile everywhere: the toolbar, the Pen / Highlighter switch, the eraser and selection switches. */
+#floatingTools #activeToolDock .ink-tools-switch { background: none; }
+#floatingTools #activeToolDock .ink-tools-switch > button { background: transparent; color: var(--muted); }
+#floatingTools #activeToolDock .ink-tools-switch > button[aria-pressed="true"] { background: var(--iris-soft); color: var(--iris); }
+@media (hover: hover) { #floatingTools #activeToolDock .ink-tools-switch > button[aria-pressed="false"]:hover { background: var(--hover); color: var(--ink); } }
+/* Sliders and switches use the same accent as the selected tool. */
+#activeToolDock :is(input[type="range"], input[type="checkbox"]) { accent-color: var(--iris); }
+/* One colour control, not two: the swatch row is the chosen ink, the wheel is the way to pick another. It is a ring of colours with the
+   current ink in the middle, the same size as a swatch, so the two never read as a duplicate. */
+#activeToolDock #colourWheel { width: 24px; height: 24px; min-width: 24px; padding: 3px; border: 0; border-radius: 50%; background: conic-gradient(#d56348, #e5bd51, #71a662, #3f98ab, #6665a7, #b96894, #d56348); }
+#activeToolDock #colourWheel i { border: 2px solid var(--panel); background: var(--current-colour); }
+#activeToolDock #colourWheel:hover, #activeToolDock #colourWheel[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--iris); }
+/* The automatic-ink swatch is dark on a dark theme and light on a light one; give every swatch the same hairline so none disappears. */
+#activeToolDock .color-swatch:not(.active)::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
+#activeToolDock .color-swatch.active::before { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--ink); }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #colourWheel { width: 22px; height: 22px; min-width: 22px; padding: 3px; }

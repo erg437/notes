@@ -735,4 +735,11 @@ export default [
   const ok = radius >= 10 && (cols.side === 'bottom' || cols.side === 'top' || cols.columns === 1 || cols.short);
   return ok ? pass(`page corner ${radius}px; strip ${cols.width}px wide, ${cols.columns} colour column(s) with the toolbar at the ${cols.side}`) : fail(JSON.stringify({ radius, cols }));
 }},
+{ id: 'X42', kind: 'B', area: PEN, name: 'The pen strip uses the toolbar\'s accent: the chosen Pen / Highlighter tile, the slider and the colour picker match the selected tool tile', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {}); await page.mouse.move(5, 5); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const c = e => { const k = getComputedStyle(e); return { bg: k.backgroundColor, fg: k.color }; }; const tile = document.querySelector('#floatingTools .nt-tool.selected'), sw = document.querySelector('#activeToolDock .ink-tools-switch button[aria-pressed="true"]'), range = document.getElementById('strokeSize'), wheel = document.getElementById('colourWheel'); const wr = wheel.getBoundingClientRect(); return { tile: c(tile), sw: c(sw), accent: getComputedStyle(range).accentColor, iris: getComputedStyle(tile).color, wheel: Math.round(wr.width) }; });
+  const ok = r.tile.bg === r.sw.bg && r.tile.fg === r.sw.fg && r.accent === r.iris && r.wheel <= 24;
+  return ok ? pass(`chosen tile ${r.sw.bg} / ${r.sw.fg} in both; slider accent ${r.accent}; colour wheel ${r.wheel}px`) : fail(JSON.stringify(r));
+}},
 ];

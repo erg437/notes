@@ -2,6 +2,11 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.40 (10 Dec 2026) · pen strip colours
+### Improved
+- **Option strips use the toolbar's accent.** `#activeToolDock` and `#textDock` had their own neutral `--iris` / `--iris-soft` (notebook-editor.css), so the chosen Pen / Highlighter tile, the slider and the checkboxes were grey beside the toolbar's tinted tile. They now take the theme's accent (`--accent*`, defined on `:root` and `#floatingTools`). Notebook menus and dialogs stay neutral. X42.
+- **Colour picker.** `#colourWheel` is a 24 px conic ring (22 px on a side toolbar) with the current ink in the centre, replacing the second large circle that duplicated the first swatch. Swatches get a hairline; the chosen swatch ring uses the text colour so a dark ink shows on a dark theme.
+
 ## 5.39.1 (10 Dec 2026) · reduced-motion fix
 ### Fixed
 - With reduced motion on, `.panel` menus have no transition again (P7 failed on `noteMenu` after 5.39 stopped blanket-removing toolbar transitions).
