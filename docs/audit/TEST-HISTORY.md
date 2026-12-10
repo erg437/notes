@@ -1,6 +1,6 @@
 # Test run history
 
-Version numbers in this file are the original 5.x numbers. Releases were renumbered in 12.3; see `docs/VERSIONS.md` for the new number of each.
+Version numbers in this file are the original 5.x numbers. Releases were renumbered in 8.3; see `docs/VERSIONS.md` for the new number of each.
 
 Each full run of `tests/browser/all.sh`. Current releases use six configurations; the earliest runs used four. Counts are per check per configuration.
 
