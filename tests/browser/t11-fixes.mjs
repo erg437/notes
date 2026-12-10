@@ -688,4 +688,29 @@ export default [
   const r = await page.evaluate(() => document.getElementById('convertResult')?.value || '');
   return r.replace(/\s/g, '') === '21+34' ? pass(`a 6-wide pen was read as "${r}"`) : fail(`read "${r}"`);
 }},
+{ id: 'X38', kind: 'B', area: EDITOR, name: 'The notebook has one motion style: menus grow from their button, the options strip from the toolbar, dialogs rise, the Pages panel slides in; reduced motion turns it off', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const name = sel => page.evaluate(s => { const e = document.querySelector(s); const c = e && getComputedStyle(e); return c ? { n: c.animationName, d: c.animationDuration } : null; }, sel);
+  await page.evaluate(() => document.getElementById('pagePosition').click()); await page.waitForSelector('#pageMenu:not([hidden])');
+  const menu = await name('#pageMenu'); await page.keyboard.press('Escape');
+  await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {});
+  const strip = await name('#activeToolDock');
+  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]');
+  const dialog = await name('#settingsDialog'); await page.keyboard.press('Escape');
+  await page.evaluate(() => document.getElementById('showPages').click()); await page.waitForSelector('#pageRail:not([hidden])');
+  const rail = await name('#pageRail'); await page.evaluate(() => document.getElementById('hidePages').click());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => document.getElementById('pagePosition').click()); await page.waitForSelector('#pageMenu:not([hidden])');
+  const calm = await name('#pageMenu');
+  const ok = menu?.n === 'grow-in' && strip?.n === 'dock-in' && dialog?.n === 'rise-in' && rail?.n === 'edge-in' && parseFloat(calm?.d) < 0.01;
+  return ok ? pass('menu grow-in, strip dock-in, dialog rise-in, Pages edge-in; reduced motion makes them instant') : fail(JSON.stringify({ menu, strip, dialog, rail, calm }));
+}},
+{ id: 'X39', kind: 'B', area: EDITOR, name: 'The notebook header never cuts the save state short, and the options strip shares the toolbar surface', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const head = await page.evaluate(() => { const s = document.getElementById('saveStatus'), m = document.querySelector('.notebook-mast'), t = document.getElementById('displayTitle'); return { status: s.scrollWidth <= s.clientWidth + 1, overflow: m.scrollWidth <= m.clientWidth + 1, title: t.scrollWidth <= t.clientWidth + 1, text: s.textContent }; });
+  await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {}); await page.waitForTimeout(300);
+  const surf = await page.evaluate(() => { const a = getComputedStyle(document.getElementById('activeToolDock')), b = getComputedStyle(document.querySelector('#floatingTools .toolbar.nt-bar')); return { border: a.borderTopWidth, radius: a.borderTopLeftRadius, barRadius: b.borderTopLeftRadius, shadow: a.boxShadow === b.boxShadow }; });
+  const ok = head.status && head.overflow && head.title && surf.border === '0px' && surf.shadow && parseFloat(surf.radius) >= 12;
+  return ok ? pass(`"${head.text}" fits; strip ${surf.radius} corners, no border, toolbar shadow`) : fail(JSON.stringify({ head, surf }));
+}},
 ];

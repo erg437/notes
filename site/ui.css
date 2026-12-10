@@ -837,3 +837,46 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .shelf-tile:hover { translate: 0 -3px; } }
 @keyframes tile-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+
+
+/* ================= 5.38: one motion style, and a calmer notebook header ================= */
+/* Motion in the notebook follows three rules. Things that come from somewhere grow out of it (menus from their button,
+   the options strip from the toolbar, the Pages panel from its edge). Things that arrive in the middle (dialogs) rise
+   a few pixels. Everything is under 220 ms, uses opacity and scale/translate only, and is off for reduced motion. */
+@keyframes grow-in { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
+@keyframes dock-in { from { opacity: 0; scale: .94; } to { opacity: 1; scale: 1; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 8px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes edge-in { from { opacity: 0; translate: -14px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes editor-arrive { from { opacity: .4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .panel:not([hidden]) { animation: grow-in .16s var(--ease-out) both; transform-origin: top right; }
+  :root:not([data-motion="off"]) #pageMenu:not([hidden]) { transform-origin: top center; }
+  :root:not([data-motion="off"]) .panel.opens-above:not([hidden]) { transform-origin: bottom right; }
+  :root:not([data-motion="off"]) dialog[open] { animation: rise-in .22s var(--ease-out) both; }
+  :root:not([data-motion="off"]) dialog[open]::backdrop { animation: studio-fade .18s ease-out both; }
+  :root:not([data-motion="off"]) .page-rail:not([hidden]) { animation: edge-in .22s var(--ease-out) both; }
+  :root:not([data-motion="off"]) #floatingTools #activeToolDock:not([hidden]),
+  :root:not([data-motion="off"]) #textDock:not([hidden]) { animation: dock-in .16s var(--ease-out) both; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="bottom"] #activeToolDock:not([hidden]), :root:not([data-motion="off"]) #textDock:not([hidden]) { transform-origin: 50% 100%; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="top"] #activeToolDock:not([hidden]) { transform-origin: 50% 0; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="left"] #activeToolDock:not([hidden]) { transform-origin: 0 50%; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="right"] #activeToolDock:not([hidden]) { transform-origin: 100% 50%; }
+  :root:not([data-motion="off"]) body.editor-arriving .canvas-scroller { animation: editor-arrive .24s ease-out both; }
+  /* Press: everything pressable in the notebook gives a little, the same way. */
+  :root:not([data-motion="off"]) :is(#activeToolDock, #textDock, .page-rail, .panel) :is(button, summary):not(:disabled) {
+    transition: background-color .17s var(--turn, ease), color .17s var(--turn, ease), box-shadow .2s var(--turn, ease), transform .23s var(--turn, ease), scale .12s var(--ease-out);
+  }
+  :root:not([data-motion="off"]) :is(#activeToolDock, #textDock, .page-rail) :is(button, summary):active:not(:disabled) { scale: .95; }
+  :root:not([data-motion="off"]) .panel .menu-action:active:not(:disabled) { scale: .985; }
+  :root:not([data-motion="off"]) .save-dot { transition: background-color .3s ease; }
+}
+
+/* The options strip is part of the toolbar: same surface, same corner, same shadow. */
+#floatingTools #activeToolDock, #textDock { border: 0; border-radius: 14px; box-shadow: var(--elev-2); }
+
+/* Header: the folder name steps aside before the save state is cut short. */
+@media (max-width: 1100px) { .notebook-mast #noteLocation { display: none; } .notebook-mast .notebook-utilities { flex: none; } }
+@media (max-width: 560px) {
+  .notebook-mast .library-return::after { display: inline-block; height: 22px; margin-left: var(--sp-3); }
+  .notebook-mast .notebook-identity { gap: var(--sp-2); }
+}

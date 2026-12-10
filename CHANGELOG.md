@@ -2,6 +2,14 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.38 (10 Dec 2026) · one motion style, calmer notebook header
+### Improved
+- **One motion style in the notebook** (`ui.css`). Anchored menus use `grow-in` (scale .96 from their own corner, 160 ms), the options strip and text strip use `dock-in` with the origin on the toolbar's edge, dialogs use `rise-in` (8 px, 220 ms), the Pages panel uses `edge-in`. All use `--ease-out`, opacity and scale/translate only, and are removed by reduced motion and the Motion setting. Strip, Pages and menu buttons share one press (scale .95). Opening a notebook fades the canvas in over 240 ms (`editor-arriving`, removed after 320 ms).
+- **Options strip** shares the toolbar's surface: no border, 14 px corner, `--elev-2`.
+- **Notebook header.** At 1100 px and below the folder name is hidden and the right-hand buttons stop sharing space equally, so the title and save state have room. On phones the wordmark has a divider again.
+### Tests
+- X38 (motion names and reduced motion), X39 (header fits, strip surface).
+
 ## 5.37 (10 Dec 2026) · overview map, Maths actions, handwriting
 ### Added
 - **Overview map for the infinite canvas** (`overview-map.js`). A 164 × 112 picture of the strokes and objects with a rectangle for the visible area, − / % / + buttons and a fold button (remembered). The picture is drawn when the content changes; moving the view only moves the rectangle. A press or drag moves the view (the picture holds still while dragging); the percentage fits everything; arrow keys pan when the map is focused. It sits bottom-left of the canvas, bottom-right when a side toolbar is there, and above a bottom toolbar. Hidden in paged notebooks, the Library and print.

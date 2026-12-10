@@ -48,6 +48,7 @@
       app.dockOpen = false;
       api.docks();
       document.body.classList.remove('gallery-open','gallery-arriving');gallery.hidden=true;
+      document.body.classList.add('editor-arriving');setTimeout(()=>document.body.classList.remove('editor-arriving'),320);
       syncAddress(true);
       document.querySelector('.app-shell').inert=false;document.title=api.name(api.current())+' · _notes';
       requestAnimationFrame(()=>{api.resize();api.focusCanvas();});
