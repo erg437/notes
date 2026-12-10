@@ -5810,6 +5810,10 @@ window.NotesReady = (async function () {
   document.querySelector('#noteMenu .notebook-details').addEventListener('toggle', function () {
     if (app.activePanel && app.activePanel.panel.id === 'noteMenu') { app.activePanel.panel.style.maxHeight = ''; placePanel(); }
   });
+  // Keep the menu against its trigger throughout a disclosure's height transition.
+  new ResizeObserver(function () {
+    if (app.activePanel?.panel.id === 'noteMenu') placePanel();
+  }).observe(document.getElementById('noteMenu'));
 
   var folderBeingRenamed = null;
   function openFolderDialog(folder) {

@@ -26,6 +26,7 @@ export default [
   const folderListed = (await page.locator('#galleryFolders').innerText()).includes('Year 12');
   await page.locator('#shelfItems [data-shelf-id]').filter({ hasText: 'Mechanics' }).locator('.book-cover-button').click(); await page.waitForTimeout(400);
   await page.locator('#currentNoteOptions').click(); await page.locator('#noteMenu details summary').first().click().catch(() => {});
+  await page.locator('#noteFolder').waitFor({ state: 'visible' });
   let moved = false, tagged = false;
   if (await page.locator('#noteFolder').isVisible()) { await page.selectOption('#noteFolder', 'Year 12'); moved = true; }
   if (await page.locator('#noteTags').isVisible()) { await page.locator('#noteTags').fill('forces, exam'); await page.locator('#noteTags').dispatchEvent('change'); tagged = true; }

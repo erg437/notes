@@ -1,5 +1,5 @@
 // 5.18: Read behaves like Focus on writing, inserts are placed by pressing, dragging and letting go, version history top left.
-import { pass, fail, openApp, openFirst, canvasBox, visible } from './lib.mjs';
+import { pass, fail, openApp, openFirst, newNotebook, toLibrary, canvasBox, visible } from './lib.mjs';
 const EDITOR = 'Notebook editor and pages', NAV = 'Navigation and organisation';
 
 export default [
@@ -37,6 +37,34 @@ export default [
   const both = await objects();
   const ok = preview.ghost && preview.place.join() === 'Cancel' && midDrag && dragged.length === 1 && gone && both.length === 2 && both[1].y > both[0].y + 40;
   return ok ? pass(`preview with only "Cancel"; dragged and released placed it at ${JSON.stringify(dragged[0])}; a tap placed the second at ${JSON.stringify(both[1])}`) : fail(JSON.stringify({ preview, midDrag, dragged, gone, both }));
+}},
+{ id: 'U4', kind: 'B', area: NAV, name: 'Notebook sorting settles after interruptions and cancels movement for both motion preferences', run: async (page, { base }) => {
+  await openApp(page, base);
+  for (const name of ['Zebra', 'Alpha', 'Middle']) await newNotebook(page, name);
+  await toLibrary(page);
+  await page.locator('#shelfItems [data-shelf-id]').first().scrollIntoViewIfNeeded();
+  const sorting = page.locator('#shelfSort');
+  const moving = () => page.evaluate(() => [...document.querySelectorAll('#shelfItems [data-shelf-id]')].some(e => e.getAnimations().some(a => a.playState === 'running')));
+  // Inspect in the change event's task: a busy test worker can otherwise miss a completed glide.
+  const animated = await sorting.evaluate(e => {
+    e.value = 'title'; e.dispatchEvent(new Event('change', { bubbles: true }));
+    return [...document.querySelectorAll('#shelfItems [data-shelf-id]')].some(card => card.getAnimations().some(a => a.playState === 'running'));
+  });
+  await sorting.selectOption('recent'); await sorting.selectOption('title');
+  await page.waitForTimeout(350);
+  const order = await page.locator('#shelfItems .note-open-title').allTextContents();
+  const settled = !(await moving()) && order.indexOf('Alpha') < order.indexOf('Middle') && order.indexOf('Middle') < order.indexOf('Zebra');
+  await sorting.selectOption('recent');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(50);
+  const reduced = !(await moving());
+  await sorting.selectOption('title'); const calm = !(await moving());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await sorting.selectOption('recent');
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  const cancelled = !(await moving());
+  await sorting.selectOption('title'); const off = !(await moving());
+  return animated && settled && reduced && calm && cancelled && off ? pass('cards glide into order, settle after rapid sorting, and stop for reduced motion or animations off') : fail(JSON.stringify({ animated, settled, reduced, calm, cancelled, off, order }));
 }},
 { id: 'U3', kind: 'B', area: NAV, name: 'Version history is a chip beside the wordmark (Library and notebook) and not in the notebook menu', run: async (page, { base }) => {
   await openApp(page, base);

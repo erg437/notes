@@ -6,7 +6,7 @@ export default [
   const tiles = await page.evaluate(() => [...document.querySelectorAll('#paletteBlock [data-palette], #paletteBlock button, #paletteBlock input[type=radio]')].map(e => e.dataset.palette || e.value || e.textContent.trim()).filter(Boolean));
   const midnight = tiles.some(t => /midnight/i.test(t)); const custom = !!(await page.evaluate(() => document.getElementById('customSample')));
   const pick = page.locator('#paletteBlock [data-palette="midnight"], #paletteBlock button:has-text("Midnight")').first();
-  let applied = false; if (await pick.count()) { await page.locator('#paletteSettings > summary').click().catch(() => {}); await pick.click({ force: true }).catch(() => {}); await page.waitForTimeout(300); applied = await page.evaluate(() => document.documentElement.dataset.palette === 'midnight'); }
+  let applied = false; if (await pick.count()) { await page.locator('#paletteSettings > summary').click(); await pick.click(); await page.waitForTimeout(300); applied = await page.evaluate(() => document.documentElement.dataset.palette === 'midnight'); }
   return midnight && custom && applied ? pass(`${tiles.length} palettes; Midnight applies live; custom preview present`) : fail(JSON.stringify({ n: tiles.length, midnight, custom, applied }));
 }},
 { id: 'S2', area: A, name: 'Settings search and grouped sections; opens on All settings', run: async (page, { base }) => {
