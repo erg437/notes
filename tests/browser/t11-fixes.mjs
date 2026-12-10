@@ -908,11 +908,14 @@ export default [
   await openApp(page, base); await newNotebook(page, 'Overview ink', { layout: 'canvas', grid: 'dots' }); await page.locator('#dismissPageIntro').click().catch(() => {});
   const c = await canvasBox(page); await stroke(page, circle(c.x + c.w / 2, c.y + c.h / 2, 120)); await page.waitForTimeout(400);
   const census = () => page.evaluate(() => { const cv = document.querySelector('canvas.overview-picture'); const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let light = 0, dark = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const l = d[i] + d[i + 1] + d[i + 2]; if (l > 600) light++; else if (l < 200) dark++; } return { light, dark }; });
+  // Set both palettes explicitly, so the check holds whichever theme the configuration starts in.
+  const palette = async id => { await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]');
+    await page.evaluate(() => { document.getElementById('paletteSettings').open = true; });
+    await page.evaluate(id => document.querySelector(`[data-theme-choice="${id}"]`).click(), id); await page.waitForTimeout(400);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300); };
+  await palette('paper');
   const before = await census();
-  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]');
-  await page.evaluate(() => { document.getElementById('paletteSettings').open = true; });
-  await page.evaluate(() => document.querySelector('[data-theme-choice="midnight"]').click()); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await palette('midnight');
   const after = await census();
   const ok = before.dark > 0 && before.light === 0 && after.light > 0 && after.dark === 0;
   return ok ? pass(`ink ${before.dark} px dark on paper, ${after.light} px light on midnight`) : fail(JSON.stringify({ before, after }));
