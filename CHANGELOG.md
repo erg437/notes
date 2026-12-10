@@ -2,6 +2,12 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.31 (10 Dec 2026) · All folders
+### Added
+- **All folders** in the Library's folder list, above Unsorted. It shows every notebook, whatever folder it is in (`allFolders` view in `library.js`).
+### Removed
+- The **Folder options** button in the Library's folder section. Deleting a folder is in each folder's ⋯ menu, so it was redundant.
+
 ## 5.30.1 (10 Dec 2026) · tidier folder menu
 ### Fixed
 - The ⋯ button beside each folder showed its accessible label ("Options for Meth") as visible text. The label is still announced to screen readers, but it is now clipped out of view (`.library-navigation .folder-more span`).

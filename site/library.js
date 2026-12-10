@@ -152,12 +152,14 @@
     function render(){
       if(!isHome())return;
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
-      $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
+      $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',allFolders:'All folders',folder:state.folder})[state.view];
       $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
       $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;
       document.querySelector('.gallery-create').hidden=trash;
-      $('galleryFolderOptions').hidden=state.view!=='folder';
       const folders=$('galleryFolders');folders.replaceChildren();
+      // "All folders" is a folder of its own that holds every notebook, so it is listed first, above Unsorted.
+      const everything=button('All folders',()=>switchView('allFolders'),'folder');everything.setAttribute('aria-pressed',String(state.view==='allFolders'));
+      folders.append(everything);
       app.folders.forEach(f=>{
         const row=elem('div','folder-row');
         const b=button(f.name,()=>switchView('folder',f.name),'folder');b.setAttribute('aria-pressed',String(state.view==='folder'&&state.folder===f.name));
@@ -252,7 +254,7 @@
     document.querySelectorAll('[data-collection]').forEach(b=>b.onclick=()=>switchView(b.dataset.collection));
     $('homeWordmark').onclick=e=>{e.preventDefault();switchView('all');};$('returnGallery').onclick=home;
     $('gallerySettings').onclick=api.settings;$('galleryGuide').onclick=()=>{$('openGuide').click();document.querySelector('[data-guide*="ersion" i]')?.click();};
-    $('galleryNewFolder').onclick=()=>api.folder();$('galleryFolderOptions').onclick=e=>api.folderOptions(e.currentTarget);$('galleryNew').onclick=()=>openCover(null);$('browseCovers').onclick=()=>openCover(null);
+    $('galleryNewFolder').onclick=()=>api.folder();$('galleryNew').onclick=()=>openCover(null);$('browseCovers').onclick=()=>openCover(null);
     $('galleryImport').onclick=()=>$('importPdf').click();$('changeCover').onclick=()=>openCover(api.menuNote());
     // Narrow screens cannot fit the full placeholder, so it shortens rather than being cut off.
     const narrow=matchMedia('(max-width: 560px)'), placeholder=()=>{$('librarySearch').placeholder=narrow.matches?'Search':'Search notebooks';};
