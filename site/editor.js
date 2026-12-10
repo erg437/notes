@@ -7660,15 +7660,21 @@ window.NotesReady = (async function () {
       cameraFrame = 0;
       if (displayMode() !== 'canvas') return;
       pageSheet.style.setProperty('--canvas-width', (PAGE_WIDTH * app.camera.zoom) + 'px');
-      // The grid scales with the zoom. Zoomed out, every other dot (or line) is dropped so they never crowd; the dots grow and shrink with the zoom.
-      var gridKind = currentNote().grid, cell = window.MathpadPaperGrid.cellSize(gridKind), zoom = app.camera.zoom, every = 1;
-      while (cell * every * zoom < 14 && every < 4096) every *= 2;
-      var gridSize = cell * every * zoom;
-      var dotShift = gridKind === 'dots' ? cell * (1 - every) / 2 : 0;   // keep the dots that remain on the same spots
-      canvasScroller.style.setProperty('--canvas-grid-size', gridSize + 'px');
-      canvasScroller.style.setProperty('--canvas-grid-x', (((dotShift - app.camera.x) * zoom) % gridSize) + 'px');
-      canvasScroller.style.setProperty('--canvas-grid-y', (((dotShift - app.camera.y) * zoom) % gridSize) + 'px');
-      canvasScroller.style.setProperty('--canvas-dot', Math.min(4, Math.max(.8, zoom * 1.25)).toFixed(2) + 'px');
+      // The grid scales with the zoom, on two levels as on TLDraw's canvas. The fine level (every cell) is the lighter, smaller one: it fades out
+      // as it packs together when zoomed out. The coarse level (every 4th cell) is the darker one and always stays at full strength.
+      var gridKind = currentNote().grid, cell = window.MathpadPaperGrid.cellSize(gridKind), zoom = app.camera.zoom;
+      var fineSize = cell * zoom, coarseSize = fineSize * 4;
+      var fade = Math.min(1, Math.max(0, (fineSize - 8) / 8)), fine = fade * fade * (3 - 2 * fade);   // 0 at 8px apart, full at 16px
+      var coarseShift = gridKind === 'dots' ? cell * (1 - 4) / 2 * zoom : 0;   // keep the dots of both levels on the same spots
+      canvasScroller.style.setProperty('--canvas-grid-size', fineSize + 'px');
+      canvasScroller.style.setProperty('--canvas-grid-x', ((-app.camera.x * zoom) % fineSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-grid-y', ((-app.camera.y * zoom) % fineSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-major-size', coarseSize + 'px');
+      canvasScroller.style.setProperty('--canvas-major-x', (((coarseShift - app.camera.x * zoom)) % coarseSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-major-y', (((coarseShift - app.camera.y * zoom)) % coarseSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-minor-alpha', fine.toFixed(3));
+      canvasScroller.style.setProperty('--canvas-dot', Math.min(3.2, Math.max(.7, zoom * 1.05)).toFixed(2) + 'px');
+      canvasScroller.style.setProperty('--canvas-dot-major', Math.min(4.2, Math.max(.9, zoom * 1.45)).toFixed(2) + 'px');
       document.getElementById('resetCanvas').textContent = Math.round(app.camera.zoom * 100) + '%';
       positionNoteObjects();
       drawAll();
