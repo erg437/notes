@@ -747,3 +747,44 @@ body:not(.gallery-open) { touch-action: pan-x pan-y; }
 .example-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (hover: hover) { .example-chip:hover { background: var(--iris-soft); color: var(--iris); } }
 @media (pointer: coarse) { .example-chip { min-height: 40px; } }
+
+/* 5.36 Pages panel, calmer. The bookmark and grip buttons used to sit on every thumbnail as 40px boxes with shadows.
+   Now they appear on hover or focus, a bookmarked page keeps a small filled marker, the hint is spoken rather than
+   printed, the filters are one segmented control and the scrollbar is thin. */
+.page-rail { gap: var(--sp-2); }
+.page-rail .rail-filters { gap: 0; padding: 2px; margin-inline: var(--sp-1); width: fit-content; border-radius: 999px; background: var(--surface-muted, var(--hover)); }
+.page-rail .rail-filters button { min-height: 28px; padding: 0 var(--sp-3); border: 0; background: transparent; }
+.page-rail .rail-filters button[aria-pressed="true"] { background: var(--panel); border: 0; color: var(--ink); box-shadow: var(--elev-1); }
+.page-rail #railThumbs { scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-inline: 0; }
+.page-rail #railThumbs::-webkit-scrollbar { width: 6px; }
+.page-rail #railThumbs::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.page-rail #railThumbs::-webkit-scrollbar-button { display: none; }
+.page-rail .thumb-flag, .page-rail .thumb-grip {
+  width: 28px; height: 28px; min-width: 28px; border-radius: var(--r-sm, 6px); background: color-mix(in srgb, var(--panel) 82%, transparent); box-shadow: none;
+  top: var(--sp-3); opacity: 0; transition: opacity var(--dur-1) ease, color var(--dur-1) ease;
+}
+.page-rail .thumb-flag { right: var(--sp-3); }
+.page-rail .thumb-grip { left: var(--sp-3); }
+.page-rail .thumb-flag .icon, .page-rail .thumb-grip .icon { width: 16px; height: 16px; }
+.page-rail .thumb-row:is(:hover, :focus-within) :is(.thumb-flag, .thumb-grip), .page-rail .thumb-row.is-dragging :is(.thumb-flag, .thumb-grip) { opacity: 1; }
+.page-rail .thumb-flag[aria-pressed="true"] { opacity: 1; background: transparent; color: var(--iris); }
+@media (hover: none), (pointer: coarse) {
+  .page-rail .thumb-flag:not([aria-pressed="true"]), .page-rail .thumb-grip { opacity: .55; }
+  .page-rail .thumb-flag, .page-rail .thumb-grip { width: 36px; height: 36px; min-width: 36px; }
+}
+.page-rail .thumb-jump { padding: var(--sp-2) var(--sp-2) var(--sp-1); }
+.page-rail .thumb-paper { width: min(100%, 164px); }
+.visually-hidden.rail-hint { position: absolute; }
+/* Features that are still being built say so. */
+.tag-progress { display: inline-block; margin-left: var(--sp-2); padding: 1px 7px; border-radius: 999px; background: var(--iris-soft); color: var(--iris); font: 600 .68rem/1.5 var(--note-ui); letter-spacing: .02em; text-transform: none; vertical-align: middle; white-space: nowrap; }
+.library-navigation a.nav-link {
+  display: flex; align-items: center; gap: 11px; min-height: 39px; padding: 9px 12px; border-radius: 7px; color: var(--muted); font-size: .9rem; font-weight: 500; text-decoration: none;
+  transition: background-color .17s var(--ease-out), color .17s var(--ease-out);
+}
+.library-navigation a.nav-link .icon { width: 17px; height: 17px; flex: none; }
+@media (hover: hover) { .library-navigation a.nav-link:hover { background: var(--hover); color: var(--ink); } }
+@media (max-width: 800px) { .library-navigation a.nav-link { display: none; } }
+.guide-source { margin: 0 0 var(--sp-3); }
+.guide-source a { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--muted); font: 500 var(--fs-sm, .85rem)/1.2 var(--note-ui); text-decoration: none; }
+.guide-source a:hover { color: var(--ink); }
+.guide-source .icon { width: 16px; height: 16px; }

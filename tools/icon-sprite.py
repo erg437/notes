@@ -9,14 +9,14 @@ MAP={'book-open':'book-open','sidebar':'sidebar-simple','more':'dots-three','plu
 'trash':'trash','search':'magnifying-glass','folder':'folder','page':'file','undo':'arrow-u-up-left','redo':'arrow-u-up-right','select':'cursor',
 'pen':'pencil-simple','highlight':'highlighter','erase':'eraser','stroke':'scribble','hand':'hand','convert':'text-aa','text':'text-t',
 'shapes':'shapes','equation':'sigma','graph':'chart-line','flask':'flask','settings':'gear-six','expand':'arrows-out-simple','fit':'frame-corners',
-'study':'graduation-cap','keyboard':'keyboard','calculator':'calculator','result':'equals','table':'table','pin':'push-pin','info':'info',
+'study':'graduation-cap','keyboard':'keyboard','calculator':'calculator','maths':'math-operations','github':'github-logo','result':'equals','table':'table','pin':'push-pin','info':'info',
 'split':'square-split-horizontal','chevron':'caret-down','back':'arrow-left','next':'arrow-right','bookmark':'bookmark-simple','canvas':'infinity',
 'lasso':'lasso','copy':'copy','cut':'scissors','paste':'clipboard-text','layout':'layout','flip':'flip-horizontal','clock':'clock',
 'align':'text-align-left','list':'list-bullets','image':'image','zoom':'magnifying-glass-plus','library':'books','read':'eye','sticky':'note',
 'laser':'magic-wand','gridview':'squares-four','cover':'book','sort':'sort-ascending','upload':'upload-simple','spark':'sparkle','pages':'files',
 'check':'check','sliders':'sliders-horizontal','grip':'dots-six-vertical','user':'user-circle','cloud':'cloud','link':'arrow-square-out',
 # Filled versions, shown for the pressed tool in the toolbar (site/icon-states.js).
-'select-fill':'cursor','pen-fill':'pencil-simple','erase-fill':'eraser','hand-fill':'hand','text-fill':'text-t','shapes-fill':'shapes','equation-fill':'sigma','laser-fill':'magic-wand'}
+'select-fill':'cursor','pen-fill':'pencil-simple','erase-fill':'eraser','hand-fill':'hand','text-fill':'text-t','shapes-fill':'shapes','equation-fill':'sigma','laser-fill':'magic-wand','bookmark-fill':'bookmark-simple'}
 s=open(p).read(); done=[]; missing=[]
 def sub(m):
     name=m.group(1); ph=MAP.get(name)

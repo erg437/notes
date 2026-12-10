@@ -3,7 +3,7 @@
 
   var favourites = {
     openGraph: ['Graph', 'graph'], insertEquation: ['Equation', 'equation'],
-    insertTable: ['Table', 'table'], openMathActions: ['Calculate', 'calculator']
+    insertTable: ['Table', 'table'], openMathActions: ['Calculate', 'maths']
   };
 
   // Every result uses the same action as its menu or toolbar counterpart.
@@ -17,7 +17,7 @@
 
     ['Plot a graph', 'Maths', 'openGraph', 'graph', 'plot curve tangent axes derivative'],
     ['Insert an equation', 'Maths', 'insertEquation', 'equation', 'formula latex typeset'],
-    ['Maths actions', 'Maths', 'openMathActions', 'calculator', 'calculate simplify factor solve differentiate integrate'],
+    ['Maths actions', 'Maths', 'openMathActions', 'maths', 'calculate simplify factor solve differentiate integrate'],
     ['Insert a table', 'Insert', 'insertTable', 'table', 'cells rows columns'],
     ['Pen', 'Writing', 'pen', 'pen', 'ink handwrite draw'],
     ['Highlighter', 'Writing', 'highlighter', 'highlight', 'marker colour'],

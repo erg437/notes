@@ -134,7 +134,7 @@
         const row=elem('div','thumb-row');row.dataset.index=i;
         const link=button('Page '+(i+1),()=>{pushPage=true;api.jump(i);markPage();if(window.innerWidth<650)toggleRail(false);},null,'thumb-jump');
         const preview=elem('canvas','thumb-paper');preview.dataset.page=i;preview.width=304;preview.height=Math.round(304*1100/NotesPaperGeometry.logicalWidth(note));link.prepend(preview);
-        const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{api.bookmark(i,!marked);rail(true);},'bookmark','thumb-flag icon-button');
+        const flag=button(marked?'Remove bookmark':'Bookmark page',()=>{api.bookmark(i,!marked);rail(true);},marked?'bookmark-fill':'bookmark','thumb-flag icon-button');
         flag.setAttribute('aria-pressed',String(marked));flag.setAttribute('aria-label',marked?'Remove bookmark from page '+(i+1):'Bookmark page '+(i+1));flag.disabled=app.readOnly;
         const grip=elem('span','thumb-grip');grip.append(icon('grip'));grip.title='Drag to move this page';grip.setAttribute('aria-hidden','true');
         row.append(link,flag);if(!app.readOnly&&!railFilter&&count>1)row.append(grip);wrap.append(row);if(thumbObserver)thumbObserver.observe(preview);else api.thumbnail(note,i,preview);
