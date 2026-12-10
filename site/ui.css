@@ -410,6 +410,7 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .turn-stage *, .floating-tools .nt-cell, .floating-tools .nt-cell *, #toast { animation: none !important; transition: none !important; }
+  .panel, .floating-tools .panel { transition: none !important; }
 }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 :root[data-motion="off"] :is(.turn-stage, .floating-tools) *, :root[data-motion="off"] #toast { animation: none !important; transition: none !important; }

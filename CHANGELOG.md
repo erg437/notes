@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.39.1 (10 Dec 2026) · reduced-motion fix
+### Fixed
+- With reduced motion on, `.panel` menus have no transition again (P7 failed on `noteMenu` after 5.39 stopped blanket-removing toolbar transitions).
+
 ## 5.39 (10 Dec 2026) · notebook and tool animation, curved pages, canvas dots, pen strip
 ### Added
 - **Canvas dots scale with the zoom** (`editor.js` `requestCameraUpdate`, `app.css`). `--canvas-dot` is `zoom × 1.25` px clamped to .8–4; spacing doubles until it is at least 14 px, and dots keep their original positions (`dotShift`), so snap-to-grid agrees. Lines and squares thin out the same way. X40.
