@@ -671,12 +671,13 @@
         <button class="quiet-button" type="button" role="tab" id="tab-guideObjects" data-guide="guideObjects" aria-controls="guideObjects" aria-selected="false" tabindex="-1">Objects</button>
         <button class="quiet-button" type="button" role="tab" id="tab-guideMaths" data-guide="guideMaths" aria-controls="guideMaths" aria-selected="false" tabindex="-1">Maths</button>
         <button class="quiet-button" type="button" role="tab" id="tab-guideNotes" data-guide="guideNotes" aria-controls="guideNotes" aria-selected="false" tabindex="-1">Notebook</button>
+        <button class="quiet-button" type="button" role="tab" id="tab-guideCanvas" data-guide="guideCanvas" aria-controls="guideCanvas" aria-selected="false" tabindex="-1">Canvas</button>
         <button class="quiet-button" type="button" role="tab" id="tab-guideVersions" data-guide="guideVersions" aria-controls="guideVersions" aria-selected="false" tabindex="-1">Version log</button>
       </nav>
       <section class="guide-section" id="guideWriting" role="tabpanel" aria-labelledby="tab-guideWriting" tabindex="0">
         <h3>Writing &amp; erasing</h3>
         <dl>
-          <div><dt>Toolbar</dt><dd>Choose Customise toolbar (the sliders button at the end of the toolbar) to drag tools into the order you want, add more from the tray and remove the ones you do not use. Tools that do not fit move into More. Picking Pen, Eraser, Select and other tools opens their options; tap the active tool again to close them, or hold a tool to open them. Press F8, or choose Hide toolbar in the notebook menu, to hide the toolbar and bring it back. Put it at the top, bottom, left or right in Settings → Toolbar.</dd></div>
+          <div><dt>Toolbar</dt><dd>Open Customise toolbar (the sliders button at the end of the toolbar) to reorder tools by dragging, add tools from the tray or remove ones you do not use. Tools that do not fit move into More. Tap Pen, Eraser, Select or another tool to open its options; tap it again to close them, or hold it to open them. Press F8, or choose Hide toolbar in the notebook menu, to hide or show the toolbar. Set its position (top, bottom, left or right) in Settings → Toolbar.</dd></div>
           <div><dt>Pen &amp; highlighter</dt><dd>Pen options hold colour, width and style. Highlighter also has opacity; add it to the toolbar from the tray in Customise toolbar.</dd></div>
           <div><dt>Eraser &amp; pen button</dt><dd>Whole stroke greys out items until you release. Precision cuts through ink. Its outline shows the area under the eraser. Both can remove inserted objects. In Settings → Pen, set your default eraser and choose what Button 1 does while held.</dd></div>
           <div><dt>Draw &amp; hold</dt><dd>Draw a shape in one stroke and pause with the tip down. Then drag to resize or flip it. Lift the pen to keep writing. Use the two switches in Shapes to align drawn polygons or lock lines and arrows to horizontal and vertical. Set the delay for Draw &amp; Hold in Settings → Pen.</dd></div>
@@ -707,11 +708,23 @@
         <h3>Notebook &amp; pages</h3>
         <dl>
           <div><dt>Page layout &amp; zoom</dt><dd>Choose Page layout in the notebook menu (···): Vertical scrolls down, Horizontal scrolls sideways, and Book shows two facing pages you turn by dragging a corner or with the arrow keys. Pinch or Ctrl-scroll to zoom. The layout and zoom are saved with the notebook.</dd></div>
-          <div><dt>Navigate your work</dt><dd>Find an action with Ctrl or Cmd + K. Tap the page number to go to a page, open bookmarks, or change, clear or delete this page. The Pages panel shows every page; drag a thumbnail to move a page, or press Alt and an arrow key. _notes adds up to five blank pages after your last used page. In the Library, use New notebook for any layout or an infinite canvas, Import PDF for a PDF, and + beside Folders for a folder.</dd></div>
+          <div><dt>Find an action</dt><dd>Press Ctrl or Cmd + K to search for any action. Tap the page number to go to a page, open bookmarks, or change, clear or delete the current page.</dd></div>
+          <div><dt>Pages panel</dt><dd>The Pages panel shows every page. Drag a thumbnail to move a page, or press Alt and an arrow key. _notes adds up to five blank pages after your last used page.</dd></div>
+          <div><dt>Library</dt><dd>Choose New notebook for any page layout or an infinite canvas, Import PDF for a PDF, and + beside Folders for a new folder.</dd></div>
           <div><dt>PDF pages</dt><dd>Drop a PDF onto a notebook with pages, or choose Insert a PDF here from the page number. Existing pages and their writing move down. Turn on Select and convert PDF text in Settings → Labs. Use Select → Object to drag across or box in printed words, then choose Convert for Writing or LaTeX, or Copy PDF text. Use Lasso to select your ink on a PDF.</dd></div>
           <div><dt>Second notebook</dt><dd>Open a notebook’s options and choose Open second notebook. Pick another notebook to see beside it, or choose Edit this notebook to swap sides.</dd></div>
           <div><dt>Folders &amp; backups</dt><dd>Notebooks start in Unsorted and can move to any folder. Use Back up notebook in Settings → Notes to export the notebooks saved in this browser.</dd></div>
           <div><dt>Settings</dt><dd>Search for a setting by name or related word. Labs holds features that are still being finished: algebra, Reveal working, data plots, Physics and Chemistry, Auto handwriting and PDF text. One switch turns them all on or off.</dd></div>
+        </dl>
+      </section>
+      <section class="guide-section" id="guideCanvas" role="tabpanel" aria-labelledby="tab-guideCanvas" tabindex="0" hidden>
+        <h3>Infinite canvas</h3>
+        <dl>
+          <div><dt>Start a canvas</dt><dd>In the Library, choose New notebook and pick the infinite canvas layout. A canvas has no page edges, so you can write in any direction.</dd></div>
+          <div><dt>Zoom</dt><dd>Zoom from 10% to 800%. Use the − and + buttons in the zoom strip, pinch on a touch screen, or hold Ctrl (⌘ on a Mac) and scroll. Choose the percentage to return to 100%.</dd></div>
+          <div><dt>Move around</dt><dd>Scroll with a mouse or trackpad to move around the canvas. Hold Space and drag to pan.</dd></div>
+          <div><dt>Paper</dt><dd>Choose Paper in the notebook options: Grid, Lined, Dots or Blank. Dots and grid keep darker marks every fourth cell. The lighter marks between them fade as you zoom out, so the paper stays calm at every zoom.</dd></div>
+          <div><dt>Overview</dt><dd>The zoom strip shows a small picture of your writing, with a frame for the part of the canvas on screen.</dd></div>
         </dl>
       </section>
       <section class="guide-section" id="guideVersions" role="tabpanel" aria-labelledby="tab-guideVersions" tabindex="0" hidden>
