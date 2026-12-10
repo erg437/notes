@@ -2,31 +2,39 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
-## 5.44.2 (11 Dec 2026) · more room to write when zoomed out
+**Version numbers.** A whole number marks a big release (12.0), a second number a smaller one (12.1) and a third a tiny fix (12.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 12.2 in 12.3, and `docs/VERSIONS.md` lists every old number beside its new one.
+
+## 12.3 (11 Dec 2026) · canvas guide and consistent version numbers
+### Improved
+- **Guide.** A new **Canvas** tab covers starting an infinite canvas, the 10% to 800% zoom, moving around, the Paper choices, the fading grid and the overview picture. The Toolbar entry is shorter and the long Navigate entry in Notebook is split into Find an action, Pages panel and Library.
+### Changed
+- **Version numbers.** The log and this changelog follow one rule: big releases are X.0, smaller ones X.1, tiny fixes X.X.1. Releases 1.0 to 5.3.6 already followed it. The releases from 5.4 to 5.44.2, which had all been 5.x, were renumbered 6.0 to 12.2 (the seven big ones are 6.0, 7.0, 8.0, 9.0, 10.0, 11.0 and 12.0). The old number of each release is in `docs/VERSIONS.md`. The version chip's marker shows again for everyone, because the number changed.
+
+## 12.2 (11 Dec 2026) · more room to write when zoomed out
 ### Improved
 - **Zoom out to 10%.** The infinite canvas zooms out to 10%, down from 25%, so more of the page fits on screen. The limits in `zoomPaper`, the fit calculation and the saved-camera load all change together. Zoom in still goes to 800%.
 - **Grid at every zoom.** The grid now has four levels, each four times the one before (every cell, every 4th, 16th and 64th). A level fades in as its spacing opens to 16 px and fades out once it is wider than about 1500 px, so at 10% the marks are 35 px and 141 px apart rather than crowding. `editor.js` sets `--canvas-size-N`, `--canvas-x-N`, `--canvas-y-N` and `--canvas-a-N` for N = 0 to 3; `app.css` draws the levels. The old `--canvas-grid-*`, `--canvas-major-*` and `--canvas-minor-alpha` names are gone. X40 reads the new names.
-- Version bump to 5.44.2 for the service worker cache.
+- Version bump to 12.2 for the service worker cache.
 
-## 5.44.1 (11 Dec 2026) · more zoom on the canvas
+## 12.1.1 (11 Dec 2026) · more zoom on the canvas
 ### Improved
-- **Canvas zoom range.** The infinite canvas zooms in to 800%, up from 400%. This covers the zoom buttons, the pinch and wheel gestures, Fit, and a saved view restoring its zoom (`editor.js`: the clamps in `zoomPaper`, the fit calculation and the saved-camera load). The minimum stays at 25%, so the grid never gets too crowded when zoomed out. Version bump to 5.44.1 for the service worker cache.
+- **Canvas zoom range.** The infinite canvas zooms in to 800%, up from 400%. This covers the zoom buttons, the pinch and wheel gestures, Fit, and a saved view restoring its zoom (`editor.js`: the clamps in `zoomPaper`, the fit calculation and the saved-camera load). The minimum stays at 25%, so the grid never gets too crowded when zoomed out. Version bump to 12.1.1 for the service worker cache.
 
-## 5.44 (11 Dec 2026) · canvas grid fades with zoom
+## 12.1 (11 Dec 2026) · canvas grid fades with zoom
 ### Improved
 - **Infinite canvas grid.** Dots, grid and lined papers draw two levels, as TLDraw does. Every fourth cell is darker and always stays at full strength. The lighter, smaller cells between them fade out continuously as you zoom out, between 16 px and 8 px apart on screen, and fade back in when you zoom in. This replaces the old step where every other dot or line was dropped. `editor.js` sets `--canvas-minor-alpha` and the coarse spacing; `app.css` draws both levels. X40 checks the coarse spacing stays at 14 px or more and that the fine level's alpha falls when zoomed out.
-- **Cache.** `sw.js` VERSION and the `?v=` numbers move to 5.44, so browsers that already have the app fetch the new canvas code instead of an older cached copy.
+- **Cache.** `sw.js` VERSION and the `?v=` numbers move to 12.1, so browsers that already have the app fetch the new canvas code instead of an older cached copy.
 
-## 5.43.2 (11 Dec 2026) · overview ink
+## 12.0.2 (11 Dec 2026) · overview ink
 ### Fixed
 - **Overview map ink on dark paper.** `overview-map.js` drew each stroke in `stroke.color` without resolving automatic ink, so `#202b49` stayed navy on a dark palette. It now calls `api.ink()`, which is `inkForPaper()` for the current paper, the same resolver the page uses (editor.js). The picture's cache key includes that resolved ink, and a MutationObserver on the root element repaints it when the palette changes. X52.
 
-## 5.43.1 (11 Dec 2026) · thin, centred docks
+## 12.0.1 (11 Dec 2026) · thin, centred docks
 ### Changed
 - Side pen and highlighter options return to one thin strip with one colour column and a vertical width slider.
 - Side subdocks align with the middle of the main dock and keep within the viewport. Close buttons, switches and option controls align down the centre, including laser and text controls.
 
-## 5.43 (10 Dec 2026) · a more fluid workspace
+## 12.0 (10 Dec 2026) · a more fluid workspace
 ### Improved
 - **Notebook desk.** A quieter mast puts the title and cover first. Wide screens have direct zoom and fit controls. Phones retain page arrows in a dedicated row. The blank-page prompt is one compact group.
 - **Pen options and Pages.** Beside a vertical toolbar, pen swatches use a shorter grid with a live stroke preview and horizontal width control. Pages offers Add page, a count and predictable keyboard focus after bookmarking, and leaves room for the dock on wider layouts.
@@ -35,13 +43,13 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - **Motion.** Menus, dialogs, pickers, tool options and the Pages panel have short entry and exit transitions. The cover transition follows the actual card, and the writing surface stays in place while the editor opens. System and in-app motion preferences are respected.
 - **Toolbar and Library rendering.** Toolbar overflow is measured in one pass. Library cards and folder controls are reused when their contents are the same. Tool arrangement uses stationary drag targets and feedback on input.
 
-## 5.42.1 (10 Dec 2026) · glide adds no page
+## 11.16.1 (10 Dec 2026) · glide adds no page
 ### Fixed
-- **Extra page after a glide.** `paintScrolledPages()` adds a page when you scroll down to within 180 px of the end; the 5.42 page glide scrolled frame by frame, so reaching the last page (arrow or Add a page at the end) could add another. Auto-extension is skipped while `pageGlideFrame` is set; `lastScroll` is updated when the glide settles. Caught by E3 at 820 px (4 thumbnails for 3 pages).
+- **Extra page after a glide.** `paintScrolledPages()` adds a page when you scroll down to within 180 px of the end; the 11.16 page glide scrolled frame by frame, so reaching the last page (arrow or Add a page at the end) could add another. Auto-extension is skipped while `pageGlideFrame` is set; `lastScroll` is updated when the glide settles. Caught by E3 at 820 px (4 thumbnails for 3 pages).
 ### Tests
-- X29 checks the side strip is level with the toolbar's top and within its length (5.42 behaviour) instead of centred; X48 also checks the page count.
+- X29 checks the side strip is level with the toolbar's top and within its length (11.16 behaviour) instead of centred; X48 also checks the page count.
 
-## 5.42 (10 Dec 2026) · motion that shows what changed
+## 11.16 (10 Dec 2026) · motion that shows what changed
 ### Improved
 - **Page arrows glide.** `jumpToPage()` eases the scroll over 260 ms (cubic out) for a move of up to 1.6 pages in vertical and horizontal layouts, via `glidePage()`; `stopBoardMotion()` cancels it, and `stepLeaf()` counts from the target while a glide runs. Off when `boardMotionEnabled()` is false. X48.
 - **Menus grow from their trigger.** `placePanel()` sets the panel's `transform-origin` to the trigger's centre (`setPanelOrigin()`), from the layout box rather than the scaled rectangle. The Add tools tray scales from the bar's side instead of always sliding up. X49.
@@ -49,7 +57,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - **Tool icon spring only on choice.** `tool-pop` runs on `.just-chosen`, added by a click on a toolbar tool, instead of on every re-render of the selected tile.
 - **Settings category fade and Notebook details unfold** use a new `pane-in` (4 px, 160 ms; opacity only under reduced motion). X50.
 
-## 5.41 (10 Dec 2026) · menus, strips and settings
+## 11.15 (10 Dec 2026) · menus, strips and settings
 ### Fixed
 - **Library notebook menu.** `updateNoteMenu()` forced Notebook details open in the Library and the Library CSS hid its summary, so the menu was about 450 px tall and reached the Library heading. Details are now collapsed by default with the summary visible (notebook-editor.css), and a `toggle` listener re-places the open menu so it stays against its trigger and inside the viewport. X43.
 - **Add tools tray over the tool strip.** `floating.is-customising` (toolbar.js) hides `#activeToolDock` and `#textDock` while customising. `placeTray()` now places the tray from the bar's rectangle and clamps it into the viewport on every side; width 460 px max. X44.
@@ -60,16 +68,16 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ### Tests
 - X43 to X47 added; N2 opens Notebook details before pinning.
 
-## 5.40 (10 Dec 2026) · pen strip colours
+## 11.14.2 (10 Dec 2026) · pen strip colours
 ### Improved
 - **Option strips use the toolbar's accent.** `#activeToolDock` and `#textDock` had their own neutral `--iris` / `--iris-soft` (notebook-editor.css), so the chosen Pen / Highlighter tile, the slider and the checkboxes were grey beside the toolbar's tinted tile. They now take the theme's accent (`--accent*`, defined on `:root` and `#floatingTools`). Notebook menus and dialogs stay neutral. X42.
 - **Colour picker.** `#colourWheel` is a 24 px conic ring (22 px on a side toolbar) with the current ink in the centre, replacing the second large circle that duplicated the first swatch. Swatches get a hairline; the chosen swatch ring uses the text colour so a dark ink shows on a dark theme.
 
-## 5.39.1 (10 Dec 2026) · reduced-motion fix
+## 11.14.1 (10 Dec 2026) · reduced-motion fix
 ### Fixed
-- With reduced motion on, `.panel` menus have no transition again (P7 failed on `noteMenu` after 5.39 stopped blanket-removing toolbar transitions).
+- With reduced motion on, `.panel` menus have no transition again (P7 failed on `noteMenu` after 11.14 stopped blanket-removing toolbar transitions).
 
-## 5.39 (10 Dec 2026) · notebook and tool animation, curved pages, canvas dots, pen strip
+## 11.14 (10 Dec 2026) · notebook and tool animation, curved pages, canvas dots, pen strip
 ### Added
 - **Canvas dots scale with the zoom** (`editor.js` `requestCameraUpdate`, `app.css`). `--canvas-dot` is `zoom × 1.25` px clamped to .8–4; spacing doubles until it is at least 14 px, and dots keep their original positions (`dotShift`), so snap-to-grid agrees. Lines and squares thin out the same way. X40.
 - **Notebook arrival.** The canvas rises 14 px and fades in (380 ms), the header settles, the toolbar grows from its edge. **Tool choice.** The selected tile tints in and its icon springs (`tool-pop`); the options for the new tool fade up.
@@ -81,7 +89,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ### Fixed
 - The *in progress* tag is removed from the Account tab in Settings (kept on the Google account heading). X31.
 
-## 5.38 (10 Dec 2026) · one motion style, calmer notebook header
+## 11.13 (10 Dec 2026) · one motion style, calmer notebook header
 ### Improved
 - **One motion style in the notebook** (`ui.css`). Anchored menus use `grow-in` (scale .96 from their own corner, 160 ms), the options strip and text strip use `dock-in` with the origin on the toolbar's edge, dialogs use `rise-in` (8 px, 220 ms), the Pages panel uses `edge-in`. All use `--ease-out`, opacity and scale/translate only, and are removed by reduced motion and the Motion setting. Strip, Pages and menu buttons share one press (scale .95). Opening a notebook fades the canvas in over 240 ms (`editor-arriving`, removed after 320 ms).
 - **Options strip** shares the toolbar's surface: no border, 14 px corner, `--elev-2`.
@@ -89,7 +97,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ### Tests
 - X38 (motion names and reduced motion), X39 (header fits, strip surface).
 
-## 5.37 (10 Dec 2026) · overview map, Maths actions, handwriting
+## 11.12 (10 Dec 2026) · overview map, Maths actions, handwriting
 ### Added
 - **Overview map for the infinite canvas** (`overview-map.js`). A 164 × 112 picture of the strokes and objects with a rectangle for the visible area, − / % / + buttons and a fold button (remembered). The picture is drawn when the content changes; moving the view only moves the rectangle. A press or drag moves the view (the picture holds still while dragging); the percentage fits everything; arrow keys pan when the map is focused. It sits bottom-left of the canvas, bottom-right when a side toolbar is there, and above a bottom toolbar. Hidden in paged notebooks, the Library and print.
 - **Corrective strokes in handwriting.** `splitCorrections` leaves out scribbles (dense zigzags covering earlier strokes) and strikes (long level lines through the middle of earlier strokes) when reading. A minus or fraction bar beside or between marks is kept. The left-out strokes are still replaced with the rest, and a toast says how many were left out.
@@ -99,9 +107,9 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - **Library motion.** Notebooks rise in (staggered) when the Library opens or the view changes, lift on hover and press.
 ### Fixed
 - `NotesNotebookStorage.save` without a hint writes every notebook again (the editor passes the current notebook as a hint); the notebook fingerprint now includes short lists and small objects.
-- X35–X37 fail on 5.36 and pass. X30 allows the touch sizes.
+- X35–X37 fail on 11.11 and pass. X30 allows the touch sizes.
 
-## 5.36 (10 Dec 2026) · faster saving, pen fix, calmer Pages panel
+## 11.11 (10 Dec 2026) · faster saving, pen fix, calmer Pages panel
 ### Fixed
 - **Saving got slower with every notebook.** `notebook-storage.js` serialised and rewrote the whole library as one record on every save (about 400 ms per stroke with 60 heavy notebooks). Library format 2 stores the folders and notebook order in the root record and each notebook as its own record in a new `notes` object store (database version 2). A save sends only the notebooks whose fingerprint changed, plus the one being edited, and removes deleted ones, in one transaction in the worker. Older libraries are read as before and rewritten into the new layout by the first save. After a failed write the next save writes everything. Same 60-notebook test: long tasks 5 × ~400 ms → one 213 ms migration then ~70 ms.
 - **The pen could drag the page instead of writing.** A pen touching the desk around a sheet or an inserted object in the infinite canvas was taken by the browser as a scroll (`touch-action: pan-y`). The page now sets `touch-action: none` while a pen has been seen near (`body.pen-near`, cleared after 1.8 s or when a finger lands), and a pen that reports button 1 no longer starts a page pan.
@@ -113,62 +121,62 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - **README** is shorter.
 ### Added
 - GitHub link in the Library menu and the Guide. "in progress" tags on the Account tab and the Google account heading.
-- X30–X34 fail on 5.35 and pass.
+- X30–X34 fail on 11.10.1 and pass.
 
-## 5.35 (10 Dec 2026) · narrower, centred option strips
+## 11.10.1 (10 Dec 2026) · narrower, centred option strips
 ### Improved
 - **The pen strip beside a side toolbar is 56 px, the width of the toolbar** (it was 62 px): colour swatches 22 px (two columns, 48 px), pen style 44 px, horizontal padding 4 px. The tool switch, colours, pen colour, size slider and pen style share one centre line (X29).
 - **Strips are centred on the toolbar.** `placeSideDock` placed a strip on the pressed tool and clamped it to the top, which pushed the tall pen strip to the top of the screen (150 px off the toolbar's centre). It is now centred on the toolbar, and the text options column is centred the same way.
 - **Laser strip** 104 px → 80 px: its mode select is labelled Trail (Settings still says Fading stroke), its labels wrap, and the Fade select has room for its arrow.
-- X29 fails on 5.34 (62 px wide, 150 px off the centre) and passes.
+- X29 fails on 11.10 (62 px wide, 150 px off the centre) and passes.
 
-## 5.34 (10 Dec 2026) · icons, motion and phone folders
+## 11.10 (10 Dec 2026) · icons, motion and phone folders
 ### Improved
 - **Filled icon for the active tool.** `i-<name>-fill` symbols (Phosphor fill weight) for select, pen, eraser, hand, text, shapes, equation and magic wand are in the sprite (`tools/icon-sprite.py` builds them; no existing symbol changed). `icon-states.js` swaps a toolbar button's `<use>` to its filled symbol while it is pressed or expanded, using a MutationObserver on `aria-pressed`/`aria-expanded`.
 - **Menu icons.** Rename and Delete in the folder ⋯ menu have icons, like the other menus.
 - **Motion.** `--ease-out` and `--turn` are now `cubic-bezier(.23, 1, .32, 1)`, with `--ease-in-out` and `--ease-drawer` added and `--dur-3`. Library navigation buttons and folder ⋯ buttons press in (`scale .98`), the selection tick presses in and pops (`tick-pop`, off with reduced motion). Only transform, colour and opacity change.
 - **Phone Library.** At 800 px and narrower the navigation wraps (`flex-wrap`), so folders are no longer off to the right of a horizontal scroll (X27: 4 folder rows inside the 390 px screen; before, the row scrolled).
 - **Equation examples.** An empty field in the Insert an equation dialog offers Fraction, Power and Root, in Maths input or LaTeX; they hide once there is text (X28).
-- X26 (filled icon follows the pressed tool), X27 and X28 fail on 5.33 and pass.
+- X26 (filled icon follows the pressed tool), X27 and X28 fail on 11.9 and pass.
 
-## 5.33 (10 Dec 2026) · rename folders from the Library
+## 11.9 (10 Dec 2026) · rename folders from the Library
 ### Added
 - **Rename folder** in the Library's folder ⋯ menu. It opens the existing folder dialog; when the dialog closes the Library re-renders, and if the renamed folder was the one being viewed the view follows its new name. X25 covers Move to (empty folders listed, "Move 1 to…"), rename of the open folder, and delete returning to All notebooks.
 
-## 5.32 (10 Dec 2026) · side toolbar options stand up
+## 11.8 (10 Dec 2026) · side toolbar options stand up
 ### Improved
 - **Text options beside a side toolbar.** With the toolbar on the left or right (and the dock open, and room for it), `positionTextDock` puts the text dock next to the toolbar as a 176 px column (`side-text-dock`), aligned with the toolbar's top, instead of a bar centred along the bottom. Typeface and size, emphasis and colour, and paragraph controls are separate stacked groups; Done is full width. Top and bottom toolbars are unchanged (`toolbar.css`).
 - **Maths menu beside a side toolbar.** Table, Equation, Graph and Maths actions are a 196 px list, one item per row with the icon beside its label (it was one row of four with the icon above the label).
 - **Library.** The Move to placeholder shows the count ("Move 2 to…"), and the folder ⋯ button is 44 px on touch screens.
-- X24 checks the text options are a column beside the toolbar and the Maths menu is one item per row; it failed on 5.31.1 (the text dock was 673×40 px, 228 px away from the toolbar).
+- X24 checks the text options are a column beside the toolbar and the Maths menu is one item per row; it failed on 11.7.1 (the text dock was 673×40 px, 228 px away from the toolbar).
 
-## 5.31.1 (10 Dec 2026) · simpler folder list
+## 11.7.1 (10 Dec 2026) · simpler folder list
 ### Removed
-- The **All folders** entry added in 5.31. It showed the same notebooks as All notebooks. The Folder options button stays removed.
+- The **All folders** entry added in 11.7. It showed the same notebooks as All notebooks. The Folder options button stays removed.
 
-## 5.31 (10 Dec 2026) · All folders
+## 11.7 (10 Dec 2026) · All folders
 ### Added
 - **All folders** in the Library's folder list, above Unsorted. It shows every notebook, whatever folder it is in (`allFolders` view in `library.js`).
 ### Removed
 - The **Folder options** button in the Library's folder section. Deleting a folder is in each folder's ⋯ menu, so it was redundant.
 
-## 5.30.1 (10 Dec 2026) · tidier folder menu
+## 11.6.1 (10 Dec 2026) · tidier folder menu
 ### Fixed
 - The ⋯ button beside each folder showed its accessible label ("Options for Meth") as visible text. The label is still announced to screen readers, but it is now clipped out of view (`.library-navigation .folder-more span`).
 
-## 5.30 (10 Dec 2026) · folders you can delete and move into
+## 11.6 (10 Dec 2026) · folders you can delete and move into
 ### Fixed
 - **Move to only listed Unsorted and folders that already held a notebook.** The Library built the list from `api.folders()` with no argument, so the saved folder list (`app.folders`) was ignored. It now passes the saved list (`library.js`). Verified: folders Meth and M appear in Move to before they hold any notebook.
 ### Added
 - **Delete folder from the Library.** Each folder (except Unsorted) has a ⋯ button in the sidebar that opens a menu with Delete folder. The delete asks first, moves the folder's notebooks to Unsorted, and leaves the folder's view if you were in it. The deletion is shared with the notebook editor's folder menu (`deleteFolderNamed`). Rename is not in this menu yet.
 - Styles for the folder rows and ⋯ button in `studio.css`.
 
-## 5.29.1 (10 Dec 2026) · quick multi-select for notebooks
+## 11.5 (10 Dec 2026) · quick multi-select for notebooks
 ### Added
 - Select notebooks from their Library cards in cover or list view. Selection can be cleared or applied to all notebooks currently shown, including filtered search, folder and Pinned views.
 - Move selected notebooks to an existing folder, pin or unpin them together, or delete them in one confirmed action. Deleted notebooks and their pages use the existing Recently deleted and restore flow.
 
-## 5.29 (3 Dec 2026) · responsive saves and lighter notebook rendering
+## 11.4 (3 Dec 2026) · responsive saves and lighter notebook rendering
 ### Fixed
 - Large-library autosaves no longer recursively clone the whole notebook collection twice on the interface thread. A local background worker decodes and commits snapshots using the existing IndexedDB object format, atomic revision check and durable completion signal. Browsers that block workers retain a compatible save fallback.
 - Saving still captures each call's data, preserves queued edits and rejects stale-tab writes. The old local copy is released only after the expanded save commits. The worker is included in the offline app cache.
@@ -178,20 +186,20 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - Autosaving refreshes visible page previews without rebuilding the Pages sidebar. The hidden legacy note list no longer updates behind the Library interface.
 - Added a reproducible large-library responsiveness probe and regression checks for worker saves, blocked-worker fallback, queued snapshots and preview retention.
 
-## 5.28.2 (1 Dec 2026) · flicks glide again, pen recovery
+## 11.3.2 (1 Dec 2026) · flicks glide again, pen recovery
 ### Fixed
-- **No free scroll after a finger flick** on a machine whose system asks for reduced motion (Windows sets this when animations are off). 5.23.10 gated the glide on `prefers-reduced-motion`; momentum after a flick is what touch scrolling does, not decoration, so the glide now follows only the app's Interface motion setting, and a flick counts if the finger lifts within 120 ms of its last move (was 100). Wheel easing still respects the system setting. X23 flicks with `reducedMotion: 'reduce'`: no glide on 5.28.1, 261 px of glide now.
+- **No free scroll after a finger flick** on a machine whose system asks for reduced motion (Windows sets this when animations are off). 10.6.10 gated the glide on `prefers-reduced-motion`; momentum after a flick is what touch scrolling does, not decoration, so the glide now follows only the app's Interface motion setting, and a flick counts if the finger lifts within 120 ms of its last move (was 100). Wheel easing still respects the system setting. X23 flicks with `reducedMotion: 'reduce'`: no glide on 11.3.1, 261 px of glide now.
 - **A pen that stops writing.** A stroke whose pointer ended without the page hearing of it (`activePointerId` left set) made `beginStroke` ignore every later press. `releaseDeadPointer` now checks that the active pointer still holds capture on the canvas or the writing strip, and clears it when not.
 ### Added
 - Touch diagnostics log `pan` (why a non-touch pointer started a scroll: button, buttons, tool, read mode, space key, barrel scroll), `pen-skipped` (why a pen press was ignored) and `pointer-reset`, button and pressure on every pointer-down, and the system's reduced-motion setting in the panel. The cause of a pen that acts like a finger was not found; if it was the browser reporting the pen as touch the log will show `touch` for the pen's presses.
 
-## 5.28.1 (1 Dec 2026) · Graph information polish
+## 11.3.1 (1 Dec 2026) · Graph information polish
 ### Improved
 - Section headings in the dialog and the table are small uppercase labels in a heavier weight, so they read apart from the row labels, which are a size larger and muted. Rows have light dividers; vertical alignment is on the text baseline.
 - The inserted table's title row is emphasised, its section rows no longer have a fill (they keep the rule above them), and numbers no longer use tabular figures.
 - ∪ pieces of a domain or range stay on one line when they fit (`.graph-information-value.is-piece`), wrapping at a ∪ only when needed, with a thin space after the ∪. Dialog maths is no longer scaled up by MathJax's default.
 
-## 5.28 (1 Dec 2026) · exact Domain and Range, quieter graph summaries
+## 11.3 (1 Dec 2026) · exact Domain and Range, quieter graph summaries
 ### Improved
 
 - Domain and Range lead Graph information. Range unions continuous-piece images from critical values, one-sided endpoint limits and attained endpoints, retaining excluded values, jump gaps and isolated points. Standard periodic curves use repeating extrema; quadratic relation projections include circles.
@@ -203,7 +211,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - Removed the fixed “Analysis domain” claim and estimated y-value bounds. Empty feature rows are omitted from inserted tables.
 - Summary typography scales with the page, wraps at tablet widths and prints with readable ink in Paper and Midnight. Notebook storage and existing object formats are unchanged.
 
-## 5.27 (30 Nov 2026) · global graph information and cleaner maths
+## 11.2 (30 Nov 2026) · global graph information and cleaner maths
 ### Improved
 
 - Graph information analyses the real domain independently of the plot. Polynomial roots use coefficient bounds, standard invertible expressions are solved directly, and periodic curves use repeating families. Intervals extend to infinity and summary tables record the domain.
@@ -214,7 +222,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - Solve and graph information share polynomial root isolation. Exact zero roots display as zero, while distinct tiny nonzero roots stay separate.
 - Displayed maths moves negative terms into subtraction and pulls minus signs out of fractions.
 
-## 5.26 (30 Nov 2026) · graph information and summary tables
+## 11.1 (30 Nov 2026) · graph information and summary tables
 ### Improved
 
 - Open Graph information from a preview or a placed graph. It lists intercepts, maxima and minima, stationary and other inflection points, derivatives, intervals and asymptotes. Insert the useful rows as an editable notebook table.
@@ -224,7 +232,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 - Graph markers and summaries use zero for confirmed axis crossings while keeping genuinely small nonzero values.
 
-## 5.25 (30 Nov 2026) · notebook code overhaul
+## 11.0 (30 Nov 2026) · notebook code overhaul
 ### Changed
 
 - Moved ink rendering, paper zoom, maths input and graph rendering out of the editor into focused modules.
@@ -234,17 +242,17 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 - Horizontal page navigation uses one keyboard handler. PDF and image deletion now finishes in a single transaction, and backups capture notebook contents before loading attachments.
 
-## 5.24 (30 Nov 2026): more room for notes and clearer Google sign-in
+## 10.7 (30 Nov 2026): more room for notes and clearer Google sign-in
 ### Improved
 - Larger libraries use IndexedDB on this device. The notebook collection moves as one transaction and the existing copy stays in place until that write succeeds. Account shows browser storage use and offers a downloadable backup.
 - Google sign-in handles slow loading and popup errors, checks Drive permission, and verifies that Reconnect uses the original account. Sync waits for the local library to save and reports session expiry separately from Google setup errors.
 
-## 5.23.11 (30 Nov 2026): smoother pinch release
+## 10.6.11 (30 Nov 2026): smoother pinch release
 ### Fixed
 - The notebook holds the last painted pinch frame until the new zoom and scroll position settle and the visible ink and PDF tiles are ready. The final view replaces it without a fade.
 - A fresh gesture takes over immediately. Browsers without viewport snapshots paint the resized page and ink together.
 
-## 5.23.10 (29 Nov 2026): smoother notebook scrolling
+## 10.6.10 (29 Nov 2026): smoother notebook scrolling
 ### Fixed
 - A new drag, wheel input or page navigation takes over from a settling zoom or touch flick, so the view no longer fights the next gesture.
 - Horizontal dragging keeps the same axis at fit. Zoomed pages can pan in both directions. Scrolling a paged notebook no longer marks it as edited.
@@ -253,54 +261,54 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - Wheel steps ease sideways in Horizontal, and the wheel turns one spread per gesture in Book at fit. Native vertical and trackpad scrolling keep their normal behaviour.
 - The editor keeps existing ink and PDF tiles as the pages move, updating the visible set as needed and reusing the raster for each PDF tile.
 
-## 5.23.9 (29 Nov 2026): pinch settles where you pinched
+## 10.6.9 (29 Nov 2026): pinch settles where you pinched
 ### Fixed
-- **Letting go of a pinch jumped the view elsewhere** (5.23.8). The live zoom was right, but the commit measured the page with `getBoundingClientRect` straight after removing the transform and changing the width; this browser kept reporting the old (still scaled) geometry for a few frames, so the pinched spot's fractions and the scroll target came out wrong and the scroll range, still the old one, clamped the rest.
+- **Letting go of a pinch jumped the view elsewhere** (10.6.8). The live zoom was right, but the commit measured the page with `getBoundingClientRect` straight after removing the transform and changing the width; this browser kept reporting the old (still scaled) geometry for a few frames, so the pinched spot's fractions and the scroll target came out wrong and the scroll range, still the old one, clamped the rest.
   - The fractions, the page's top offset (in scroller content coordinates), the scroller's padding and available width are now captured once, before the pinch starts, and the scroll target is computed from them and the known new width (`app.pagedWidthPx`) with the page's centring rule (validated against the measured left edge; the measured path remains for other layouts).
   - The pin is repeated for 14 animation frames (and by the resize observer for 700 ms), re-applying the target until the browser has made room for it.
-  - X19 reports the page's pre-commit geometry for 120 ms after the touch ends: on 5.23.8 the pinched spot ended 2.8 page-widths away (fy 4.3 → 7.1); now within 3%.
+  - X19 reports the page's pre-commit geometry for 120 ms after the touch ends: on 10.6.8 the pinched spot ended 2.8 page-widths away (fy 4.3 → 7.1); now within 3%.
 
-## 5.23.8 (29 Nov 2026): pinch zoom shows while you pinch
+## 10.6.8 (29 Nov 2026): pinch zoom shows while you pinch
 ### Fixed
-- **The zoom only appeared once the fingers lifted** (5.23.7 on the user's laptop). Every pinch step resized and redrew every visible page (canvas tiles, PDF page bitmaps, ink), so a long PDF could not keep up and the screen only caught up at the end. A 50-step pinch on a 24-page PDF at 4× CPU throttling took 53 s of main-thread time (5.23.5, 5.23.6); it now takes under 9 s.
-- While the fingers move (or a trackpad pinch continues) the page is only scaled on screen: a CSS `transform: scale()` on `#pageSheet` with the pinched spot as its fixed point (`liveZoomBy`), the scroller's overflow held at `hidden` so the scaled page cannot add or remove scrollbars, and the zoom label updating live. The real zoom is applied once by `commitLiveZoom` when the pinch ends (fewer than two fingers), when a trackpad pinch has been quiet for 140 ms, or before any other zoom or scroll, with the 5.23.6/5.23.7 pin keeping the pinched spot in place. The infinite canvas keeps its own camera zoom.
+- **The zoom only appeared once the fingers lifted** (10.6.7 on the user's laptop). Every pinch step resized and redrew every visible page (canvas tiles, PDF page bitmaps, ink), so a long PDF could not keep up and the screen only caught up at the end. A 50-step pinch on a 24-page PDF at 4× CPU throttling took 53 s of main-thread time (10.6.5, 10.6.6); it now takes under 9 s.
+- While the fingers move (or a trackpad pinch continues) the page is only scaled on screen: a CSS `transform: scale()` on `#pageSheet` with the pinched spot as its fixed point (`liveZoomBy`), the scroller's overflow held at `hidden` so the scaled page cannot add or remove scrollbars, and the zoom label updating live. The real zoom is applied once by `commitLiveZoom` when the pinch ends (fewer than two fingers), when a trackpad pinch has been quiet for 140 ms, or before any other zoom or scroll, with the 10.6.6/10.6.7 pin keeping the pinched spot in place. The infinite canvas keeps its own camera zoom.
 - X18 checks the page shows ≥1.8× while the fingers are still moving and settles to the same zoom, with the spot in place, after they lift.
 
-## 5.23.7 (29 Nov 2026): smoother pinch zoom
+## 10.6.7 (29 Nov 2026): smoother pinch zoom
 ### Improved
-- 5.23.6 held the pinched spot correctly but only after the browser had laid the page out, so the correction landed a frame late and the zoom looked less fluid. In the vertical layout the page's width is exactly the width just set (`app.pagedWidthPx`), known before layout, so the first correction in each step is exact; the follow-up pin is one animation frame at most (`pinSoon`, not one per step) and the resize observer only makes the small leftovers. X17 (laggy layout) and X6/X15 pass.
+- 10.6.6 held the pinched spot correctly but only after the browser had laid the page out, so the correction landed a frame late and the zoom looked less fluid. In the vertical layout the page's width is exactly the width just set (`app.pagedWidthPx`), known before layout, so the first correction in each step is exact; the follow-up pin is one animation frame at most (`pinSoon`, not one per step) and the resize observer only makes the small leftovers. X17 (laggy layout) and X6/X15 pass.
 - The diagnostics panel's slow parts (computed-style reads) are gone from the zoom step; the panel is still off unless switched on in Settings → Labs.
 
-## 5.23.6 (29 Nov 2026): pinch zoom stays on the spot you pinch
+## 10.6.6 (29 Nov 2026): pinch zoom stays on the spot you pinch
 ### Fixed
-- **Pinch and trackpad zoom drifted to another page.** The user's 5.23.5 diagnostics log showed, at every zoom step, `rectTop` equal to `nextTop` and `before` equal to `after`: after the zoom changed the page's size, the browser still measured the old size (the layout lagged by several steps), so the scroll compensation computed zero and the scroll position never moved. The resize handler then caught up and scaled `scrollTop` proportionally (`scrollTop × newWidth / oldWidth`, about the top of the document), which is what dragged the view from the pinched page to a far-off one. Ctrl+wheel only worked because its steps are slow enough for the layout to settle; a trackpad pinch is a fast stream of the same events.
+- **Pinch and trackpad zoom drifted to another page.** The user's 10.6.5 diagnostics log showed, at every zoom step, `rectTop` equal to `nextTop` and `before` equal to `after`: after the zoom changed the page's size, the browser still measured the old size (the layout lagged by several steps), so the scroll compensation computed zero and the scroll position never moved. The resize handler then caught up and scaled `scrollTop` proportionally (`scrollTop × newWidth / oldWidth`, about the top of the document), which is what dragged the view from the pinched page to a far-off one. Ctrl+wheel only worked because its steps are slow enough for the layout to settle; a trackpad pinch is a fast stream of the same events.
   - The point under the zoom's centre is now stored once as a fraction of the page (`zoomPin`), and put back under the fingers or pointer by `pinToAnchor` straight after the zoom step, on the next animation frame and in the resize observer, which runs after the layout that really happened.
   - While a zoom pin is active (700 ms after the last step) the proportional scroll in the resize handler is skipped.
-  - X17 simulates the lag (the page reports its previous width until the next animation frame) for a two-finger pinch and a ctrl+wheel pinch: on 5.23.4 the point drifted 35% (touch) and 83% (trackpad), now under 0.1% / vertical-exact.
+  - X17 simulates the lag (the page reports its previous width until the next animation frame) for a two-finger pinch and a ctrl+wheel pinch: on 10.6.4 the point drifted 35% (touch) and 83% (trackpad), now under 0.1% / vertical-exact.
 
-## 5.23.5 (29 Nov 2026): pinch scroll check
+## 10.6.5 (29 Nov 2026): pinch scroll check
 ### Fixed
 - A diagnostics log from the user's Windows touchscreen showed every zoom step changing the page size while `scrollTop` and `scrollLeft` stayed exactly where they were (`scrollTop 1395→1395`, 200 steps), so the point under the fingers drifted and a pinch at the end of a short document finished on another page. The cause on that machine is not yet known (the same pinch moves the scroll position correctly in headless Chromium at 1280×800 and 1000×600, DPR 1.5, 5 and 24 pages). Each step now scrolls with `scrollTo({behavior: 'instant'})`, checks the result against the clamped target and, if it missed, assigns the position directly. The diagnostics log gets a `zoom+` line per step with the measured rectangles, scales, wanted and reached scroll positions, scroll extents and the scroller's computed scroll-behavior, overflow and touch-action.
-- The 5.23.4 deploy failed on GitHub's side (the Pages artifact step); 5.23.5 supersedes it.
+- The 10.6.4 deploy failed on GitHub's side (the Pages artifact step); 10.6.5 supersedes it.
 
-## 5.23.4 (29 Nov 2026): touch diagnostics switch
+## 10.6.4 (29 Nov 2026): touch diagnostics switch
 ### Changed
-- The touch diagnostics panel can be turned on from **Settings → Labs → Touch diagnostics** (the page reloads), and `debug=touch` is also found after the `#` of a notebook's address, where it lands when typed on the end of that address. The 5.23.3 version only read the part before the `#`, so typing it on the end of an open notebook's address did nothing.
+- The touch diagnostics panel can be turned on from **Settings → Labs → Touch diagnostics** (the page reloads), and `debug=touch` is also found after the `#` of a notebook's address, where it lands when typed on the end of that address. The 10.6.3 version only read the part before the `#`, so typing it on the end of an open notebook's address did nothing.
 
-## 5.23.3 (29 Nov 2026): touch diagnostics
+## 10.6.3 (29 Nov 2026): touch diagnostics
 ### Added
 - `?debug=touch` on the address shows a small panel (`touch-debug.js`) with the live touch state (pointers, touches, scroll, the browser's own zoom) and a rolling log of pointer, touch, wheel, scroll and zoom events with a Copy log button, to debug a pinch that misbehaves on a real device. Off unless asked for (remembered until `?debug=off`); records no notebook content. X16 checks it stays off by default.
 
-## 5.23.2 (29 Nov 2026): pinch zoom by the real finger spread
+## 10.6.2 (29 Nov 2026): pinch zoom by the real finger spread
 ### Fixed
-- **Pinching was wrong when the fingers landed one after the other.** The second finger's arrival started the pinch from the first finger's *original* touch position, not its current one, so the first change in span was measured against a wrong distance and the zoom jumped in size and place. A real pinch nearly always starts this way; the tests that dispatched both fingers at once never did. X15 lands one finger, drags it, then lands the second: on 5.23.1 a 2.20× spread zoomed 1.68×, now 2.20× with the point under the fingers within 0.5%.
+- **Pinching was wrong when the fingers landed one after the other.** The second finger's arrival started the pinch from the first finger's *original* touch position, not its current one, so the first change in span was measured against a wrong distance and the zoom jumped in size and place. A real pinch nearly always starts this way; the tests that dispatched both fingers at once never did. X15 lands one finger, drags it, then lands the second: on 10.6.1 a 2.20× spread zoomed 1.68×, now 2.20× with the point under the fingers within 0.5%.
 - A touch that ended where the page never heard of it could stay remembered as a second finger and turn the next single touch into a pinch. The first finger of a new touch now clears anything left over, a finger lifting anywhere is forgotten, and `setPointerCapture` failing for a finished pointer no longer throws.
 
-## 5.23.1 (29 Nov 2026): PDF pages export with your writing
+## 10.6.1 (29 Nov 2026): PDF pages export with your writing
 ### Fixed
-- **A PDF page with writing on it exported as the writing alone.** The print engine drops the PDF page canvas underneath an ink canvas drawn over it (pages without writing have no ink canvas, so they were fine). While printing, the ink and highlighter tiles now use `mix-blend-mode: multiply`, which keeps both. X14 prints a PDF notebook with writing on page 1 and rasterises the result: on 5.23 the page had 340 dark pixels against 1496 on a plain page; it is now level with a plain page.
+- **A PDF page with writing on it exported as the writing alone.** The print engine drops the PDF page canvas underneath an ink canvas drawn over it (pages without writing have no ink canvas, so they were fine). While printing, the ink and highlighter tiles now use `mix-blend-mode: multiply`, which keeps both. X14 prints a PDF notebook with writing on page 1 and rasterises the result: on 10.6 the page had 340 dark pixels against 1496 on a plain page; it is now level with a plain page.
 
-## 5.23 (29 Nov 2026): steadier pinch, quieter laser, lighter PDF export
+## 10.6 (29 Nov 2026): steadier pinch, quieter laser, lighter PDF export
 ### Fixed
 - **Pinch jumped to another page.** Each finger kept its own zoom anchor, so when one finger moved first the anchor shifted and the view ended up elsewhere. The two fingers now share one anchor taken at the start of the pinch and it is cleared once fewer than two fingers remain (X6 moves one finger at a time).
 - **The laser drew with a finger while Fingers was set to Scroll.** It now ignores touch unless Fingers is Draw (P27).
@@ -308,18 +316,18 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ### Improved
 - The laser's glow is softer (outer layers fainter, white core thinner) and the hover dot is smaller.
 
-## 5.22 (29 Nov 2026): smarter graph fit, steadier pinch, vertical strip fixes
+## 10.5 (29 Nov 2026): smarter graph fit, steadier pinch, vertical strip fixes
 ### Fixed
-- **Pen and finger could not drag the vertical sliders** in the tool strip (5.21 regression, caught by P19): the slider driver followed only sideways movement. It now follows y for vertical sliders (`pen-touch.js`).
+- **Pen and finger could not drag the vertical sliders** in the tool strip (10.4 regression, caught by P19): the slider driver followed only sideways movement. It now follows y for vertical sliders (`pen-touch.js`).
 - **Pinching moved the whole document.** Only the canvas had `touch-action: none`; the infinite canvas allowed `pan-y` and the areas around the paper allowed the browser's own pinch-zoom, which slid the entire page, header and toolbar included. While editing, `body` is `pan-x pan-y` (no pinch-zoom) and every page area is `none`; the Library keeps the browser's zoom (X13).
 - **Graph auto-scaling.** `fitGraphRanges` kept a fixed x window of −6 to 6. It now also looks for roots (real sign changes only) and turning points within ±300 and, when there are a few outside the usual window, frames them (x² − 4000, (x − 30)², x² − 40x + 300); a function defined only for positive x (ln x, √x) fills the view; the narrow-to-key-points step no longer squeezes a gentle curve (0.01x²) into a line; a wave keeps the usual window (X12).
 - **PDF export:** page preparation retries a page whose image fails to decode, falls back to the plainly loaded image, reports pages that still cannot be prepared, loads three at a time, and the print canvases stay within a memory budget (about 45 million pixels across all pages) so a long PDF does not come out with later pages blank.
 ### Improved
 - Vertical strip: the pen style picker is centred (the labelled controls' two-column grid left it off-centre and overflowing), the Select strip's *Quick convert* has an icon, and the divider above selection commands is a line above them rather than beside.
 
-## 5.21 (29 Nov 2026): a real vertical tool strip, taps deselect, higher derivatives
+## 10.4 (29 Nov 2026): a real vertical tool strip, taps deselect, higher derivatives
 ### Changed
-- **Vertical tool strip** (replaces 5.20's stacked block). Beside a side toolbar the options are a slim strip designed for a column: Pen/Highlighter, Whole stroke/Precision and Object/Lasso as icon-only stacked switches (the words stay for screen readers); colours in two columns with the wheel below; sliders stand up (`writing-mode: vertical-lr`) with the value beneath; the pen style picker shows only its stroke sample; Auto-lock and Snap to grid are a box with a short label under it; selection commands are icon-only; the close button is a small × at the top. The pen strip is 66px wide, the eraser 70px. Markup gained icons in the eraser switch and wrapped labels so they can be hidden (X10, X8, T6).
+- **Vertical tool strip** (replaces 10.3's stacked block). Beside a side toolbar the options are a slim strip designed for a column: Pen/Highlighter, Whole stroke/Precision and Object/Lasso as icon-only stacked switches (the words stay for screen readers); colours in two columns with the wheel below; sliders stand up (`writing-mode: vertical-lr`) with the value beneath; the pen style picker shows only its stroke sample; Auto-lock and Snap to grid are a box with a short label under it; selection commands are icon-only; the close button is a small × at the top. The pen strip is 66px wide, the eraser 70px. Markup gained icons in the eraser switch and wrapped labels so they can be hidden (X10, X8, T6).
 - Printing: the print state (all pages drawn, print sizing) now stays until the next real use of the page after `afterprint`, because the browser can rebuild its preview from the page afterwards (changing paper or margins) and the screen view had already come back, leaving only nearby pages drawn. Printed ink is drawn about 2400px across for notebooks up to 8 pages (was 2×), stepping down for longer ones (X11).
 ### Added
 - **Higher derivatives**: Maths actions → Differentiate has an *Order* choice from the 1st to the 10th derivative; each step is simplified, it stops at zero, and the result is labelled (M18).
@@ -327,25 +335,25 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ### Tests
 - X6 (pinch), X7 (cursor), P27 (the laser writes with a finger when Fingers is Scroll; it already did, now it is checked).
 
-## 5.20 (29 Nov 2026): calmer pinch, smaller cross, vertical options
+## 10.3 (29 Nov 2026): calmer pinch, smaller cross, vertical options
 ### Fixed
 - **Pinching scrolled the page.** Each finger's movement was applied as a pan as well as the zoom, so the page followed the fingers (the point under them drifted by 13% of the page width in a test). A pinch now only zooms, around the point between the fingers when it began, and the finger left on the screen afterwards does not scroll or glide (X6).
 ### Changed
 - **Hover cursor**: the page cursor is a small thin cross with a light halo (a data-URI cursor, set through `--page-cursor` because the editor sets the cursor per tool), not the system crosshair, which is large when a pen hovers (X7).
 - **Tool options beside a side toolbar are a column.** For Pen/Highlighter, Eraser, Select and Laser: blocks stack, colours form a grid, sliders and dropdowns fill the width with their labels above, the close button moves to the top right, and the panel scrolls if the screen is short. Top and bottom toolbars keep the horizontal strip (X8).
 
-## 5.19.2 (29 Nov 2026): stay signed in through a reload
+## 10.2.2 (29 Nov 2026): stay signed in through a reload
 ### Fixed
 - Signing in to Google looked like being signed out straight away: the access token was kept in memory only, so any page reload (a refresh, or the page reloading for an update) dropped it. It is now kept in session storage for the tab (gone when the tab closes, and Google ends it after about an hour), and automatic sync resumes after a reload (D10).
 - When Google rejected a request (HTTP 401) the app only said "your sign-in ended". It now keeps and shows what Google replied and which request it was, in Settings → Account (D11). Loading the photo and name uses a plain request, so a problem there can never end the sign-in.
 ### Changed
 - The Drive module's note about the token ("memory only") now says it is kept for the tab (decision 0013).
 
-## 5.19.1 (29 Nov 2026): palm rejection moves to Labs
+## 10.2.1 (29 Nov 2026): palm rejection moves to Labs
 ### Changed
 - **Palm rejection is a Labs feature, off by default.** Settings → Labs has a *Palm rejection* switch with *Palm rejection strength* and *Touch guard after pen lifts* beneath it; they left the Pen section. Fingers always scroll and zoom unless you turn it on, so a touchscreen that reports wide fingertips can no longer lose scrolling to it (P26, P25). Switching Labs off pauses it and remembers the choice, like the other Labs features.
 
-## 5.19 (29 Nov 2026): touch fixed, printing fixed, Account tab, Black theme
+## 10.2 (29 Nov 2026): touch fixed, printing fixed, Account tab, Black theme
 ### Fixed
 - **Fingers could not scroll or pinch with palm rejection on Strong** (reported from the Yoga 7). A contact wider than a fixed 25px (Strong) or 49px (Balanced) counted as a palm, and Windows touchscreens report fingertips that wide. Size is now judged against the fingers this screen reports (an average of accepted touches, with a floor of 120px on Strong and 170px otherwise), a hovering pen no longer counts as writing, and a pen that left without lifting no longer blocks touch (P25).
 - **PDF export left pages blank.** Printed pages are now sized from the sheet's own height (`100vh` in print) and the page proportions, so one notebook page is exactly one sheet on A4, Letter, A5 and other paper whatever the on-screen layout (X3). Every page of an open PDF notebook is loaded in the background (compressed, decoded only when drawn), so printing from anywhere, including the browser's own Print command, has all the pages and not only the visible one (X5).
@@ -359,7 +367,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - Newly imported PDF pages are stored at up to 3× the page width (was 1.5–2×), so they stay crisp when zoomed. Older imports keep their resolution; re-import to sharpen.
 - Equation and Graph dialogs start with the keypad folded behind a *Maths keypad* button (remembered on this device); the keypad toggle, Cancel and Close use regular weight; the action picker is a row of pills; typing LaTeX in Maths input says so instead of "check the brackets".
 
-## 5.18 (29 Nov 2026): Read like Focus, drag to place, version chip, glowing laser
+## 10.1 (29 Nov 2026): Read like Focus, drag to place, version chip, glowing laser
 ### Changed
 - **Read** hides the notebook header as well as the toolbar, as Focus on writing does. The Reading pill now shows the page number, a Library button and Edit; Escape returns to writing (U1).
 - **Manual placement**: the next press on the page picks the preview up, dragging moves it and letting go places it; the Place button is gone. A tap places at the tap, arrow keys nudge and Enter places, Escape or Cancel gives up. A pasted selection uses the same flow when placement is manual (Settings → Notebook); with automatic placement it still lands beside the original (U2, P17).
@@ -369,7 +377,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ### Tests
 - The Place-button clicks in earlier checks were replaced by tapping, dragging or Enter.
 
-## 5.17 (29 Nov 2026): sync between devices
+## 10.0 (29 Nov 2026): sync between devices
 Signing in with Google only made backups before; a second device never received the first's notebooks (decision 0013).
 ### Added
 - **Sync.** Signing in on a second device pulls the first device's notebooks, then sends the ones only it has. After that, sync runs shortly after you save, when you return to the tab and every two minutes, and on **Sync now**. Notebooks are compared by fingerprint (content, not clocks). Only changed on one side: it follows. Changed on both: both are kept (the other device's version becomes "… (from another device)"). A notebook open in the editor is not replaced until you leave it. Notebooks nobody has written in are not copied.
@@ -380,7 +388,7 @@ Signing in with Google only made backups before; a second device never received 
 - Back up / Restore in Settings are now *Save a snapshot* and *Restore the latest snapshot* (the whole library as one file, newest three kept), beside sync.
 - Fingerprint, export, apply and keep-both helpers for sync live in `editor.js` (`NotesBackup.sync`); `drive.js` holds the Google side.
 
-## 5.16 (29 Nov 2026): touch scrolling, steady pages, PDF export
+## 9.1 (29 Nov 2026): touch scrolling, steady pages, PDF export
 ### Fixed
 - Fingers did not scroll on a touch laptop: the default, *Automatic*, let fingers write until a pen had been detected. Fingers now scroll and zoom by default and only the pen writes; the Fingers setting is *Scroll* or *Draw*. A saved *Automatic* becomes *Scroll*.
 - The horizontal (book) layout twitched when the screen showed scrollbars: the page is sized to the screen height, and a 1px sideways overflow made a scrollbar appear, which cut the height, which resized the page, which removed the overflow. Book and spread layouts no longer show native scrollbars (wheel, touch, pen, keys and the Pages panel scroll them). The tests had hidden scrollbars, which hid the bug; a new check runs with scrollbars visible (X1).
@@ -390,7 +398,7 @@ Signing in with Google only made backups before; a second device never received 
 ### Improved
 - A finger flick keeps gliding and slows down, like native scrolling (X2).
 
-## 5.15 (29 Nov 2026): Google Drive backup and restore
+## 9.0 (29 Nov 2026): Google Drive backup and restore
 Added at the owner's request; how notebooks are stored in the browser is unchanged (decision 0013).
 ### Added
 - Sign in with Google (Settings → Notes → Google Drive) to back up to a hidden app folder in your own Drive (scope `drive.appdata` only). The newest three backups are kept; a new one is confirmed in Drive before any older one is deleted. Nothing contacts Google until you press Sign in.
@@ -399,13 +407,13 @@ Added at the owner's request; how notebooks are stored in the browser is unchang
 - The file backup is built by the same code as the Drive backup (`buildBackup`); its output is unchanged.
 - Notebook loading uses a named `normalizeNote`, shared with restore.
 
-## 5.14 (28 Nov 2026): clean page gaps, an even toolbar
+## 8.1.1 (28 Nov 2026): clean page gaps, an even toolbar
 ### Fixed
 - Vertical notebooks: the page stack's hairline and shadow wrapped all pages together, so a line ran down through the gap between pages and the large shadow pooled in it as a dark band (most visible in Midnight). The stack is now transparent and each page has its own hairline and a lighter lift.
 ### Changed
 - The toolbar's group spacers are gone: every icon, Undo, Redo and Customise included, is 4px from the next in every placement. Groups are still named for screen readers, and the spacers return while customising.
 
-## 5.13 (28 Nov 2026): a tidier interface
+## 8.1 (28 Nov 2026): a tidier interface
 A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), checked for controls whose text wraps or is cut off.
 ### Fixed
 - Long choices in Settings wrapped onto two lines inside their dropdown ("Always scroll and zoom"). Fingers is now *Automatic / Scroll / Draw* and Toolbar position *Automatic*, each with a note explaining it; the two-page layout is called *Two pages*. Saved values are unchanged. A dropdown's chosen value can no longer wrap anywhere in the app; a value too long ends in an ellipsis.
@@ -416,7 +424,7 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 ### Changed
 - The blank-page Equation, Graph and Table buttons use the regular weight, like other secondary buttons.
 
-## 5.12 (28 Nov 2026): overhaul batch 6, offline, What's new and accessibility
+## 8.0 (28 Nov 2026): overhaul batch 6, offline, What's new and accessibility
 ### Added
 - _notes works offline after the first visit and can be installed as an app: a web app manifest with icons, and a service worker that keeps the app's own files (never your notebooks) (decision 0012).
 - What's new: the first launch after an update shows the newest release once, taken from the version log. First visits show nothing.
@@ -425,7 +433,7 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 ### Improved
 - Numbers that change in place (page counter, zoom, counts, readouts) keep their width; headings break into even lines and paragraphs avoid a lone last word; crisper text on macOS.
 
-## 5.11 (28 Nov 2026): overhaul batch 5, improvements
+## 7.2 (28 Nov 2026): overhaul batch 5, improvements
 ### Improved
 - Placing an equation shows the equation itself, typeset at the size it will have, instead of the word "Equation". New equations land at the size the dialog previewed them, and the corner handles scale them (B11, M10).
 - Paste lands straight away just beside the original (a little further each time), already selected so you can drag it; if the original is on another page it lands in view. There is no separate Place step (B10).
@@ -434,7 +442,7 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 ### Fixed
 - A graph drawn before its data was ready could throw an error while sizing its labels; such graphs now wait and draw themselves.
 
-## 5.10 (28 Nov 2026): toolbar, layout and maths for a laptop used both ways
+## 7.1 (28 Nov 2026): toolbar, layout and maths for a laptop used both ways
 ### Changed
 - Toolbar position has a new default, *Automatic*: on the left in landscape, at the bottom in portrait, following the laptop as it turns. Tool options open beside a side toolbar, next to the tool. A position you chose before (top, left or right) is kept (decision 0011).
 - The toolbar shows icons only. The small carets and the | dividers are gone; groups are separated by space. *Show tool names under icons* (Settings → Toolbar) names every tool.
@@ -446,16 +454,16 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 - Maths actions, Equation and Graph dialogs: regular-weight labels, flat panels without gradients, a calmer keypad, the five actions as one segmented control, a live preview of the expression you type, and Open in Equation or Graph after the result.
 - Graph readouts round to four significant figures (turning points showed six).
 - The page menu's Bookmarks filter and page shortcuts are small pills.
-- CHANGELOG: one entry per version from 5.4 on (they had been grouped).
+- CHANGELOG: one entry per version from 6.0 on (they had been grouped).
 
-## 5.9 (28 Nov 2026): pen and touch, from testing on a Lenovo Yoga 7 2-in-1
+## 7.0 (28 Nov 2026): pen and touch, from testing on a Lenovo Yoga 7 2-in-1
 ### Fixed
 - Fingers drew instead of scrolling. A new Fingers setting (Settings → Pen) defaults to *Scroll once a pen is used*: after the first pen contact, fingers scroll and zoom and only the pen writes, so a resting palm cannot draw either (decision 0010).
 - Sliders stopped after the first touch of a pen or finger (for example the graph's a, b and c). Every slider now follows a pen and a finger (`site/pen-touch.js`).
 - Opening Maths actions, an equation or a graph with a pen or finger brought up the on-screen keyboard. Focus now goes to the dialog until you tap a field.
 - Hold to snap a shape failed when the pen drifted on glass. Small drift (8px for a pen) now counts as holding still.
 - Print or save PDF left out PDF pages that had not been scrolled into view. All PDF pages are loaded before printing, from the menu and from Ctrl+P, and print at up to 2× resolution.
-- The infinite canvas showed the desk colour, a page edge and no grid (a shared rule from 5.5 overrode its paper). It is paper with a grid everywhere again.
+- The infinite canvas showed the desk colour, a page edge and no grid (a shared rule from 6.1 overrode its paper). It is paper with a grid everywhere again.
 - The Labs switch took three clicks to turn off and cleared your choices. It now pauses the chosen features in one click and remembers them.
 - Handwritten "sinx", "sin²x", "x sin x", "sec x", "arcsin x" and similar now convert to functions (`\sin x`), not letters.
 ### Improved
@@ -467,7 +475,7 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 - The guide's sections are tabs (underline, arrow keys).
 - Tests: the suite runs six configurations, adding the Yoga 7 in landscape and portrait with touch, and nine checks driven by real pen and touch input.
 
-## 5.8 (28 Nov 2026): overhaul batch 3, UX and copy
+## 6.5 (28 Nov 2026): overhaul batch 3, UX and copy
 ### Added
 - Reorder pages in the Pages panel: drag a thumbnail (or its grip on touch screens), or press Alt+↑ or Alt+↓. Everything on the page moves with it; Undo puts it back (decision 0009).
 ### Improved
@@ -482,9 +490,9 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 ### Removed
 - The Colour rows in the notebook and folder menus. They coloured a sidebar that no longer appears, so they changed nothing. The saved colours are left as they are.
 
-## 5.7.1 (28 Nov 2026): overhaul batch 2, code quality
+## 6.4 (28 Nov 2026): overhaul batch 2, code quality
 ### Fixed
-- Hide toolbar (··· menu or F8) did nothing since 5.4, because toolbar.css set `display: flex` and beat the older hide rule. It now hides and restores the toolbar. The menu item said "Hide Main dock" until opened; it now says Hide toolbar.
+- Hide toolbar (··· menu or F8) did nothing since 6.0, because toolbar.css set `display: flex` and beat the older hide rule. It now hides and restores the toolbar. The menu item said "Hide Main dock" until opened; it now says Hide toolbar.
 ### Changed
 - Module split (decision 0008). `app.js` is now `editor.js`. The Library moved out of `studio.js` into `library.js`. 63 pure functions moved out of the editor into `stroke-geometry.js`, `graph-maths.js`, `math-calculate.js` and `ink-reading.js`.
 ### Removed
@@ -496,8 +504,8 @@ A last UI pass at the Yoga 7's two orientations (1280×800 and 800×1280), check
 - Every empty `catch` outside storage says why it falls back.
 - Test tooling: deterministic screenshots of every screen and toolbar placement, a pixel diff (`visual-diff.py`), and a computed-style diff for the toolbar (`style-diff.mjs`).
 
-## 5.7 (28 Nov 2026): overhaul batch 1, bugs and failing checklist items
-Found by the new browser suite (`tests/browser/`), run at 1440px and 820px in Paper and Midnight against the 5.6.1 baseline. See `docs/audit/TEST-LOG.md`.
+## 6.3 (28 Nov 2026): overhaul batch 1, bugs and failing checklist items
+Found by the new browser suite (`tests/browser/`), run at 1440px and 820px in Paper and Midnight against the 6.2.1 baseline. See `docs/audit/TEST-LOG.md`.
 ### Fixed
 - Browser Back left the site. The address now follows the library view, folder, notebook and page (`#library`, `#folder=…`, `#note=…&page=N`), with pushState for moves you make and replaceState for restores (decision 0006).
 - Pressing Escape in a text box threw away what you had typed. It now keeps the text and closes the box.
@@ -514,48 +522,48 @@ Found by the new browser suite (`tests/browser/`), run at 1440px and 820px in Pa
 - Headings typed in the default font use the serif, matching the dialog titles.
 ### Changed
 - One Labs switch turns all experimental features on or off. The section was called Experimental (decision 0007).
-- All asset URLs share one cache-busting release number (`?v=5.7`).
+- All asset URLs share one cache-busting release number (`?v=6.3`).
 
-## 5.6.2 (28 Nov 2026)
+## 6.2.2 (28 Nov 2026)
 ### Fixed
 - The equation box pinned its text to the top edge (a shared field rule overrode its padding). The text is centred and the box grows with each line.
 
-## 5.6.1 (28 Nov 2026)
+## 6.2.1 (28 Nov 2026)
 ### Changed
-- Every 5.x entry in the version log follows one layout: a summary, then topics. Versions and topics share one arrow.
+- Every entry in the version log follows one layout: a summary, then topics. Versions and topics share one arrow.
 ### Fixed
 - The guide's sticky heading had lost its background, so scrolled text showed through.
 - Icons used five sizes (15 to 22px); they now use two (17px and 20px) and one stroke weight.
 
-## 5.6 (28 Nov 2026)
+## 6.2 (28 Nov 2026)
 ### Changed
 - The notebook uses the library's design: 8px corners, hairline borders, regular text weights, the italic `_notes` wordmark and bordered round header buttons. The notebook had used its own rounder, heavier style and felt like a different app.
 ### Fixed
 - Dialog backdrops were tinted with the ink colour, which is light on dark palettes, so they came out white. They now use the palette's veil with a 4px blur.
 
-## 5.5.1 (28 Nov 2026)
+## 6.1.1 (28 Nov 2026)
 ### Fixed
 - Page and toolbar shadows glowed on dark palettes; shadows are now always dark there.
 
-## 5.5 (28 Nov 2026)
+## 6.1 (28 Nov 2026)
 ### Changed
 - One design system for the notebook: tokens for space, type, radius, control size, elevation and motion (`site/ui.css`, `DESIGN.md`). Older stylesheets moved into a low-priority cascade layer (`site/legacy.css`).
 ### Fixed
 - Colour fills left a pale halo and then broke thin outlines. Fills are now painted behind the ink and grow one pixel into the soft edge of the stroke.
 
-## 5.4.3 (28 Nov 2026)
+## 6.0.3 (28 Nov 2026)
 ### Fixed
 - Colour fills stopped short of the outline, leaving a pale gap. The fill now grows into the soft edge of the stroke.
 
-## 5.4.2 (28 Nov 2026)
+## 6.0.2 (28 Nov 2026)
 ### Fixed
 - Dragging the colour wheel button dropped the stored automatic ink instead of the colour it showed (white showed, dark dropped on Midnight).
 
-## 5.4.1 (28 Nov 2026)
+## 6.0.1 (28 Nov 2026)
 ### Changed
 - Tool options open as soon as you pick a tool (Settings → Toolbar can turn this off).
 
-## 5.4 (28 Nov 2026)
+## 6.0 (28 Nov 2026)
 ### Changed
 - The toolbar is customised in place (Customise, drag, ×, tray, Reset toolbar), replacing Arrange Main dock. Undo and Redo are pinned at the end; tools that do not fit move into More automatically.
 - The library leads with your notebooks: a Continue writing row, larger covers, Unsorted always visible.

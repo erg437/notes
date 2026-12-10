@@ -777,6 +777,7 @@ body:not(.gallery-open) { touch-action: pan-x pan-y; }
 @media (hover: hover) { .library-navigation a.nav-link:hover { background: var(--hover); color: var(--ink); } }
 @media (max-width: 800px) { .library-navigation a.nav-link { display: none; } }
 .guide-source { margin: 0 0 var(--sp-3); }
+.guide-note { margin: 0 0 var(--sp-3); color: var(--muted); font: 400 var(--fs-sm, .85rem)/1.45 var(--note-ui); text-wrap: pretty; }
 .guide-source a { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--muted); font: 500 var(--fs-sm, .85rem)/1.2 var(--note-ui); text-decoration: none; }
 .guide-source a:hover { color: var(--ink); }
 .guide-source .icon { width: 16px; height: 16px; }

@@ -45,4 +45,5 @@ CHANGELOG.md         what changed and why
 - Edit files in `site/`. Every push to `main` publishes the site through `.github/workflows/pages.yml`.
 - Run the tests before a release: `tests/browser/all.sh http://localhost:8110/site/ my-run` (see `tests/browser/` and `docs/audit/TEST-HISTORY.md`).
 - Each release needs a version log entry in `site/index.html` (the newest has `open`), a `CHANGELOG.md` entry, the `?v=` number updated in `site/index.html` and `site/legacy.css`, and `VERSION` in `site/sw.js`.
+- Number a release by its size: X.0 for a big one, X.1 for a smaller one, X.X.1 for a tiny fix (`docs/VERSIONS.md` has the rule and the history).
 - Use the tokens in `site/ui.css` and the rules in `DESIGN.md` for interface changes.
