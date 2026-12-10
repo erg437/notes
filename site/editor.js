@@ -7770,6 +7770,7 @@ window.NotesReady = (async function () {
       area: function () { return canvasScroller.getBoundingClientRect(); },
       toolbar: function () { var bar = document.querySelector('#floatingTools .toolbar'); return bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null; },
       toolbarSide: function () { return document.getElementById('floatingTools')?.dataset.position === 'bottom' ? 'bottom' : 'side'; },
+      ink: function (colour) { return inkForPaper(colour, inkPreviewUsesDarkPaper()); },
       objectBox: function (object) { try { return objectBounds(object); } catch (error) { return null; } },
       zoom: function (factor) { zoomFromCentre(factor); },
       centre: centreCamera,

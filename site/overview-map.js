@@ -105,7 +105,8 @@
       for (const stroke of note.strokes || []) {
         const points = stroke.points || [];
         if (!points.length) continue;
-        g.strokeStyle = stroke.color || '#888';
+        // Automatic ink is resolved for the current paper, as the page does, so dark ink on a dark paper still shows (5.42.2).
+        g.strokeStyle = api.ink ? api.ink(stroke.color) : (stroke.color || '#888');
         g.globalAlpha = stroke.tool === 'highlighter' || stroke.highlighter ? .35 : .9;
         g.beginPath();
         g.moveTo(points[0].x * m.scale + m.ox, points[0].y * m.scale + m.oy);
@@ -156,7 +157,7 @@
         if (collapsed) return;
         const m = layout(); map = m;
         const note = api.note();
-        const key = [note.id, note.strokes?.length, note.objects?.length, note.updatedAt, m.scale.toFixed(5), Math.round(m.ox), Math.round(m.oy)].join('|');
+        const key = [note.id, note.strokes?.length, note.objects?.length, note.updatedAt, api.ink ? api.ink(null) : '', m.scale.toFixed(5), Math.round(m.ox), Math.round(m.oy)].join('|');
         if (key !== drawn) { drawn = key; paint(m); }
         const x = m.cam.x * m.scale + m.ox, y = m.cam.y * m.scale + m.oy;
         view.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
@@ -189,6 +190,8 @@
       api.centre(cam.x + size.w / cam.zoom / 2 + step[0] * size.w / cam.zoom * .25, cam.y + size.h / cam.zoom / 2 + step[1] * size.h / cam.zoom * .25);
     });
     window.addEventListener('resize', update);
+    // A palette change sets the page's colours on the root element; repaint the picture so its ink follows the paper (5.42.2).
+    new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
     new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     const floating = document.getElementById('floatingTools');
     if (floating) new MutationObserver(update).observe(floating, { attributes: true, attributeFilter: ['data-position', 'class', 'style'] });

@@ -2,6 +2,10 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.43.2 (11 Dec 2026) · overview ink
+### Fixed
+- **Overview map ink on dark paper.** `overview-map.js` drew each stroke in `stroke.color` without resolving automatic ink, so `#202b49` stayed navy on a dark palette. It now calls `api.ink()`, which is `inkForPaper()` for the current paper, the same resolver the page uses (editor.js). The picture's cache key includes that resolved ink, and a MutationObserver on the root element repaints it when the palette changes. X52.
+
 ## 5.43.1 (11 Dec 2026) · thin, centred docks
 ### Changed
 - Side pen and highlighter options return to one thin strip with one colour column and a vertical width slider.
