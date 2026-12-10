@@ -1,6 +1,6 @@
 # Test run history
 
-Version numbers in this file are the original 5.x numbers. Releases were renumbered in 8.3; see `docs/VERSIONS.md` for the new number of each.
+Entries recorded before 8.4 retain their original 5.x version numbers. Releases were renumbered in 8.3; see `docs/VERSIONS.md` for the new number of each.
 
 Each full run of `tests/browser/all.sh`. Current releases use six configurations; the earliest runs used four. Counts are per check per configuration.
 
@@ -78,3 +78,9 @@ Each full run of `tests/browser/all.sh`. Current releases use six configurations
 
 - 2026-12-11 `centred-docks` (5.43.1, focused desktop run): 9/9 passed (X29, X8, X10, X39, X41, X42, X45, X50, P7). X29 checks pen, eraser, selection and laser positioning on both sides, including centred controls and viewport bounds. Existing pen layout and tool-switch checks deliberately follow the restored thin strip and centre alignment. Visual review used Midnight at 1440×900, touch 1280×800 and short landscape 844×390 on both sides. The full suite was not repeated for this dock adjustment.
 - 2026-12-10 `v5432` (5.43.2, six configurations, frozen copy of 83049e8): pass 975, fail 5. X22 (1440 paper; known, unchanged). X52 ×3 (1440, 820 and 800 midnight): a test bug, not an app bug. The check assumed a light starting palette, but midnight starts dark, so the "before" census was already dark. It now sets Paper, then Midnight, through Settings > Palette; after that edit it passes on 1440, 820 and 800 midnight, and on the paper configurations. X2 at 1280 paper: a 45 s timeout in the full run (known flake class); passes alone.
+
+- 2026-12-11 `motion-v84-final` (8.4, six configurations, frozen copy of `5fed158443d0af563fa91e19a3812faa862865a6`): 990 passed, 2 failed. Run with `bash tests/browser/all.sh http://127.0.0.1:8136/site/ motion-v84-final` using the available bundled Chromium.
+  - X22 (1440 Paper) timed out waiting for the deliberately blocked PDF pinch handoff. It failed again alone, and the identical check also failed against unchanged 8.3 (`1ccc8f0`). No pinch or rendering code was changed in this release.
+  - P19 (1440 Midnight) missed a pen drag on the graph parameter slider during the parallel run; eraser and touch drags passed. P19 passed when rerun alone. Physical pen input and Safari were not verified.
+  - New U4 covers visible card sorting, rapid reversals, cancellation during a move and both motion preferences. U5 covers disclosure reversals and instant expansion under reduced motion or animations off. Both passed in all six configurations. X43 caught menu placement during disclosure expansion; the final implementation follows its changing height. N2 and S1 deliberately wait for opening controls to become actionable instead of inspecting hidden content or force-clicking during expansion.
+  - Final visual and interaction review used 1440×900 Paper, touch 800×1280 Midnight and 390×844 Midnight: Library sorting, expanded Settings, the notebook's thin centred pen strip, quick open/close, toolbar customisation, bulk selection and motion preferences. The custom interaction run recorded no page errors. The full suite also covered 820 px light/dark and touch 1280×800.
