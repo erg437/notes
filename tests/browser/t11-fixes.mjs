@@ -468,7 +468,7 @@ export default [
 }},
 { id: 'X28', kind: 'B', area: MATHS, name: 'Equation examples fill the field and hide once there is text', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
-  await page.evaluate(() => document.getElementById('insertEquation').click()); await page.waitForTimeout(600);
+  await page.evaluate(() => document.getElementById('insertEquation').click()); await page.waitForSelector('#equationDialog[open]', { timeout: 15000 }); await page.waitForTimeout(300);
   const chips = await page.locator('#equationExamples .example-chip').count();
   await page.locator('#equationExamples .example-chip', { hasText: 'Fraction' }).click(); await page.waitForTimeout(300);
   const after = await page.evaluate(() => ({ value: document.getElementById('equationInput').value, hidden: document.getElementById('equationExamples').hidden }));
