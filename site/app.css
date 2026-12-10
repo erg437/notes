@@ -585,7 +585,7 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   background-image: linear-gradient(var(--paper-grid) 1px, transparent 1px), linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
 }
 .canvas-scroller[data-layout="canvas"][data-grid="lined"] { background-image: linear-gradient(var(--paper-grid) 1px, transparent 1px); }
-.canvas-scroller[data-layout="canvas"][data-grid="dots"] { background-image: radial-gradient(var(--paper-dots) 1px, transparent 1.2px); }
+.canvas-scroller[data-layout="canvas"][data-grid="dots"] { background-image: radial-gradient(circle, var(--paper-dots) var(--canvas-dot, 1px), transparent calc(var(--canvas-dot, 1px) + .6px)); }
 .canvas-scroller[data-layout="canvas"][data-grid="blank"] { background-image: none; }
 .canvas-scroller[data-layout="canvas"] .page-sheet { width: var(--canvas-width, 840px); margin: 0; height: 100%; aspect-ratio: auto; }
 .paper-panning #inkCanvas, .space-pan #inkCanvas { cursor: grabbing !important; }

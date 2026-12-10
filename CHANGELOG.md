@@ -2,6 +2,18 @@
 
 All notable changes to _notes. Each entry says what changed and why, grouped under Fixed, Improved, Changed and Removed. The in-app version log (Guide → Version log) has the user-facing summary of each release.
 
+## 5.39 (10 Dec 2026) · notebook and tool animation, curved pages, canvas dots, pen strip
+### Added
+- **Canvas dots scale with the zoom** (`editor.js` `requestCameraUpdate`, `app.css`). `--canvas-dot` is `zoom × 1.25` px clamped to .8–4; spacing doubles until it is at least 14 px, and dots keep their original positions (`dotShift`), so snap-to-grid agrees. Lines and squares thin out the same way. X40.
+- **Notebook arrival.** The canvas rises 14 px and fades in (380 ms), the header settles, the toolbar grows from its edge. **Tool choice.** The selected tile tints in and its icon springs (`tool-pop`); the options for the new tool fade up.
+### Improved
+- **Reduced motion** keeps short opacity fades (menus, dialogs, strips, the Pages panel, notebook arrival) and drops scale and movement; the old rule that removed every toolbar animation is limited to customise-mode wiggling. Interface animations off (`data-motion="off"`) still stops everything. X38.
+- **Page corners** are 12 px (`--page-radius`) on pages, PDF pages and the outer corners of a spread. X41.
+- **Pen strip** beside a side toolbar: one column of colours, narrower switches and style button; two columns on screens shorter than 760 px.
+- Phones on their side get a 52 px header.
+### Fixed
+- The *in progress* tag is removed from the Account tab in Settings (kept on the Google account heading). X31.
+
 ## 5.38 (10 Dec 2026) · one motion style, calmer notebook header
 ### Improved
 - **One motion style in the notebook** (`ui.css`). Anchored menus use `grow-in` (scale .96 from their own corner, 160 ms), the options strip and text strip use `dock-in` with the origin on the toolbar's edge, dialogs use `rise-in` (8 px, 220 ms), the Pages panel uses `edge-in`. All use `--ease-out`, opacity and scale/translate only, and are removed by reduced motion and the Motion setting. Strip, Pages and menu buttons share one press (scale .95). Opening a notebook fades the canvas in over 240 ms (`editor-arriving`, removed after 320 ms).

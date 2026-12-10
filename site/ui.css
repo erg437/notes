@@ -409,7 +409,7 @@
    so transitionend and animationend still fire for code that waits on them. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  :is(.turn-stage, .floating-tools) *, #toast { animation: none !important; transition: none !important; }
+  .turn-stage *, .floating-tools .nt-cell, .floating-tools .nt-cell *, #toast { animation: none !important; transition: none !important; }
 }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 :root[data-motion="off"] :is(.turn-stage, .floating-tools) *, :root[data-motion="off"] #toast { animation: none !important; transition: none !important; }
@@ -848,7 +848,7 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
 @keyframes rise-in { from { opacity: 0; translate: 0 8px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes edge-in { from { opacity: 0; translate: -14px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes editor-arrive { from { opacity: .4; } to { opacity: 1; } }
-@media (prefers-reduced-motion: no-preference) {
+@media screen {
   :root:not([data-motion="off"]) .panel:not([hidden]) { animation: grow-in .16s var(--ease-out) both; transform-origin: top right; }
   :root:not([data-motion="off"]) #pageMenu:not([hidden]) { transform-origin: top center; }
   :root:not([data-motion="off"]) .panel.opens-above:not([hidden]) { transform-origin: bottom right; }
@@ -879,4 +879,65 @@ body.pen-near :is(.canvas-scroller, .page-sheet, .page-sheet *) { touch-action: 
 @media (max-width: 560px) {
   .notebook-mast .library-return::after { display: inline-block; height: 22px; margin-left: var(--sp-3); }
   .notebook-mast .notebook-identity { gap: var(--sp-2); }
+}
+
+
+/* ================= 5.39 ================= */
+/* Pages are curved again: one radius for the page, its PDF layer and the spread's outer corners. */
+:root { --page-radius: 12px; }
+@media screen {
+  .canvas-scroller .page-cards > .page-card, .canvas-scroller[data-layout="vertical"] .page-cards > .page-card { border-radius: var(--page-radius); }
+  #pdfCanvas .paper-tile { border-radius: var(--page-radius); }
+  .page-sheet[data-layout="spread"] .page-cards > .page-card, .page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(odd) { border-radius: var(--page-radius) 0 0 var(--page-radius); }
+  .page-sheet[data-layout="spread"] .page-cards > .page-card:nth-child(2), .page-sheet[data-layout="spread"] #pdfCanvas .paper-tile:nth-child(even) { border-radius: 0 var(--page-radius) var(--page-radius) 0; }
+}
+
+/* Notebook arrives; tools respond. */
+@keyframes tool-pop { 0% { scale: .78; } 60% { scale: 1.08; } 100% { scale: 1; } }
+@keyframes arrive-up { from { opacity: 0; translate: 0 14px; scale: .992; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes bar-in { from { opacity: 0; scale: .92; } to { opacity: 1; scale: 1; } }
+@keyframes mast-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
+@media screen {
+  :root:not([data-motion="off"]) body.editor-arriving .canvas-scroller { animation: arrive-up .38s var(--ease-out) both; }
+  :root:not([data-motion="off"]) body.editor-arriving .notebook-mast { animation: mast-in .28s var(--ease-out) both; }
+  :root:not([data-motion="off"]) body.editor-arriving #floatingTools .toolbar.nt-bar { animation: bar-in .3s var(--ease-out) .08s both; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="bottom"] .toolbar.nt-bar { transform-origin: 50% 100%; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="top"] .toolbar.nt-bar { transform-origin: 50% 0; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="left"] .toolbar.nt-bar { transform-origin: 0 50%; }
+  :root:not([data-motion="off"]) #floatingTools[data-position="right"] .toolbar.nt-bar { transform-origin: 100% 50%; }
+  /* Choosing a tool: the tile tints in and the icon springs. */
+  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool { transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .12s var(--ease-out); }
+  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool:is(.selected, [aria-pressed="true"]) .icon { animation: tool-pop .34s var(--ease-out); }
+  /* What the options strip shows changes with the tool: the new options fade up. */
+  :root:not([data-motion="off"]) #activeToolDock .tool-options:not([hidden]) { animation: studio-pop .18s var(--ease-out) both; }
+}
+/* Reduced motion keeps what helps you follow (short fades, colour changes) and drops movement and scale. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes grow-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dock-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes edge-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes arrive-up { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes bar-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes mast-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes tile-rise { from { opacity: 0; } to { opacity: 1; } }
+  :root:not([data-motion="off"]) :is(.panel:not([hidden]), dialog[open], .page-rail:not([hidden]), #floatingTools #activeToolDock:not([hidden]), #textDock:not([hidden])) { animation-duration: .14s !important; }
+  :root:not([data-motion="off"]) :is(.panel:not([hidden]), dialog[open], .page-rail:not([hidden]), #floatingTools #activeToolDock:not([hidden]), #textDock:not([hidden])) { animation-timing-function: ease-out !important; }
+  :root:not([data-motion="off"]) body.editor-arriving :is(.canvas-scroller, .notebook-mast, #floatingTools .toolbar.nt-bar) { animation-duration: .2s !important; }
+  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar .tool-button.nt-tool { transition-duration: .14s !important; transition-property: background-color, color !important; }
+  :root:not([data-motion="off"]) #floatingTools .toolbar.nt-bar:not(.is-editing) .nt-cell { animation: none !important; }
+}
+
+/* The pen strip beside a side toolbar is thinner: one column of colours. */
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock { padding-inline: 3px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .color-tools { grid-template-columns: 22px; gap: 5px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .ink-tools-switch > button { width: 36px; }
+#floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock #penStyle { width: 40px; max-width: 40px; }
+@media (max-height: 760px) {
+  #floatingTools:is([data-position="left"], [data-position="right"]) .active-tool-dock .color-tools { grid-template-columns: repeat(2, 22px); }
+}
+
+/* A phone on its side: the header gives the page back some height. */
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  .notebook-mast { min-height: 52px; }
 }

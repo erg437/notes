@@ -7590,10 +7590,15 @@ window.NotesReady = (async function () {
       cameraFrame = 0;
       if (displayMode() !== 'canvas') return;
       pageSheet.style.setProperty('--canvas-width', (PAGE_WIDTH * app.camera.zoom) + 'px');
-      var gridSize = window.MathpadPaperGrid.cellSize(currentNote().grid) * app.camera.zoom;
+      // The grid scales with the zoom. Zoomed out, every other dot (or line) is dropped so they never crowd; the dots grow and shrink with the zoom.
+      var gridKind = currentNote().grid, cell = window.MathpadPaperGrid.cellSize(gridKind), zoom = app.camera.zoom, every = 1;
+      while (cell * every * zoom < 14 && every < 4096) every *= 2;
+      var gridSize = cell * every * zoom;
+      var dotShift = gridKind === 'dots' ? cell * (1 - every) / 2 : 0;   // keep the dots that remain on the same spots
       canvasScroller.style.setProperty('--canvas-grid-size', gridSize + 'px');
-      canvasScroller.style.setProperty('--canvas-grid-x', (-app.camera.x * app.camera.zoom % gridSize) + 'px');
-      canvasScroller.style.setProperty('--canvas-grid-y', (-app.camera.y * app.camera.zoom % gridSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-grid-x', (((dotShift - app.camera.x) * zoom) % gridSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-grid-y', (((dotShift - app.camera.y) * zoom) % gridSize) + 'px');
+      canvasScroller.style.setProperty('--canvas-dot', Math.min(4, Math.max(.8, zoom * 1.25)).toFixed(2) + 'px');
       document.getElementById('resetCanvas').textContent = Math.round(app.camera.zoom * 100) + '%';
       positionNoteObjects();
       drawAll();

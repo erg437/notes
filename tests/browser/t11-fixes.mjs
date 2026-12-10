@@ -580,10 +580,10 @@ export default [
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches);
   return (coarse ? rest.flagOpacity <= .6 && rest.flagW <= 38 : rest.flagOpacity === 0 && rest.flagW <= 30) && hover === 1 && !rest.hintVisible && rest.scrollbar === 'thin' ? pass(`bookmark ${rest.flagW}px, hidden at rest (${rest.flagOpacity}) and shown on hover (${hover}); hint hidden; scrollbar ${rest.scrollbar}`) : fail(JSON.stringify({ rest, hover }));
 }},
-{ id: 'X31', kind: 'B', area: NAVDOC, name: 'The GitHub link is in the Library and the Guide, and the Google account says it is in progress', run: async (page, { base }) => {
+{ id: 'X31', kind: 'B', area: NAVDOC, name: 'The GitHub link is in the Library and the Guide, and the Google account heading says it is in progress (the sidebar tab does not)', run: async (page, { base }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await openApp(page, base);
   const r = await page.evaluate(() => ({ lib: document.querySelector('#gallery a[href="https://github.com/erg437/notes"]')?.getBoundingClientRect().width > 0, guide: !!document.querySelector('#guideVersions a[href="https://github.com/erg437/notes"]'), legend: /in progress/i.test(document.querySelector('#accountSettings legend')?.textContent || ''), tab: /in progress/i.test(document.querySelector('[data-settings="account"]')?.textContent || '') }));
-  return r.lib && r.guide && r.legend && r.tab ? pass('GitHub link in the Library menu and the Guide; "in progress" on the Account tab and heading') : fail(JSON.stringify(r));
+  return r.lib && r.guide && r.legend && !r.tab ? pass('GitHub link in the Library menu and the Guide; "in progress" on the Account heading only') : fail(JSON.stringify(r));
 }},
 { id: 'X32', kind: 'B', area: MATHS, name: 'Maths actions has its own icon, not the calculator', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
@@ -700,10 +700,12 @@ export default [
   await page.evaluate(() => document.getElementById('showPages').click()); await page.waitForSelector('#pageRail:not([hidden])');
   const rail = await name('#pageRail'); await page.evaluate(() => document.getElementById('hidePages').click());
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.evaluate(() => document.getElementById('pagePosition').click()); await page.waitForSelector('#pageMenu:not([hidden])');
-  const calm = await name('#pageMenu');
-  const ok = menu?.n === 'grow-in' && strip?.n === 'dock-in' && dialog?.n === 'rise-in' && rail?.n === 'edge-in' && parseFloat(calm?.d) < 0.01;
-  return ok ? pass('menu grow-in, strip dock-in, dialog rise-in, Pages edge-in; reduced motion makes them instant') : fail(JSON.stringify({ menu, strip, dialog, rail, calm }));
+  await page.keyboard.press('Escape');
+  const calm = await page.evaluate(async () => { document.getElementById('pagePosition').click(); await new Promise(r => setTimeout(r, 30)); const a = document.getAnimations().find(x => x.animationName === 'grow-in'); const d = parseFloat(getComputedStyle(document.getElementById('pageMenu')).animationDuration); return { d, moves: a ? a.effect.getKeyframes().some(k => 'scale' in k || 'translate' in k || 'transform' in k) : null }; });
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; document.getElementById('pagePosition').click(); document.getElementById('pagePosition').click(); });
+  const off = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('pageMenu')).animationDuration));
+  const ok = menu?.n === 'grow-in' && strip?.n === 'dock-in' && dialog?.n === 'rise-in' && rail?.n === 'edge-in' && calm.d > 0.05 && calm.d < 0.25 && calm.moves === false && off < 0.01;
+  return ok ? pass('menu grow-in, strip dock-in, dialog rise-in, Pages edge-in; reduced motion keeps a short fade without movement; Motion off is instant') : fail(JSON.stringify({ menu, strip, dialog, rail, calm, off }));
 }},
 { id: 'X39', kind: 'B', area: EDITOR, name: 'The notebook header never cuts the save state short, and the options strip shares the toolbar surface', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
@@ -712,5 +714,25 @@ export default [
   const surf = await page.evaluate(() => { const a = getComputedStyle(document.getElementById('activeToolDock')), b = getComputedStyle(document.querySelector('#floatingTools .toolbar.nt-bar')); return { border: a.borderTopWidth, radius: a.borderTopLeftRadius, barRadius: b.borderTopLeftRadius, shadow: a.boxShadow === b.boxShadow }; });
   const ok = head.status && head.overflow && head.title && surf.border === '0px' && surf.shadow && parseFloat(surf.radius) >= 12;
   return ok ? pass(`"${head.text}" fits; strip ${surf.radius} corners, no border, toolbar shadow`) : fail(JSON.stringify({ head, surf }));
+}},
+{ id: 'X40', kind: 'B', area: EDITOR, name: 'On the infinite canvas the dots grow and shrink with the zoom, and thin out instead of crowding', run: async (page, { base }) => {
+  await openApp(page, base); await newNotebook(page, 'Dots', { layout: 'canvas', grid: 'dots' }); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const read = () => page.evaluate(() => { const c = document.querySelector('.canvas-scroller'); const g = n => parseFloat(c.style.getPropertyValue(n)); return { dot: g('--canvas-dot'), size: g('--canvas-grid-size'), zoom: document.getElementById('resetCanvas')?.textContent }; });
+  await page.waitForTimeout(400); const base1 = await read();
+  for (let i = 0; i < 3; i++) await page.evaluate(() => document.querySelector('.overview-button:nth-child(3)')?.click());
+  await page.waitForTimeout(500); const zin = await read();
+  for (let i = 0; i < 12; i++) await page.evaluate(() => document.querySelector('.overview-button:nth-child(1)')?.click());
+  await page.waitForTimeout(500); const zout = await read();
+  const ok = base1.dot > 0 && zin.dot > base1.dot && zin.size > base1.size && zout.dot < base1.dot && zout.size >= 14;
+  return ok ? pass(`dots ${base1.dot}px at ${base1.zoom}, ${zin.dot}px at ${zin.zoom}, ${zout.dot}px at ${zout.zoom} with spacing ${Math.round(zout.size)}px`) : fail(JSON.stringify({ base1, zin, zout }));
+}},
+{ id: 'X41', kind: 'B', area: EDITOR, name: 'Pages have curved corners, and the pen strip beside a side toolbar is one column of colours', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});
+  const radius = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.page-card')).borderTopLeftRadius));
+  await page.evaluate(() => { const s = document.getElementById('toolbarPosition'); if (s) { s.value = 'left'; s.dispatchEvent(new Event('change', { bubbles: true })); } });
+  await page.waitForTimeout(300); await tool(page, 'pen'); await page.waitForSelector('#activeToolDock:not([hidden])').catch(() => {}); await page.waitForTimeout(400);
+  const cols = await page.evaluate(() => { const sw = [...document.querySelectorAll('#activeToolDock .color-tools .color-swatch')].filter(e => e.getBoundingClientRect().width > 0); const xs = new Set(sw.map(e => Math.round(e.getBoundingClientRect().left))); return { n: sw.length, columns: xs.size, width: Math.round(document.getElementById('activeToolDock').getBoundingClientRect().width), side: document.getElementById('floatingTools').dataset.position, short: innerHeight < 761 }; });
+  const ok = radius >= 10 && (cols.side === 'bottom' || cols.side === 'top' || cols.columns === 1 || cols.short);
+  return ok ? pass(`page corner ${radius}px; strip ${cols.width}px wide, ${cols.columns} colour column(s) with the toolbar at the ${cols.side}`) : fail(JSON.stringify({ radius, cols }));
 }},
 ];
