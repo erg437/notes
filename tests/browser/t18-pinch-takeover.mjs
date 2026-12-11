@@ -40,8 +40,16 @@ export default [
   }
   await page.locator('#resetCanvas').evaluate(e=>e.click());await page.waitForTimeout(160);
   const wheelRect=await page.locator('.selection-frame').boundingBox();
+  await page.evaluate(()=>{window.__takeoverWheel=null;window.addEventListener('wheel',e=>{window.__takeoverWheel={x:e.clientX,y:e.clientY,dy:e.deltaY,ctrl:e.ctrlKey};},{capture:true,once:true});});
   await cdp.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:wheelRect.x+wheelRect.width/2,y:wheelRect.y+wheelRect.height/2,deltaX:0,deltaY:-Math.log(.52)/.002,modifiers:2});
-  await page.waitForTimeout(500);states.push({kind:'trackpad',same:JSON.stringify((await current(page)).strokes)===JSON.stringify(original),zoom:await page.evaluate(()=>__takeoverCamera().zoom)});
+  await page.waitForTimeout(500);
+  const wheel=await page.evaluate(()=>{
+    const event=window.__takeoverWheel,c=__takeoverCamera(),r=document.querySelector('.canvas-scroller').getBoundingClientRect();
+    const error=event&&Math.hypot((event.x-r.x-c.x)*c.zoom+r.x-event.x,(event.y-r.y-c.y)*c.zoom+r.y-event.y);
+    return {zoom:c.zoom,expectedZoom:event?.ctrl?Math.exp(-event.dy*.002):NaN,anchorError:error,input:event};
+  });
+  // CDP wheel deltas are normalized by display density before the DOM receives them.
+  states.push({kind:'trackpad',same:JSON.stringify((await current(page)).strokes)===JSON.stringify(original),...wheel});
   const r=await page.locator('.selection-frame').boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
   for(let i=1;i<=6;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+i*5,y:y+i*3,id:1}]});await page.waitForTimeout(24);}
@@ -49,7 +57,7 @@ export default [
   const moved=JSON.stringify((await current(page)).strokes)!==JSON.stringify(original);
   await page.locator('#undo').evaluate(e=>e.click());await page.waitForTimeout(350);const restored=JSON.stringify((await current(page)).strokes)===JSON.stringify(original);
   await page.locator('#undo').evaluate(e=>e.click());const removed=(await current(page,n=>n.strokes.length===0)).strokes.length===0;
-  return states.every(s=>s.same&&Math.abs(s.zoom-.52)<.002)&&moved&&restored&&removed?pass(JSON.stringify({states,moved,restored,removed})):fail(JSON.stringify({states,moved,restored,removed}));
+  return states.every(s=>s.same&&Math.abs(s.zoom-(s.expectedZoom??.52))<.002&&(s.anchorError??0)<.1)&&moved&&restored&&removed?pass(JSON.stringify({states,moved,restored,removed})):fail(JSON.stringify({states,moved,restored,removed}));
 }},
 {id:'PT2',area,context,name:'A pinch cancels a provisional text-object drag without changing its position',run:async(page,{base})=>{
   await setup(page,base);await tool(page,'text');await page.mouse.click(300,300);await page.waitForSelector('.inline-text-field');
