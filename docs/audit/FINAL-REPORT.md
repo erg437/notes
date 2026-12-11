@@ -1,6 +1,6 @@
 # Overhaul final report (5.7 to 5.14)
 
-28 Nov 2026. Baseline: 5.6.1 (commit 4f7e0b1). Plan: `docs/superpowers/plans/2026-11-28-complete-overhaul.md`.
+28 Nov 2026. Baseline: 5.6.1 (commit 4f7e0b1).
 
 ## Releases
 | Version | Batch | What it did | Full suite |
@@ -45,7 +45,7 @@ Left as they are, and why:
 - `DESIGN.md`: the design system (colour roles with measured contrast, type, space, radius, depth, components, motion, icons).
 - `docs/decisions/`: 0001 toolbar edited in place · 0002 legacy CSS layer (+ !important policy) · 0003 tokens from the Library · 0004 fills behind ink · 0005 browser test suite · 0006 browser history · 0007 one Labs switch · 0008 module split · 0009 reordering pages · 0010 pen and touch · 0011 toolbar placement and icons · 0012 offline and What's new.
 - `docs/handoff/toolbar.md`: the toolbar spec.
-- `docs/audit/`: ISSUES, TEST-LOG, TEST-HISTORY, STATE, a11y (accessibility audit), this report.
+- `docs/audit/`: ISSUES, TEST-LOG, TEST-HISTORY, a11y (accessibility audit), this report.
 - `tools/icon-sprite.py`: rebuilds the icon sprite.
 
 ## Skills used
