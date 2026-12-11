@@ -4,6 +4,7 @@
   const active = new Map();
   const surfaces = new Map();
   const contents = new Map();
+  const rangeContacts = new Map(), heldSurfaces = new Map();
   const easing = 'cubic-bezier(.23, 1, .32, 1)';
   const enabled = () => !preference.matches && document.documentElement.dataset.motion !== 'off';
 
@@ -14,6 +15,7 @@
     surfaces.clear();
     for (const record of contents.values()) record.finish();
     contents.clear();
+    rangeContacts.clear(); heldSurfaces.clear();
   }
   preference.addEventListener('change', () => { if (!enabled()) stopAll(); });
   new MutationObserver(() => { if (!enabled()) stopAll(); })
@@ -111,6 +113,7 @@
     }
     const record = {from: origin, to, velocity, key, visible: true, animations};
     surfaces.set(element, record);
+    if (heldSurfaces.has(element)) animations.forEach(item => item.pause());
     animation.onfinish = () => {
       if (surfaces.get(element) !== record) return;
       animations.forEach(item => item.cancel());
@@ -119,6 +122,33 @@
       settled?.();
     };
   }
+
+  function releaseRange(id) {
+    const elements = rangeContacts.get(id);
+    if (!elements) return;
+    rangeContacts.delete(id);
+    for (const element of elements) {
+      const contacts = heldSurfaces.get(element);
+      contacts?.delete(id);
+      if (!contacts?.size) {
+        heldSurfaces.delete(element);
+        surfaces.get(element)?.animations.forEach(animation => animation.play());
+      }
+    }
+  }
+  window.addEventListener('pointerdown', event => {
+    releaseRange(event.pointerId);
+    if (!enabled() || !event.target.matches?.('input[type="range"]')) return;
+    const elements = [];
+    for (let element = event.target.closest('.motion-surface'); element; element = element.parentElement?.closest('.motion-surface')) {
+      if (!surfaces.has(element)) continue;
+      const contacts = heldSurfaces.get(element) || new Set(); contacts.add(event.pointerId); heldSurfaces.set(element, contacts);
+      surfaces.get(element).animations.forEach(animation => animation.pause()); elements.push(element);
+    }
+    if (elements.length) rangeContacts.set(event.pointerId, elements);
+  }, true);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(type, event => releaseRange(event.pointerId), true);
+  window.addEventListener('blur', () => { for (const id of rangeContacts.keys()) releaseRange(id); });
 
   function bounds(element) {
     const record = surfaces.get(element);

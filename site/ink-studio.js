@@ -46,22 +46,26 @@
     function choose(colour){api.setColour(colour);preview();}
     let drag=null,suppressClick=false;
     function grab(e,colour){
-      if(e.button!==0 || app.readOnly)return;
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,colour,from:e.currentTarget};e.currentTarget.setPointerCapture(e.pointerId);
+      if(e.button!==0 || app.readOnly || drag&&drag.id!==e.pointerId)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,colour,from:e.currentTarget};
+      try{e.currentTarget.setPointerCapture(e.pointerId);}catch{drag=null;}
     }
     function move(e){
       if(!drag||e.pointerId!==drag.id)return;
+      if(e.pointerType!=='touch'&&!(e.buttons&1)){abandon();return;}
       if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7){
         if(!prefs.enableFill)return;
-        drag.ghost=signal(e,drag.colour,'colour-ghost');document.body.setPointerCapture(e.pointerId);
-        document.body.classList.add('dragging-colour');api.close();
+        drag.ghost=signal(e,drag.colour,'colour-ghost');
+        try{document.body.setPointerCapture(e.pointerId);}catch{abandon();return;}
+        document.body.classList.add('dragging-colour');api.close();app.dockOpen=false;api.docks();
       }
-      if(drag.ghost){e.stopImmediatePropagation();drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';e.preventDefault();}
+      if(drag.ghost){e.stopPropagation();drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';e.preventDefault();}
     }
     function drop(e){
       if(!drag||e.pointerId!==drag.id)return;const value=drag;drag=null;
       document.body.classList.remove('dragging-colour');
-      if(!value.ghost)return;e.preventDefault();e.stopImmediatePropagation();if(document.body.hasPointerCapture(e.pointerId))document.body.releasePointerCapture(e.pointerId);value.ghost.remove();suppressClick=true;setTimeout(()=>{suppressClick=false;},0);
+      if(value.from.hasPointerCapture(e.pointerId))value.from.releasePointerCapture(e.pointerId);
+      if(!value.ghost)return;e.preventDefault();e.stopPropagation();if(document.body.hasPointerCapture(e.pointerId))document.body.releasePointerCapture(e.pointerId);value.ghost.remove();suppressClick=true;setTimeout(()=>{suppressClick=false;},0);
       if(e.type==='pointercancel')return;
       api.close();
       const page=document.querySelector('.canvas-scroller').getBoundingClientRect();
@@ -73,21 +77,26 @@
     }
     function enableDrag(b,value,click){
       b.addEventListener('pointerdown',e=>grab(e,value()));
-      if(click)b.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();return;}click(e);});
+      b.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
+      if(click)b.addEventListener('click',click);
     }
     window.addEventListener('pointermove',move,{capture:true,passive:false});
     for(const name of ['pointerup','pointercancel'])window.addEventListener(name,drop,{capture:true,passive:false});
     function abandon(){
       if(!drag)return;const value=drag;drag=null;value.ghost?.remove();document.body.classList.remove('dragging-colour');
       if(document.body.hasPointerCapture(value.id))document.body.releasePointerCapture(value.id);
+      if(value.from.hasPointerCapture(value.id))value.from.releasePointerCapture(value.id);
     }
-    window.addEventListener('blur',abandon);window.addEventListener('keydown',e=>{if(e.key==='Escape')abandon();});
+    window.addEventListener('pointerdown',e=>{if(drag?.id===e.pointerId)abandon();},true);
+    window.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId&&!document.body.hasPointerCapture(e.pointerId)&&!drag.from.hasPointerCapture(e.pointerId))abandon();},true);
+    window.addEventListener('blur',abandon);window.addEventListener('keydown',e=>{if(e.key==='Escape')abandon();},true);
     colours.forEach((c,i)=>{
       const b=document.createElement('button');b.type='button';b.dataset.colour=c;b.style.setProperty('--wheel-angle',(i*360/colours.length-90)+'deg');b.style.setProperty('--swatch',c);
       b.title=c;b.setAttribute('aria-label','Choose or drag '+c);disc.append(b);enableDrag(b,()=>c,()=>{choose(c);api.close();});
     });
     const centre=document.createElement('i');centre.className='wheel-centre';disc.append(centre);
     enableDrag(wheel,()=>app.inkTool==='highlighter'?activeColour():api.displayColour(activeColour()),e=>api.panel(e.currentTarget,panel));$('wheelPicker').oninput=e=>choose(e.target.value);
+    document.querySelectorAll('.color-swatch').forEach(b=>enableDrag(b,()=>b.hasAttribute('data-highlight-color')?b.dataset.color:api.displayColour(b.dataset.color)));
     ['strokeSize','highlightOpacity','penStyle'].forEach(id=>{for(const ev of ['input','change'])$(id).addEventListener(ev,()=>requestAnimationFrame(preview));});
     // Guard contacts before canvas gesture handlers can turn a palm into a second finger.
     let penDown=false, penSeen=-Infinity, typical=0;const rejected=new Set();

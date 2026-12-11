@@ -7,9 +7,12 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 ## 8.5 (11 Dec 2026) · fluid controls and steadier canvas gestures
 ### Improved
 - Tool options, menus and dialogs animate their changing geometry with a restrained spring that retains velocity when interrupted. Counter-scaling keeps text at its normal proportions. Settings and Library entrances can be interrupted by input.
+- Hold surface motion still while a range control is being dragged, then let it settle when the contact ends.
 - Unread updates pulse gently for less than five seconds, then retain a steady marker. Narrow notebook headers also expose the unread marker; reduced motion leaves it still.
 ### Fixed
 - Prevent temporary horizontal overflow while scrollable dialogs and menus open or resize.
+- Recover fresh pen contacts after missed release/capture-loss events, including when the browser reuses a pointer id after erasing.
+- Enable drag fill from every pen/highlighter swatch, close options during the drag, preserve normal colour taps and release captures on cancellation or lost contact.
 - Re-centre side subdocks when contextual selection actions change their height.
 - Infinite-canvas touch pinch follows its moving midpoint, uses exact camera scaling and persists the final view. The canvas clips its contents without accumulating native scroll offsets, and zoom limits reverse cleanly.
 

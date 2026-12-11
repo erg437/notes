@@ -87,6 +87,7 @@
   :root:not([data-motion="off"]) dialog.motion-surface[open],
   :root:not([data-motion="off"]) dialog.motion-surface:not([open]) { translate: none; }
   .canvas-scroller[data-layout="canvas"] { overflow: clip; scrollbar-gutter: auto; }
+  .color-swatch { touch-action: none; }
   @media (max-width: 760px) {
     .notebook-mast .version-chip.has-update { display: inline-flex; }
     .notebook-mast .version-chip.has-update span { font-size: 0; padding: var(--sp-2); border: 0; }

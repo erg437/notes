@@ -2162,17 +2162,22 @@ window.NotesReady = (async function () {
   // A stroke whose pointer has ended without the page hearing (a pen that left the screen's range, a lost capture) would otherwise block
   // every later stroke, so that the pen seemed to stop working until something else reset it (5.28.2).
   function releaseDeadPointer(event) {
-    if (app.activePointerId === null || event.pointerId === app.activePointerId) return;
+    if (app.activePointerId === null) return;
+    var newContact = event.type === 'pointerdown' && event.button === 0 && event.pointerId === app.activePointerId;
+    if (event.pointerId === app.activePointerId && !newContact) return;
     var alive = false;
     try { alive = canvas.hasPointerCapture(app.activePointerId) || writingInk.hasPointerCapture(app.activePointerId); } catch (error) { alive = false; }
-    if (alive) return;
+    if (alive && !newContact) return;
     if (window.NotesTouchDebug) window.NotesTouchDebug.note('pointer-reset', 'dead active pointer id' + app.activePointerId + ' released for id' + event.pointerId);
     var dead = app.activePointerId;
     endStroke({ type: 'pointercancel', pointerId: dead });
     if (app.activePointerId === dead) { app.activePointerId = null; app.drawing = false; }
   }
 
+  var lastStrokeDown = null;
   function beginStroke(event) {
+    if (lastStrokeDown === event) return;
+    if (event.type === 'pointerdown') lastStrokeDown = event;
     releaseDeadPointer(event);
     if (window.NotesTouchDebug && event.pointerType === 'pen' && (app.readOnly || app.tool === 'laser' || app.activePointerId !== null)) {
       window.NotesTouchDebug.note('pen-skipped', 'id' + event.pointerId + ' readOnly ' + app.readOnly + ' tool ' + app.tool + ' activePointer ' + app.activePointerId);

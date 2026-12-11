@@ -48,8 +48,9 @@ export default [
 { id: 'P19', area: PEN, name: 'Sliders drag with a pen and a finger', context: touchCtx, run: async (page, { base }) => {
   const cdp = await cdpOf(page); await openApp(page, base); await openFirst(page);
   const drag = async (sel, kind) => {
-    const r = await page.locator(sel).boundingBox(); if (!r) return 'hidden';
     await page.evaluate(sel => { const s = document.querySelector(sel); s.value = s.min; s.dispatchEvent(new Event('input', { bubbles: true })); }, sel);
+    await page.locator(sel).scrollIntoViewIfNeeded();
+    const r = await page.locator(sel).boundingBox(); if (!r) return 'hidden';
     // Sliders beside a side toolbar are vertical (since 5.21): drag along the slider, from its minimum end to its maximum end.
     const vertical = await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).writingMode.startsWith('vertical'), sel);
     const rtl = await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).direction === 'rtl', sel);
