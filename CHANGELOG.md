@@ -9,6 +9,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 - Tool options, menus and dialogs animate their changing geometry with a restrained spring that retains velocity when interrupted. Counter-scaling keeps text at its normal proportions. Settings and Library entrances can be interrupted by input.
 - Unread updates pulse gently for less than five seconds, then retain a steady marker. Narrow notebook headers also expose the unread marker; reduced motion leaves it still.
 ### Fixed
+- Prevent temporary horizontal overflow while scrollable dialogs and menus open or resize.
 - Re-centre side subdocks when contextual selection actions change their height.
 - Infinite-canvas touch pinch follows its moving midpoint, uses exact camera scaling and persists the final view. The canvas clips its contents without accumulating native scroll offsets, and zoom limits reverse cleanly.
 

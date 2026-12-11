@@ -90,6 +90,7 @@
     const style = getComputedStyle(element), originPoint = style.transformOrigin.split(' ').map(parseFloat);
     const ox = originPoint[0] || 0, oy = originPoint[1] || 0;
     const origin = from || [to[0] + ox * .015, to[1] + oy * .015 + 4, to[2] * .985, to[3] * .985];
+    if (element.tagName === 'DIALOG' || style.overflowX !== 'visible') { origin[2] = to[2]; velocity[2] = 0; }
     if (origin.every((value, i) => Math.abs(value - to[i]) < .4)) {
       surfaces.set(element, {from: to, to, velocity: [0, 0, 0, 0], key, visible: true, animations: []});
       return;
