@@ -64,7 +64,9 @@ export default [
 }},
 {id:'PC3',area,context,name:'Escape cancels a colour drag and releases it before the next pen stroke',run:async(page,{base})=>{
   await openApp(page,base);await newNotebook(page,'Cancel colour',{layout:'canvas'});await page.locator('#dismissPageIntro').click().catch(()=>{});await tool(page,'pen');await page.waitForTimeout(450);
-  const r=await page.locator('#inkMenu .color-swatch:not([data-highlight-color])').nth(1).boundingBox();
+  const swatch=page.locator('#inkMenu .color-swatch:not([data-highlight-color])').nth(1);
+  const source=await swatch.isVisible()?swatch:page.locator('#colourWheel');
+  await source.scrollIntoViewIfNeeded();const r=await source.boundingBox();
   await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.mouse.move(350,310,{steps:10});
   const started=await page.locator('.colour-ghost').count();await page.keyboard.press('Escape');await page.mouse.up();
   const clean=await page.evaluate(()=>!document.querySelector('.colour-ghost')&&!document.body.classList.contains('dragging-colour'));
