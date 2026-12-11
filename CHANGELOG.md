@@ -4,6 +4,11 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.5.4 (11 Dec 2026) · steadier touch gestures and clean page corners
+### Fixed
+- A two-finger pan on the infinite canvas could repeatedly change zoom as finger spacing varied slightly. Native touch gestures now read both contacts from one sample and distinguish panning from intentional zooming. The camera keeps its world anchor beneath the moving midpoint, including when a pan becomes a pinch. Selected-content takeover, zoom-limit reversal and the adaptive background are preserved.
+- Rounded pages had a second, square outline on their parent container. Removing that duplicate shadow clears the stray corner lines in paged layouts while keeping each page's rounded edge.
+
 ## 8.5.3 (11 Dec 2026) · sturdier pen strokes and smaller saves
 ### Fixed
 - A stroke with no points, or a point that was not a finite number, could make the page stop painting after an import, restore or sync. Notebooks now drop unreadable points when they open and remove a stroke left with none. Numeric strings are converted rather than dropped.

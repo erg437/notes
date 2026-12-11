@@ -7963,6 +7963,7 @@ window.NotesReady = (async function () {
           capturePaperPointer(id, position);
         });
         pinchAnchor = null;
+        if (canvasPinch) beginCanvasPinch(Array.from(gesturePointers.values()));
         return;
       }
     }
@@ -8021,6 +8022,58 @@ window.NotesReady = (async function () {
   }
 
   var pinchAnchor = null;
+  function beginCanvasPinch(points) {
+    var board = canvasScroller.getBoundingClientRect();
+    var x = (points[0].x + points[1].x) / 2 - board.left;
+    var y = (points[0].y + points[1].y) / 2 - board.top;
+    pinchAnchor = {
+      span: Math.max(10, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)), zoom: app.camera.zoom,
+      x: app.camera.x + x / app.camera.zoom, y: app.camera.y + y / app.camera.zoom,
+      startX: x, startY: y, intent: 'pending', touchIds: null
+    };
+  }
+
+  function moveCanvasPinch(points) {
+    if (!pinchAnchor) beginCanvasPinch(points);
+    var board = canvasScroller.getBoundingClientRect(), anchor = pinchAnchor;
+    var x = (points[0].x + points[1].x) / 2 - board.left;
+    var y = (points[0].y + points[1].y) / 2 - board.top;
+    var span = Math.max(10, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
+    // A two-finger pan naturally changes the span a little. Decide its intent before scaling the writing.
+    var change = Math.abs(span - anchor.span), threshold = Math.max(4, Math.min(12, anchor.span * .06));
+    if (anchor.intent === 'pending') {
+      if (change >= threshold) anchor.intent = 'zoom';
+      else if (Math.hypot(x - anchor.startX, y - anchor.startY) >= 4) anchor.intent = 'pan';
+      else return;
+    } else if (anchor.intent === 'pan' && change >= Math.max(8, threshold * 2)) anchor.intent = 'zoom';
+    var requestedZoom = anchor.intent === 'zoom' ? anchor.zoom * span / anchor.span : anchor.zoom;
+    var zoom = Math.min(8, Math.max(.1, requestedZoom));
+    if (zoom !== requestedZoom) { anchor.zoom = zoom; anchor.span = span; }
+    app.camera.x = anchor.x - x / zoom;
+    app.camera.y = anchor.y - y / zoom;
+    app.camera.zoom = zoom;
+    cameraDirty = true;
+    requestCameraUpdate();
+    saveCameraAfterPan();
+  }
+
+  // Native touch events carry both contacts from the same sample. Pointer moves arrive separately and can describe
+  // a half-updated midpoint/span. Keep pointer capture for tool takeover, but use the coherent pair for the camera.
+  window.addEventListener('touchstart', function (event) {
+    if (displayMode() !== 'canvas' || gesturePointers.size !== 2 || !pinchAnchor || pinchAnchor.touchIds || event.touches.length !== 2) return;
+    var points = Array.from(event.touches);
+    beginCanvasPinch(points.map(function (point) { return { x: point.clientX, y: point.clientY }; }));
+    pinchAnchor.touchIds = points.map(function (point) { return point.identifier; });
+  }, { capture: true, passive: true });
+
+  window.addEventListener('touchmove', function (event) {
+    if (displayMode() !== 'canvas' || gesturePointers.size !== 2 || !pinchAnchor?.touchIds || app.activePointerId !== null) return;
+    var points = pinchAnchor.touchIds.map(function (id) { return Array.from(event.touches).find(function (point) { return point.identifier === id; }); });
+    if (points.some(function (point) { return !point; })) return;
+    if (event.cancelable) event.preventDefault();
+    moveCanvasPinch(points.map(function (point) { return { x: point.clientX, y: point.clientY }; }));
+  }, { capture: true, passive: false });
+
   function movePaperGesture(event) {
     var touch = touchPointers.get(event.pointerId);
     if (touch && !gesturePointers.has(event.pointerId)) Object.assign(touch, { x: event.clientX, y: event.clientY });
@@ -8031,30 +8084,17 @@ window.NotesReady = (async function () {
     var dx = event.clientX - before.x, dy = event.clientY - before.y;
     var other = Array.from(gesturePointers.values()).find(function (point) { return point !== before; });
     if (other) {
-      // Canvas gestures move the view around the midpoint; selected content stays in world coordinates.
+      if (displayMode() === 'canvas') {
+        // Native touchmove supplies an atomic pair; pointer-only environments use the same camera/intent calculation.
+        if (!pinchAnchor?.touchIds) moveCanvasPinch([other, { x: event.clientX, y: event.clientY }]);
+        before.pinched = other.pinched = true;
+        before.x = event.clientX; before.y = event.clientY;
+        return;
+      }
       var span = Math.max(10, Math.hypot(other.x - before.x, other.y - before.y));
       var next = Math.max(10, Math.hypot(other.x - event.clientX, other.y - event.clientY));
-      // Keep one world anchor for both contacts so alternating pointer events cannot choose a fresh origin.
-      if (displayMode() === 'canvas') {
-        var board = canvasScroller.getBoundingClientRect();
-        if (!pinchAnchor) {
-          pinchAnchor = { span: span, zoom: app.camera.zoom,
-            x: app.camera.x + ((other.x + before.x) / 2 - board.left) / app.camera.zoom,
-            y: app.camera.y + ((other.y + before.y) / 2 - board.top) / app.camera.zoom };
-        }
-        var requestedZoom = pinchAnchor.zoom * next / pinchAnchor.span;
-        var zoom = Math.min(8, Math.max(.1, requestedZoom));
-        if (zoom !== requestedZoom) { pinchAnchor.zoom = zoom; pinchAnchor.span = next; }
-        app.camera.x = pinchAnchor.x - ((other.x + event.clientX) / 2 - board.left) / zoom;
-        app.camera.y = pinchAnchor.y - ((other.y + event.clientY) / 2 - board.top) / zoom;
-        app.camera.zoom = zoom;
-        cameraDirty = true;
-        requestCameraUpdate();
-        saveCameraAfterPan();
-      } else {
-        if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
-        liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
-      }
+      if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
+      liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
       before.pinched = other.pinched = true;
       before.x = event.clientX; before.y = event.clientY;
       return;

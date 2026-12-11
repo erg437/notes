@@ -250,7 +250,8 @@
   /* Paged layouts sit on the desk with the page lifted. The infinite canvas is all paper: its colour and grid
      come from app.css on the scroller, so these rules must not reach it (5.5 to 5.8 painted it as desk). */
   .canvas-scroller:not([data-layout="canvas"]) { background: color-mix(in srgb, var(--board) 62%, var(--background)); }
-  .canvas-scroller:not([data-layout="canvas"]) .page-sheet { box-shadow: var(--paper-lift); }
+  /* The cards own the page edge. A second, square sheet shadow leaves lines across their rounded corners. */
+  .canvas-scroller:not([data-layout="canvas"]) .page-sheet { box-shadow: none; }
   .canvas-scroller[data-layout="canvas"] .page-sheet { box-shadow: none; border-radius: 0; }
   /* Vertical notebooks: each page carries its own edge and lift, so nothing runs through the gap between pages (5.14). */
   .canvas-scroller[data-layout="vertical"] .page-sheet { box-shadow: none; background: transparent; }
