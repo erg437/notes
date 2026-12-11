@@ -79,6 +79,7 @@
         shelfButton(note.id, departure.recent ? $('continueItems') : $('shelfItems'));
       const target = button && coverRect(button.querySelector('.book-art')) ? button : null;
       if (!quiet) carryCover(note, from, target?.querySelector('.book-art'));
+      if (!quiet) window.NotesMotion?.reveal(gallery.querySelector('.gallery-mast'), 8, 260);
       requestAnimationFrame(() => {
         if (isHome()) $(options.search ? 'librarySearch' : 'shelfTitle').focus({preventScroll: true});
         if (isHome() && target?.isConnected && !options.search) target.focus({preventScroll: true});
@@ -98,6 +99,8 @@
       arrivalTimer = setTimeout(() => document.body.classList.remove('editor-arriving'), 280);
       syncAddress(true);
       document.querySelector('.app-shell').inert = false;
+      window.NotesMotion?.reveal(document.querySelector('.notebook-mast'), 4, 240);
+      window.NotesMotion?.reveal(document.querySelector('.canvas-scroller'), 0, 240);
       document.title = api.name(api.current()) + ' · _notes';
       requestAnimationFrame(() => { if (!isHome()) { api.resize(); api.focusCanvas(); } });
       window.MathpadEngine?.soon();

@@ -4,6 +4,14 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.5 (11 Dec 2026) · fluid controls and steadier canvas gestures
+### Improved
+- Tool options, menus and dialogs animate their changing geometry with a restrained spring that retains velocity when interrupted. Counter-scaling keeps text at its normal proportions. Settings and Library entrances can be interrupted by input.
+- Unread updates pulse gently for less than five seconds, then retain a steady marker. Narrow notebook headers also expose the unread marker; reduced motion leaves it still.
+### Fixed
+- Re-centre side subdocks when contextual selection actions change their height.
+- Infinite-canvas touch pinch follows its moving midpoint, uses exact camera scaling and persists the final view. The canvas clips its contents without accumulating native scroll offsets, and zoom limits reverse cleanly.
+
 ## 8.4 (11 Dec 2026) · smoother interactions throughout
 ### Improved
 - Settings groups, notebook details, graph options and version history expand and collapse with native disclosure transitions where supported.

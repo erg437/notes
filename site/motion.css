@@ -26,8 +26,8 @@
   @media (prefers-reduced-motion: no-preference) {
   @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
     :root:not([data-motion="off"]) :is(
-      .setting-group, .notebook-details, .palette-extras, .version-entry,
-      .release-topic, .graph-settings, .math-options
+      .setting-group, .palette-extras, .version-entry,
+      .release-topic
     )::details-content {
       interpolate-size: allow-keywords;
       block-size: 0;
@@ -37,8 +37,8 @@
         content-visibility var(--dur-3) allow-discrete;
     }
     :root:not([data-motion="off"]) :is(
-      .setting-group, .notebook-details, .palette-extras, .version-entry,
-      .release-topic, .graph-settings, .math-options
+      .setting-group, .palette-extras, .version-entry,
+      .release-topic
     )[open]::details-content { block-size: auto; opacity: 1; }
     :root:not([data-motion="off"]) .setting-group[open] > .setting-row { animation: none; }
   }
@@ -80,13 +80,29 @@
   }
   #toast.visible { opacity: 1; visibility: visible; }
 
+  :root:not([data-motion="off"]) :is(.panel.motion-surface, dialog.motion-surface, #floatingTools #activeToolDock) {
+    scale: 1;
+    transition-property: opacity, display, overlay;
+  }
+  :root:not([data-motion="off"]) dialog.motion-surface[open],
+  :root:not([data-motion="off"]) dialog.motion-surface:not([open]) { translate: none; }
+  .canvas-scroller[data-layout="canvas"] { overflow: clip; scrollbar-gutter: auto; }
+  @media (max-width: 760px) {
+    .notebook-mast .version-chip.has-update { display: inline-flex; }
+    .notebook-mast .version-chip.has-update span { font-size: 0; padding: var(--sp-2); border: 0; }
+    .notebook-mast .version-chip.has-update span::after { margin: 0; vertical-align: middle; }
+  }
+  .version-chip.has-update span::after { background: var(--primary); }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion="off"]) dialog { translate: 0 6px; transition-property: opacity, scale, translate, display, overlay; }
     :root:not([data-motion="off"]) dialog[open] { translate: 0 0; transition-property: opacity, scale, translate, display, overlay; }
-    :root:not([data-motion="off"]) .panel { scale: .96; }
-    :root:not([data-motion="off"]) .panel:not([hidden]) { scale: 1; }
+    :root:not([data-motion="off"]) .version-chip.has-update span::after {
+      animation: update-breathe 1.6s ease-in-out 3;
+    }
     :root:not([data-motion="off"]) #toast { translate: 0 5px; transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out), visibility var(--dur-2); }
     :root:not([data-motion="off"]) #toast.visible { translate: 0 0; }
     @starting-style { :root:not([data-motion="off"]) dialog[open] { translate: 0 6px; } }
   }
 }
+@keyframes update-breathe { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .55; scale: .8; } }

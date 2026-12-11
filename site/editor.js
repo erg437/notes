@@ -718,7 +718,7 @@ window.NotesReady = (async function () {
     return app.printing ? 'vertical' : normalizePageLayout(layout);
   }
 
-  function pageScale() { return PAGE_WIDTH / Math.max(1, pageSheet.clientWidth); }
+  function pageScale() { return displayMode() === 'canvas' ? 1 / app.camera.zoom : PAGE_WIDTH / Math.max(1, pageSheet.clientWidth); }
 
   function paperPosition(x, y) {
     var mode = displayMode();
@@ -2594,21 +2594,32 @@ window.NotesReady = (async function () {
       button.setAttribute('aria-pressed', String(button.dataset.selectMode === app.selectMode));
     });
     document.getElementById('selectAutoLock').checked = app.autoLock;
-    requestAnimationFrame(placeSideDock);
+    placeSideDock();
   }
 
   // With the toolbar at the side, tool options open beside it, level with the active tool, instead of along the
   // bottom of the page.
   function placeSideDock() {
     var layer = document.getElementById('floatingTools'), dock = document.getElementById('activeToolDock');
-    if (dock.hidden || !['left', 'right'].includes(app.toolbarPosition)) return;
-    var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
-    var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
-    var y = bar.top - box.top + (bar.height - dock.offsetHeight) / 2;
-    y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
-    layer.style.setProperty('--side-dock-x', x + 'px');
-    layer.style.setProperty('--side-dock-y', y + 'px');
+    if (!dock.hidden && ['left', 'right'].includes(app.toolbarPosition)) {
+      var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
+      var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
+      var y = bar.top - box.top + (bar.height - dock.offsetHeight) / 2;
+      y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
+      layer.style.setProperty('--side-dock-x', x + 'px');
+      layer.style.setProperty('--side-dock-y', y + 'px');
+    }
+    window.NotesMotion?.surface(dock, [app.toolbarPosition, layer.offsetWidth, layer.offsetHeight,
+      dock.offsetWidth, dock.offsetHeight, layer.style.getPropertyValue('--side-dock-x'), layer.style.getPropertyValue('--side-dock-y')].join('/'), overviewMap?.update);
+    if (overviewMap) overviewMap.update();
   }
+  var dockPlacementFrame = 0;
+  var dockSizeObserver = new ResizeObserver(function () {
+    if (dockPlacementFrame) return;
+    dockPlacementFrame = requestAnimationFrame(function () { dockPlacementFrame = 0; placeSideDock(); });
+  });
+  dockSizeObserver.observe(document.getElementById('activeToolDock'));
+  dockSizeObserver.observe(document.querySelector('#floatingTools .toolbar'));
 
   function bindToolDock(id, pickTool) {
     document.getElementById(id).addEventListener('click', function (event) {
@@ -5660,6 +5671,7 @@ window.NotesReady = (async function () {
       panel.style.top = Math.max(minTop, Math.min(sy, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
       panel.classList.remove('opens-above');
       setPanelOrigin(panel, anchor);
+      window.NotesMotion?.surface(panel, [panel.style.left, panel.style.top, panel.offsetWidth, panel.offsetHeight].join('/'));
       return;
     }
     var top = anchor.top, bottom = anchor.bottom;
@@ -5679,6 +5691,7 @@ window.NotesReady = (async function () {
     panel.style.top = Math.max(gutter, Math.min(y, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
     panel.classList.toggle('opens-above', openAbove);
     setPanelOrigin(panel, anchor);
+    window.NotesMotion?.surface(panel, [panel.style.left, panel.style.top, panel.offsetWidth, panel.offsetHeight].join('/'));
   }
 
   // 5.42: a menu grows out of the button that opened it, wherever placement put it.
@@ -5696,6 +5709,7 @@ window.NotesReady = (async function () {
     app.activePanel = null;
     app.noteMenuId = null;
     item.panel.inert = item.panel.hidden = true;
+    window.NotesMotion?.surface(item.panel);
     item.anchor.setAttribute('aria-expanded', 'false');
     var anchor = item.anchor;
     if (app.noteListDirty) {
@@ -5811,9 +5825,10 @@ window.NotesReady = (async function () {
     if (app.activePanel && app.activePanel.panel.id === 'noteMenu') { app.activePanel.panel.style.maxHeight = ''; placePanel(); }
   });
   // Keep the menu against its trigger throughout a disclosure's height transition.
-  new ResizeObserver(function () {
-    if (app.activePanel?.panel.id === 'noteMenu') placePanel();
-  }).observe(document.getElementById('noteMenu'));
+  var panelSizes = new ResizeObserver(function (entries) {
+    if (app.activePanel && entries.some(function (entry) { return entry.target === app.activePanel.panel; })) placePanel();
+  });
+  document.querySelectorAll('.panel').forEach(function (panel) { panelSizes.observe(panel); });
 
   var folderBeingRenamed = null;
   function openFolderDialog(folder) {
@@ -7705,6 +7720,7 @@ window.NotesReady = (async function () {
   }
 
   function zoomPaper(factor, cx, cy) {
+    if (!Number.isFinite(factor) || factor <= 0 || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
     var camera = app.camera, from = camera.zoom;
     var to = Math.min(8, Math.max(.1, from * factor));
     camera.x += cx / from - cx / to;
@@ -7712,6 +7728,7 @@ window.NotesReady = (async function () {
     camera.zoom = to;
     cameraDirty = true;
     requestCameraUpdate();
+    saveCameraAfterPan();
   }
 
   function rememberViewportScroll() {
@@ -7784,7 +7801,17 @@ window.NotesReady = (async function () {
       viewport: function () { return { w: canvasScroller.clientWidth, h: canvasScroller.clientHeight }; },
       visible: function () { return displayMode() === 'canvas' && !document.body.classList.contains('gallery-open') && !app.printing && Boolean(currentNote()); },
       area: function () { return canvasScroller.getBoundingClientRect(); },
-      toolbar: function () { var bar = document.querySelector('#floatingTools .toolbar'); return bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null; },
+      toolbar: function () {
+        var bar = document.querySelector('#floatingTools .toolbar');
+        if (!bar?.getClientRects().length) return null;
+        var box = bar.getBoundingClientRect(), dock = document.getElementById('activeToolDock');
+        if (!dock.hidden) {
+          var options = window.NotesMotion?.bounds(dock) || dock.getBoundingClientRect();
+          return {left: Math.min(box.left, options.left), top: Math.min(box.top, options.top),
+            right: Math.max(box.right, options.right), bottom: Math.max(box.bottom, options.bottom)};
+        }
+        return box;
+      },
       toolbarSide: function () { return document.getElementById('floatingTools')?.dataset.position === 'bottom' ? 'bottom' : 'side'; },
       ink: function (colour) { return inkForPaper(colour, inkPreviewUsesDarkPaper()); },
       objectBox: function (object) { try { return objectBounds(object); } catch (error) { return null; } },
@@ -7943,8 +7970,26 @@ window.NotesReady = (async function () {
       // The point between the fingers when the pinch began stays still under them for the whole pinch. It is kept for the pinch as a
       // whole, not on either finger: when it lived on one finger, the other finger's moves made a fresh anchor from wherever the
       // fingers had drifted to, and the page jumped about (zooming into a different page from the one pinched).
-      if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
-      liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
+      if (displayMode() === 'canvas') {
+        var board = canvasScroller.getBoundingClientRect();
+        if (!pinchAnchor) {
+          pinchAnchor = { span: span, zoom: app.camera.zoom,
+            x: app.camera.x + ((other.x + before.x) / 2 - board.left) / app.camera.zoom,
+            y: app.camera.y + ((other.y + before.y) / 2 - board.top) / app.camera.zoom };
+        }
+        var requestedZoom = pinchAnchor.zoom * next / pinchAnchor.span;
+        var zoom = Math.min(8, Math.max(.1, requestedZoom));
+        if (zoom !== requestedZoom) { pinchAnchor.zoom = zoom; pinchAnchor.span = next; }
+        app.camera.x = pinchAnchor.x - ((other.x + event.clientX) / 2 - board.left) / zoom;
+        app.camera.y = pinchAnchor.y - ((other.y + event.clientY) / 2 - board.top) / zoom;
+        app.camera.zoom = zoom;
+        cameraDirty = true;
+        requestCameraUpdate();
+        saveCameraAfterPan();
+      } else {
+        if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
+        liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
+      }
       before.pinched = other.pinched = true;
       before.x = event.clientX; before.y = event.clientY;
       return;
@@ -8846,7 +8891,7 @@ window.NotesReady = (async function () {
       var settingsPane=document.querySelector('.settings-pane');if(settingsPane)settingsPane.scrollTop=0;
       showSettingsSection();
       // the new category's settings fade in, so the switch reads as a change of page, not a flicker.
-      if (settingsPane) { settingsPane.classList.remove('is-switching'); void settingsPane.offsetWidth; settingsPane.classList.add('is-switching'); }
+      if (settingsPane) window.NotesMotion?.reveal(settingsPane);
     });
   });
   document.getElementById('defaultLayout').addEventListener('change', function (event) { app.defaultLayout = event.target.value; savePreferences(); });
