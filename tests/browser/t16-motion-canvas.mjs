@@ -98,7 +98,47 @@ export default [
   const ok=error<.1&&saved&&limits.high.zoom===8&&limits.low.zoom===.1&&limits.reverse.zoom>.1&&highReverse<8&&lowReverse>.1&&Object.values(limits.reverse).every(Number.isFinite)&&limits.scroll.every(n=>n===0);
   return ok?pass('pinch midpoint error '+error.toFixed(3)+'px; camera saved; touch and wheel clamps reverse cleanly; native scroll stays zero'):fail(JSON.stringify({error,after,limits,highReverse,lowReverse}));
 }},
-{id:'MC4', area, matrix:'once', name:'Unread update dots pulse briefly, remain visible on a narrow notebook and respect reduced motion', run:async(page,{base})=>{
+{id:'MC5', area, context:{hasTouch:true}, name:'Pinching out keeps ink and its original grid reference together without replacing the pattern', run:async(page,{base})=>{
+  await openApp(page,base);const samples=[];
+  const ink=()=>page.evaluate(()=>{
+    const t=document.querySelector('#inkCanvas canvas'),r=t.getBoundingClientRect(),d=t.getContext('2d').getImageData(0,0,t.width,t.height).data;
+    let x0=t.width,y0=t.height,x1=-1,y1=-1;
+    for(let y=0;y<t.height;y++)for(let x=0;x<t.width;x++)if(d[(y*t.width+x)*4+3]>32){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+    return{x:r.x+(x0+x1+1)/2*r.width/t.width,y:r.y+(y0+y1+1)/2*r.height/t.height};
+  });
+  const contrast=async(x,y)=>{
+    const png=await page.screenshot({clip:{x:x-2,y:y-2,width:4,height:4}});
+    return page.evaluate(async data=>{
+      const image=await createImageBitmap(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/png'}));
+      const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const g=c.getContext('2d');
+      g.fillStyle=getComputedStyle(document.querySelector('.canvas-scroller')).backgroundColor;g.fillRect(0,0,c.width,c.height);
+      const bg=g.getImageData(0,0,1,1).data;g.drawImage(image,0,0);image.close();const pixels=g.getImageData(0,0,c.width,c.height).data;
+      let difference=0;for(let i=0;i<pixels.length;i+=4)difference=Math.max(difference,Math.abs(pixels[i]-bg[0])+Math.abs(pixels[i+1]-bg[1])+Math.abs(pixels[i+2]-bg[2]));
+      return difference;
+    },png.toString('base64'));
+  };
+  const cdp=await page.context().newCDPSession(page);
+  for(const grid of ['dots','grid','lined']){
+    await newNotebook(page,'Stable '+grid,{layout:'canvas',grid});
+    if(await page.locator('#dismissPageIntro').isVisible())await page.locator('#dismissPageIntro').click();
+    await tool(page,'pen');await page.keyboard.press('Escape');
+    const box=await page.locator('.canvas-scroller').boundingBox(),cell={dots:22,grid:29,lined:37}[grid],origin=grid==='dots'?cell/2:0;
+    const index=value=>{let n=Math.floor(value/cell);return n%4===0?n+1:n;};
+    const x=box.x+origin+index(box.width*.55)*cell,y=box.y+origin+index(box.height*.42)*cell;
+    await stroke(page,[[x+32,y+40],[x+48,y+40]]);await tool(page,'pan');const before=await ink();
+    const points=n=>[{x:x-n,y,id:1},{x:x+n,y,id:2}];
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points(80)});await page.waitForTimeout(24);
+    for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points(80-i*7.5)});await page.waitForTimeout(24);}
+    await page.evaluate(()=>new Promise(requestAnimationFrame));const held=await ink(),reference=await contrast(x,y);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(250);const after=await ink();
+    const wanted={x:x+(before.x-x)*.25,y:y+(before.y-y)*.25};
+    await page.evaluate(({x,y})=>{const s=document.querySelector('.canvas-scroller');for(let i=0;i<6;i++)s.dispatchEvent(new WheelEvent('wheel',{clientX:x,clientY:y,deltaY:480,ctrlKey:true,bubbles:true,cancelable:true}));},{x,y});
+    await page.evaluate(()=>new Promise(requestAnimationFrame));const dense=await contrast(x,y);
+    samples.push({grid,error:Math.hypot(after.x-wanted.x,after.y-wanted.y),release:Math.hypot(after.x-held.x,after.y-held.y),reference,dense});
+  }
+  return samples.every(s=>s.error<1.5&&s.release<.1&&s.reference>2&&s.dense<=2)?pass(JSON.stringify(samples)):fail(JSON.stringify(samples));
+}},
+{id:'MC4', area, matrix:'once', name:'Unread update dots keep gently pulsing until read and respect both motion preferences', run:async(page,{base})=>{
   await page.context().addInitScript(()=>localStorage.setItem('_notes-seen-version','8.3'));
   await openApp(page,base);
   const dot=selector=>page.locator(selector).evaluate(e=>{
@@ -107,10 +147,14 @@ export default [
   });
   const library=await dot('#versionChipLibrary'); await openFirst(page); await page.setViewportSize({width:390,height:844});
   const notebook=await dot('#versionChipEditor');
+  await page.waitForTimeout(5400);
+  const stillPulsing=await page.evaluate(()=>document.getAnimations().some(a=>a.animationName==='update-breathe'&&a.playState==='running'));
+  await page.evaluate(()=>document.documentElement.dataset.motion='off');const off=await dot('#versionChipEditor');
+  await page.evaluate(()=>delete document.documentElement.dataset.motion);
   await page.emulateMedia({reducedMotion:'reduce'}); const calm=await dot('#versionChipEditor');
   await page.locator('#versionChipEditor').click(); await page.waitForSelector('#guideDialog[open]');
   const read=await page.locator('#versionChipEditor').evaluate(e=>!e.classList.contains('has-update'));
-  const ok=library.shown&&library.name==='update-breathe'&&library.duration*Number(library.loops)<=5&&notebook.shown&&calm.shown&&(calm.name==='none'||calm.duration<.001)&&read;
-  return ok?pass('brief pulse then steady unread dot; visible on the narrow editor; static with reduced motion; clears on reading'):fail(JSON.stringify({library,notebook,calm,read}));
+  const ok=library.shown&&library.name==='update-breathe'&&library.duration>=2.5&&library.loops==='infinite'&&stillPulsing&&notebook.shown&&off.shown&&off.name==='none'&&calm.shown&&(calm.name==='none'||calm.duration<.001)&&read;
+  return ok?pass('unread dot still pulses after 5.4s; visible in the narrow editor; both motion preferences keep it still; reading clears it'):fail(JSON.stringify({library,notebook,stillPulsing,off,calm,read}));
 }}
 ];

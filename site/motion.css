@@ -99,11 +99,11 @@
     :root:not([data-motion="off"]) dialog { translate: 0 6px; transition-property: opacity, scale, translate, display, overlay; }
     :root:not([data-motion="off"]) dialog[open] { translate: 0 0; transition-property: opacity, scale, translate, display, overlay; }
     :root:not([data-motion="off"]) .version-chip.has-update span::after {
-      animation: update-breathe 1.6s ease-in-out 3;
+      animation: update-breathe 2.8s ease-in-out infinite;
     }
     :root:not([data-motion="off"]) #toast { translate: 0 5px; transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out), visibility var(--dur-2); }
     :root:not([data-motion="off"]) #toast.visible { translate: 0 0; }
     @starting-style { :root:not([data-motion="off"]) dialog[open] { translate: 0 6px; } }
   }
 }
-@keyframes update-breathe { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .55; scale: .8; } }
+@keyframes update-breathe { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .6; scale: .8; } }

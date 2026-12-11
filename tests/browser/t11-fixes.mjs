@@ -749,17 +749,16 @@ export default [
   const ok = head.status && head.overflow && head.title && surf.border === '0px' && surf.shadow && parseFloat(surf.radius) >= 12;
   return ok ? pass(`"${head.text}" fits; strip ${surf.radius} corners, no border, toolbar shadow`) : fail(JSON.stringify({ head, surf }));
 }},
-{ id: 'X40', kind: 'B', area: EDITOR, name: 'On the infinite canvas the dots grow and shrink with the zoom, and thin out instead of crowding', run: async (page, { base }) => {
+{ id: 'X40', kind: 'B', area: EDITOR, name: 'Infinite-canvas dots scale with the ink and fade together when dense', run: async (page, { base }) => {
   await openApp(page, base); await newNotebook(page, 'Dots', { layout: 'canvas', grid: 'dots' }); await page.locator('#dismissPageIntro').click().catch(() => {});
-  const read = () => page.evaluate(() => { const c = document.querySelector('.canvas-scroller'); const g = n => parseFloat(c.style.getPropertyValue(n)); return { dot: g('--canvas-dot'), size: g('--canvas-size-0'), major: g('--canvas-size-2'), alpha: g('--canvas-a-0'), zoom: document.getElementById('resetCanvas')?.textContent }; });
+  const read = () => page.evaluate(() => { const c = document.querySelector('.canvas-scroller'); const g = n => parseFloat(c.style.getPropertyValue(n)); return { dot: g('--canvas-dot'), size: g('--canvas-size-0'), alpha: g('--canvas-a-0'), zoom: document.getElementById('resetCanvas')?.textContent }; });
   await page.waitForTimeout(400); const base1 = await read();
   for (let i = 0; i < 3; i++) await page.evaluate(() => document.querySelector('.overview-button:nth-child(3)')?.click());
   await page.waitForTimeout(500); const zin = await read();
   for (let i = 0; i < 12; i++) await page.evaluate(() => document.querySelector('.overview-button:nth-child(1)')?.click());
   await page.waitForTimeout(500); const zout = await read();
-  // Zoomed out, the lighter fine dots fade away (alpha falls) while the darker coarse dots keep their spacing, never crowded below 14px.
-  const ok = base1.dot > 0 && zin.dot > base1.dot && zin.size > base1.size && zout.dot < base1.dot && zout.alpha < base1.alpha && zout.major >= 14;
-  return ok ? pass(`dots ${base1.dot}px at ${base1.zoom}, ${zin.dot}px at ${zin.zoom}, ${zout.dot}px at ${zout.zoom}; fine dots fade to ${zout.alpha.toFixed(2)}, coarse spacing ${Math.round(zout.major)}px`) : fail(JSON.stringify({ base1, zin, zout }));
+  const ok = base1.dot > 0 && zin.dot > base1.dot && zin.size > base1.size && zout.dot < base1.dot && zout.alpha < base1.alpha;
+  return ok ? pass(`dots ${base1.dot}px at ${base1.zoom}, ${zin.dot}px at ${zin.zoom}, ${zout.dot}px at ${zout.zoom}; the same dots fade to ${zout.alpha.toFixed(2)}`) : fail(JSON.stringify({ base1, zin, zout }));
 }},
 { id: 'X41', kind: 'B', area: EDITOR, name: 'Pages have curved corners and the side pen palette uses one colour column', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page); await page.locator('#dismissPageIntro').click().catch(() => {});

@@ -4,6 +4,13 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.5.1 (11 Dec 2026) · steadier canvas paper and a visible update pulse
+### Fixed
+- Keep one grid, dot or line pattern tied to the ink while zooming. Dense marks fade together; coarser patterns no longer replace the reference underneath the writing. Grid stroke and dot sizes also scale down with the ink. Notebook coordinates and snapping are unchanged.
+- Keep the unread version dot gently pulsing until the Version log is read. The previous pulse ended after 4.8 seconds and was easy to miss. Motion off and system reduced motion keep the marker still.
+### Checks
+- Check actual painted ink and screenshot pixels through a 100% to 25% touch pinch for dots, squares and lines, including the original paper reference and no release movement. Check fading at 10%, camera limits, panning, colour drop and both motion preferences.
+
 ## 8.5 (11 Dec 2026) · fluid controls and steadier canvas gestures
 ### Improved
 - Tool options, menus and dialogs animate their changing geometry with a restrained spring that retains velocity when interrupted. Counter-scaling keeps text at its normal proportions. Settings and Library entrances can be interrupted by input.
