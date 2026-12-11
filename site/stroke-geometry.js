@@ -19,6 +19,7 @@
   }
 
   function paintInkPath(context, points, smoothing) {
+    if (!points || !points.length) return;
     context.beginPath();
     if (points.length === 1) {
       var dot = points[0], radius = Math.max(.5, context.lineWidth / 2);
@@ -88,7 +89,7 @@
     }
     var kind = shape.shape;
     if(kind==='region')return [[point(0,0),point(1,0),point(1,1),point(0,1),point(0,0)]];
-    if (kind === 'angle' || kind === 'right-angle') {
+    if ((kind === 'angle' || kind === 'right-angle') && Array.isArray(shape.vertices) && shape.vertices.length >= 3) {
       var [vertex, first, second] = shape.vertices.map(function (p) { return point(p[0], p[1]); });
       var from = Math.atan2(first.y - vertex.y, first.x - vertex.x);
       var to = Math.atan2(second.y - vertex.y, second.x - vertex.x);

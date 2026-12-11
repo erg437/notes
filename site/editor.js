@@ -338,6 +338,21 @@ window.NotesReady = (async function () {
   function normalizeNote(note) {
     note.strokes = Array.isArray(note.strokes) ? note.strokes : [];
     note.objects = Array.isArray(note.objects) ? note.objects : [];
+    // A stroke from an old export, a corrupt backup or a sync can arrive without points, or with a point that is not a number; one such
+    // stroke would otherwise stop the whole page from painting. Unreadable points are dropped and a stroke left with none is removed.
+    note.strokes = note.strokes.filter(function (stroke) {
+      if (!stroke || typeof stroke !== 'object') return false;
+      if (!Array.isArray(stroke.points)) return false;
+      var readable = stroke.points.filter(function (point) {
+        return point && point.x !== null && point.y !== null && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.y));
+      });
+      if (readable.length !== stroke.points.length) stroke.points = readable;
+      stroke.points.forEach(function (point) {
+        if (typeof point.x !== 'number') point.x = Number(point.x);
+        if (typeof point.y !== 'number') point.y = Number(point.y);
+      });
+      return readable.length > 0;
+    });
     note.strokes.forEach(function (stroke) { if (!stroke.id) stroke.id = makeId(); });
     note.objects.forEach(function (object) {
       if (!object.id) object.id = makeId();
@@ -2385,10 +2400,19 @@ window.NotesReady = (async function () {
       point = NotesInkGeometry.filterSample(inkFilter, point, sample.timeStamp, level, scale, landing && sampleIndex === samples.length - 1);
       var last = points.at(-1);
       if (Math.hypot(point.x-last.x, point.y-last.y) < (landing ? .03 : .22)*scale) return;
-      points.push(point);
+      points.push(storedInkPoint(point));
       changed = true;
     });
     return changed;
+  }
+
+  // Paper units are about a pixel at 100%, so a hundredth of one is far below anything drawn or hit-tested; keeping more digits only
+  // makes every saved, backed-up and synced stroke about half again as large.
+  function storedInkPoint(point) {
+    var y = Math.round(point.y * 100) / 100;
+    // Book pages are clamped a hair inside their bottom edge; rounding must never carry a point over onto the next page.
+    if (Math.floor(y / PAGE_HEIGHT) !== Math.floor(point.y / PAGE_HEIGHT)) y = point.y;
+    return { x: Math.round(point.x * 100) / 100, y: y };
   }
 
   function startInkStroke(point, tool) {
@@ -2397,7 +2421,7 @@ window.NotesReady = (async function () {
     var width = tool === 'highlighter' ? app.highlightWidth : tool === 'eraser' ? app.precisionEraserWidth : app.size;
     var color = tool === 'highlighter' ? app.highlightColor : app.color;
     app.activeStroke = { id: makeId(), mode: mode, style: tool === 'pen' ? app.penStyle : 'ballpoint',
-      color: color, width: width, points: [point], smooth: app.smoothing };
+      color: color, width: width, points: [storedInkPoint(point)], smooth: app.smoothing };
     app.shapeSamples = mode === 'pen' && app.holdShape || mode === 'highlight' && app.straightHighlight ? [point] : null;
     if (mode === 'erase') {
       clearErasePreview();

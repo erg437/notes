@@ -4,6 +4,15 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.5.3 (11 Dec 2026) · sturdier pen strokes and smaller saves
+### Fixed
+- A stroke with no points, or a point that was not a finite number, could make the page stop painting after an import, restore or sync. Notebooks now drop unreadable points when they open and remove a stroke left with none. Numeric strings are converted rather than dropped.
+- Painting an empty stroke and measuring an angle mark that had lost its vertices threw errors. Both now do nothing or fall back to a plain outline.
+### Improved
+- New pen, highlighter and eraser strokes store points to 0.01 paper units, about half the size on disk. A point is never rounded across a book page's bottom edge. Existing strokes are untouched.
+### Checks
+- New `tests/unit/geometry.test.cjs` runs seeded checks of the hit tests, shapes, pen filter and enclosed-region fill in Node, with no browser. It fails on the two errors above when the fixes are removed. The browser suite was not run for this release.
+
 ## 8.5.2 (11 Dec 2026) · pinch over writing and reliable update markers
 ### Fixed
 - Pinching over selected ink or its resize handles could edit the strokes without zooming. On an infinite canvas, the second touch now cancels the first touch's provisional edit and transfers both contacts to the view gesture. Stroke/object positions and the pre-gesture undo/redo history are restored. Pen or mouse edits are not interrupted by unrelated touch contacts, and direct graph gestures keep their existing controls.

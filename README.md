@@ -36,6 +36,7 @@ site/                the app, and the folder that gets published
   handwriting.js, recognition/   handwriting recognition
   ui.css             design tokens and shared styles
 tests/browser/       Playwright tests
+tests/unit/          Node-only checks of the ink maths (`node tests/unit/geometry.test.cjs`)
 docs/                decisions and audits
 DESIGN.md            the design rules
 CHANGELOG.md         what changed and why
