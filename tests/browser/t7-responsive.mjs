@@ -83,8 +83,8 @@ export default [
   const fresh = await page.context().browser().newContext(), p2 = await fresh.newPage();
   await openApp(p2, base); const first = await state(p2); await fresh.close();
   const ok = afterUpdate.update && beforeReading.update && !afterUpdate.modal && !beforeReading.modal &&
-    read.modal && !read.update && !afterReading.update && !afterReading.modal && !first.update && !first.modal;
-  return ok ? pass('the marker stays until the version log is read; the app opens without a modal') : fail(JSON.stringify({ afterUpdate, beforeReading, read, afterReading, first }));
+    read.modal && !read.update && !afterReading.update && !afterReading.modal && first.update && !first.modal;
+  return ok ? pass('returning and fresh profiles keep the marker until the version log is read; startup opens no modal') : fail(JSON.stringify({ afterUpdate, beforeReading, read, afterReading, first }));
 }},
 { id: 'R10', kind: 'B', area: A, name: 'Works offline after the first visit', matrix: 'once', run: async (page, { base }) => {
   await openApp(page, base); await openFirst(page);
