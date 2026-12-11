@@ -576,26 +576,63 @@ dialog::backdrop { background: var(--veil); backdrop-filter: blur(3px); }
   overflow-y: hidden; padding: var(--book-top, 10px) var(--book-margin, 14px) 7px; touch-action: none;
 }
 .canvas-scroller[data-layout="book"] .page-sheet { width: var(--book-width, min(100%, 400px)); margin: 0; touch-action: none; }
-/* One paper grid stays attached to the ink; dense marks fade together. */
+/* Four levels, each four times the one before. The page script sets each level's size (--canvas-size-N), offset (--canvas-x-N, --canvas-y-N)
+   and alpha (--canvas-a-N): a level fades in as its spacing opens and out when it is too wide to see. Level 0 is the lighter fine
+   mark; levels 1 to 3 are the darker ones, so the coarser the level, the more it stands out. */
 .canvas-scroller[data-layout="canvas"] {
   padding: 0; overflow: hidden; background-color: var(--paper);
+  --canvas-line-dark: color-mix(in srgb, var(--paper-dots) 80%, var(--paper-grid));
   --canvas-line-0: color-mix(in srgb, var(--paper-grid) calc(var(--canvas-a-0, 1) * 100%), transparent);
+  --canvas-line-1: color-mix(in srgb, var(--canvas-line-dark) calc(var(--canvas-a-1, 1) * 100%), transparent);
+  --canvas-line-2: color-mix(in srgb, var(--canvas-line-dark) calc(var(--canvas-a-2, 1) * 100%), transparent);
+  --canvas-line-3: color-mix(in srgb, var(--canvas-line-dark) calc(var(--canvas-a-3, 1) * 100%), transparent);
+  --canvas-dot-dark: color-mix(in srgb, var(--paper-dots), var(--ink) 16%);
   --canvas-dot-0: color-mix(in srgb, var(--paper-dots) calc(var(--canvas-a-0, 1) * 62%), transparent);
+  --canvas-dot-1: color-mix(in srgb, var(--canvas-dot-dark) calc(var(--canvas-a-1, 1) * 100%), transparent);
+  --canvas-dot-2: color-mix(in srgb, var(--canvas-dot-dark) calc(var(--canvas-a-2, 1) * 100%), transparent);
+  --canvas-dot-3: color-mix(in srgb, var(--canvas-dot-dark) calc(var(--canvas-a-3, 1) * 100%), transparent);
   background-size: var(--canvas-size-0, 29px) var(--canvas-size-0, 29px);
   background-position: var(--canvas-x-0, 0px) var(--canvas-y-0, 0px);
 }
 .canvas-scroller[data-layout="canvas"][data-grid="grid"] {
   background-image:
-    linear-gradient(var(--canvas-line-0) var(--canvas-line-width, 1px), transparent calc(var(--canvas-line-width, 1px) + .6px)),
-    linear-gradient(90deg, var(--canvas-line-0) var(--canvas-line-width, 1px), transparent calc(var(--canvas-line-width, 1px) + .6px));
+    linear-gradient(var(--canvas-line-3) 1px, transparent 1px), linear-gradient(90deg, var(--canvas-line-3) 1px, transparent 1px),
+    linear-gradient(var(--canvas-line-2) 1px, transparent 1px), linear-gradient(90deg, var(--canvas-line-2) 1px, transparent 1px),
+    linear-gradient(var(--canvas-line-1) 1px, transparent 1px), linear-gradient(90deg, var(--canvas-line-1) 1px, transparent 1px),
+    linear-gradient(var(--canvas-line-0) 1px, transparent 1px), linear-gradient(90deg, var(--canvas-line-0) 1px, transparent 1px);
+  background-size:
+    var(--canvas-size-3, 1856px) var(--canvas-size-3, 1856px), var(--canvas-size-3, 1856px) var(--canvas-size-3, 1856px),
+    var(--canvas-size-2, 464px) var(--canvas-size-2, 464px), var(--canvas-size-2, 464px) var(--canvas-size-2, 464px),
+    var(--canvas-size-1, 116px) var(--canvas-size-1, 116px), var(--canvas-size-1, 116px) var(--canvas-size-1, 116px),
+    var(--canvas-size-0, 29px) var(--canvas-size-0, 29px), var(--canvas-size-0, 29px) var(--canvas-size-0, 29px);
+  background-position:
+    var(--canvas-x-3, 0px) var(--canvas-y-3, 0px), var(--canvas-x-3, 0px) var(--canvas-y-3, 0px),
+    var(--canvas-x-2, 0px) var(--canvas-y-2, 0px), var(--canvas-x-2, 0px) var(--canvas-y-2, 0px),
+    var(--canvas-x-1, 0px) var(--canvas-y-1, 0px), var(--canvas-x-1, 0px) var(--canvas-y-1, 0px),
+    var(--canvas-x-0, 0px) var(--canvas-y-0, 0px), var(--canvas-x-0, 0px) var(--canvas-y-0, 0px);
 }
 .canvas-scroller[data-layout="canvas"][data-grid="lined"] {
-  background-image: linear-gradient(var(--canvas-line-0) var(--canvas-line-width, 1px), transparent calc(var(--canvas-line-width, 1px) + .6px));
-  background-size: 100% var(--canvas-size-0, 37px);
+  background-image:
+    linear-gradient(var(--canvas-line-3) 1px, transparent 1px), linear-gradient(var(--canvas-line-2) 1px, transparent 1px),
+    linear-gradient(var(--canvas-line-1) 1px, transparent 1px), linear-gradient(var(--canvas-line-0) 1px, transparent 1px);
+  background-size:
+    100% var(--canvas-size-3, 1856px), 100% var(--canvas-size-2, 464px), 100% var(--canvas-size-1, 116px), 100% var(--canvas-size-0, 37px);
+  background-position:
+    var(--canvas-x-3, 0px) var(--canvas-y-3, 0px), var(--canvas-x-2, 0px) var(--canvas-y-2, 0px),
+    var(--canvas-x-1, 0px) var(--canvas-y-1, 0px), var(--canvas-x-0, 0px) var(--canvas-y-0, 0px);
 }
 .canvas-scroller[data-layout="canvas"][data-grid="dots"] {
-  background-image: radial-gradient(circle, var(--canvas-dot-0) var(--canvas-dot, 1px), transparent calc(var(--canvas-dot, 1px) + .6px));
-  background-size: var(--canvas-size-0, 22px) var(--canvas-size-0, 22px);
+  background-image:
+    radial-gradient(circle, var(--canvas-dot-3) var(--canvas-dot-major, 1.25px), transparent calc(var(--canvas-dot-major, 1.25px) + .6px)),
+    radial-gradient(circle, var(--canvas-dot-2) var(--canvas-dot-major, 1.25px), transparent calc(var(--canvas-dot-major, 1.25px) + .6px)),
+    radial-gradient(circle, var(--canvas-dot-1) var(--canvas-dot-major, 1.25px), transparent calc(var(--canvas-dot-major, 1.25px) + .6px)),
+    radial-gradient(circle, var(--canvas-dot-0) var(--canvas-dot, 1px), transparent calc(var(--canvas-dot, 1px) + .6px));
+  background-size:
+    var(--canvas-size-3, 1408px) var(--canvas-size-3, 1408px), var(--canvas-size-2, 352px) var(--canvas-size-2, 352px),
+    var(--canvas-size-1, 88px) var(--canvas-size-1, 88px), var(--canvas-size-0, 22px) var(--canvas-size-0, 22px);
+  background-position:
+    var(--canvas-x-3, 0px) var(--canvas-y-3, 0px), var(--canvas-x-2, 0px) var(--canvas-y-2, 0px),
+    var(--canvas-x-1, 0px) var(--canvas-y-1, 0px), var(--canvas-x-0, 0px) var(--canvas-y-0, 0px);
 }
 .canvas-scroller[data-layout="canvas"][data-grid="blank"] { background-image: none; }
 .canvas-scroller[data-layout="canvas"] .page-sheet { width: var(--canvas-width, 840px); margin: 0; height: 100%; aspect-ratio: auto; }

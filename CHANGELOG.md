@@ -4,6 +4,13 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.5.2 (11 Dec 2026) · pinch over writing and reliable update markers
+### Fixed
+- Pinching over selected ink or its resize handles could edit the strokes without zooming. On an infinite canvas, the second touch now cancels the first touch's provisional edit and transfers both contacts to the view gesture. Stroke/object positions and the pre-gesture undo/redo history are restored. Pen or mouse edits are not interrupted by unrelated touch contacts, and direct graph gestures keep their existing controls.
+- A fresh profile used to mark the release as read during startup, so the update badge stayed grey after reload. A release now stays unread until the Version log is actually opened; the coloured pulse survives reload and reading clears it persistently. Motion preferences are respected.
+### Restored
+- Adaptive grid, dots and lines change density while zooming. The single-pattern paper introduced in 8.5.1 is removed. The changing background and ink retain the same world-coordinate system.
+
 ## 8.5.1 (11 Dec 2026) · steadier canvas paper and a visible update pulse
 ### Fixed
 - Keep one grid, dot or line pattern tied to the ink while zooming. Dense marks fade together; coarser patterns no longer replace the reference underneath the writing. Grid stroke and dot sizes also scale down with the ink. Notebook coordinates and snapping are unchanged.

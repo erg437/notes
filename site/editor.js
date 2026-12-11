@@ -7690,15 +7690,21 @@ window.NotesReady = (async function () {
       cameraFrame = 0;
       if (displayMode() !== 'canvas') return;
       pageSheet.style.setProperty('--canvas-width', (PAGE_WIDTH * app.camera.zoom) + 'px');
-      // Keep the paper grid in the ink's world coordinates. Fade dense marks together;
-      // a coarser replacement changes the reference underneath the writing.
-      var cell = window.MathpadPaperGrid.cellSize(currentNote().grid), zoom = app.camera.zoom, size = cell * zoom;
-      canvasScroller.style.setProperty('--canvas-size-0', size + 'px');
-      canvasScroller.style.setProperty('--canvas-x-0', (-app.camera.x * zoom % size) + 'px');
-      canvasScroller.style.setProperty('--canvas-y-0', (-app.camera.y * zoom % size) + 'px');
-      canvasScroller.style.setProperty('--canvas-a-0', fadeBetween(size, 4, 8).toFixed(4));
-      canvasScroller.style.setProperty('--canvas-dot', Math.min(3.2, zoom * 1.05).toFixed(3) + 'px');
-      canvasScroller.style.setProperty('--canvas-line-width', Math.min(1.5, zoom).toFixed(3) + 'px');
+      // The grid has four levels, each four times the one before (every cell, every 4th, 16th and 64th), as on TLDraw's canvas. A level fades in
+      // as its spacing opens to 16px and fades out once it is wider than about 1500px, so only a few levels show at any zoom: the lighter fine
+      // marks fade away while the darker coarser ones stay. Zoomed out, the coarser levels take over, so the page never crowds.
+      var gridKind = currentNote().grid, cell = window.MathpadPaperGrid.cellSize(gridKind), zoom = app.camera.zoom, fineSize = cell * zoom;
+      for (var level = 0; level < 4; level++) {
+        var size = fineSize * Math.pow(4, level);
+        var shift = gridKind === 'dots' ? (fineSize - size) / 2 : 0;   // dot centres stay on the fine grid
+        var alpha = fadeBetween(size, 8, 16) * (1 - fadeBetween(size, 1500, 3000));
+        canvasScroller.style.setProperty('--canvas-size-' + level, size + 'px');
+        canvasScroller.style.setProperty('--canvas-x-' + level, (((shift - app.camera.x * zoom)) % size) + 'px');
+        canvasScroller.style.setProperty('--canvas-y-' + level, (((shift - app.camera.y * zoom)) % size) + 'px');
+        canvasScroller.style.setProperty('--canvas-a-' + level, alpha.toFixed(3));
+      }
+      canvasScroller.style.setProperty('--canvas-dot', Math.min(3.2, Math.max(.7, zoom * 1.05)).toFixed(2) + 'px');
+      canvasScroller.style.setProperty('--canvas-dot-major', Math.min(4.2, Math.max(.9, zoom * 1.45)).toFixed(2) + 'px');
       document.getElementById('resetCanvas').textContent = Math.round(app.camera.zoom * 100) + '%';
       positionNoteObjects();
       drawAll();
@@ -7852,6 +7858,40 @@ window.NotesReady = (async function () {
     }
   }
 
+  var touchScene = null;
+  function rememberTouchScene() {
+    var active = app.activePointerId ?? app.selectionGesture?.pointerId ?? app.drag?.pointerId;
+    if (active != null && !touchPointers.has(active)) return null;
+    var note = currentNote(), selection = app.selection;
+    return { id: note.id, strokes: note.strokes, objects: note.objects, nextInkOrder: note.nextInkOrder,
+      undo: app.undoStack.slice(), redo: app.redoStack.slice(),
+      selection: Object.assign({}, selection, { strokeIds: selection.strokeIds.slice(), objectIds: selection.objectIds.slice(),
+        rect: selection.rect && Object.assign({}, selection.rect) }) };
+  }
+
+  function takeOverTouchForPinch() {
+    var active = app.activePointerId ?? app.selectionGesture?.pointerId ?? app.drag?.pointerId;
+    // A second finger may interrupt the first finger's provisional edit, never a pen or mouse contact.
+    if (active != null && !touchPointers.has(active)) return false;
+    if (active == null) return true;
+    if (app.activePointerId !== null) endStroke({ type: 'pointercancel', pointerId: app.activePointerId });
+    app.selectionGesture = null;
+    if (app.drag) objectElements.get(app.drag.id)?.element.classList.remove('is-moving');
+    app.drag = null;
+    stopDragScroll();
+    showGridMarker(null);
+    var note = currentNote(), changed = false;
+    if (touchScene?.id === note.id) {
+      changed = note.strokes !== touchScene.strokes || note.objects !== touchScene.objects;
+      note.strokes = touchScene.strokes; note.objects = touchScene.objects; note.nextInkOrder = touchScene.nextInkOrder;
+      app.selection = touchScene.selection; app.undoStack = touchScene.undo; app.redoStack = touchScene.redo;
+    }
+    if (changed) renderObjects();
+    renderSelectionOverlay(); drawAll(); updateHistory();
+    if (changed) saveSoon();
+    return true;
+  }
+
   function capturePaperPointer(id, position) {
     try { canvasScroller.setPointerCapture(id); } catch (error) { /* the pointer already ended; the gesture is still tracked until its end event */ }
     position.startX = position.x; position.startY = position.y; position.startT = performance.now(); // to recognise a tap
@@ -7873,16 +7913,20 @@ window.NotesReady = (async function () {
     if (placement || isPenButtonHeld(event) && !temporaryScroll) return;
     var touch = event.pointerType === 'touch';
     var interactive = target.closest('button, input, textarea, select, .selection-frame, .placement-controls');
+    var canvasTouch = displayMode() === 'canvas' &&
+      !target.closest('button:not(.selection-handle), input, textarea, select, [contenteditable="true"], .placement-controls, .graph-plot');
     var movable = target.closest('.graph-object, .table-object');
     var noteObject = target.closest('.note-object');
     var objectTakesPointer = Boolean(movable || noteObject && app.tool === 'select');
     var empty = !interactive && (app.readOnly || !objectTakesPointer || app.tool === 'scroll' && !movable);
     // The first finger of a touch is the primary pointer: no other finger is down, so anything still remembered from an earlier
     // touch (a finger lifted somewhere the page never heard about) is stale and must not pair with this finger as a pinch (5.23.2).
-    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
-    if (touch && !interactive) {
-      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (touchPointers.size === 2 && !app.drag && !app.selectionGesture && !movable) {
+    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; touchScene = null; canvasScroller.classList.remove('paper-panning'); }
+    if (touch && (!interactive || canvasTouch)) {
+      if (canvasTouch && !touchPointers.size) touchScene = rememberTouchScene();
+      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY, canvasTouch: canvasTouch });
+      var canvasPinch = touchPointers.size === 2 && Array.from(touchPointers.values()).every(function (point) { return point.canvasTouch; });
+      if (touchPointers.size === 2 && (canvasPinch ? takeOverTouchForPinch() : !app.drag && !app.selectionGesture && !movable)) {
         event.preventDefault();
         event.stopPropagation();
         if (app.activePointerId !== null) endStroke({ type: 'pointercancel', pointerId: app.activePointerId });
@@ -7891,6 +7935,7 @@ window.NotesReady = (async function () {
         touchPointers.forEach(function (position, id) {
           var current = gesturePointers.get(id);
           if (current) { position.x = current.x; position.y = current.y; }
+          position.pinched = true;
           capturePaperPointer(id, position);
         });
         pinchAnchor = null;
@@ -7962,13 +8007,10 @@ window.NotesReady = (async function () {
     var dx = event.clientX - before.x, dy = event.clientY - before.y;
     var other = Array.from(gesturePointers.values()).find(function (point) { return point !== before; });
     if (other) {
-      // A pinch only zooms, around where the fingers started. The page does not follow the fingers
-      // as well (that made it scroll while you zoomed), and nothing glides when they lift.
+      // Canvas gestures move the view around the midpoint; selected content stays in world coordinates.
       var span = Math.max(10, Math.hypot(other.x - before.x, other.y - before.y));
       var next = Math.max(10, Math.hypot(other.x - event.clientX, other.y - event.clientY));
-      // The point between the fingers when the pinch began stays still under them for the whole pinch. It is kept for the pinch as a
-      // whole, not on either finger: when it lived on one finger, the other finger's moves made a fresh anchor from wherever the
-      // fingers had drifted to, and the page jumped about (zooming into a different page from the one pinched).
+      // Keep one world anchor for both contacts so alternating pointer events cannot choose a fresh origin.
       if (displayMode() === 'canvas') {
         var board = canvasScroller.getBoundingClientRect();
         if (!pinchAnchor) {
@@ -8044,6 +8086,7 @@ window.NotesReady = (async function () {
     // Transferring capture from ink to the scroller also emits lostpointercapture.
     if (event.type === 'lostpointercapture' && event.target !== canvasScroller) return;
     touchPointers.delete(event.pointerId);
+    if (!touchPointers.size) touchScene = null;
     var position = gesturePointers.get(event.pointerId);
     if (!position) return;
     gesturePointers.delete(event.pointerId);

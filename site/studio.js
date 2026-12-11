@@ -248,11 +248,10 @@
     const versionChips=[...document.querySelectorAll('.version-chip')];
     const versionTab=document.querySelector('[data-guide="guideVersions"]');
     const seenKey='_notes-seen-version';
-    let hasUpdate=false;
+    let hasUpdate=true;
     try {
       const seen=localStorage.getItem(seenKey);
-      if (seen) hasUpdate=seen!==version;
-      else localStorage.setItem(seenKey,version);
+      hasUpdate=seen!==version;
     } catch {}
     function markVersion(read) {
       versionChips.forEach(chip=>{

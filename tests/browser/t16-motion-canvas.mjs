@@ -98,8 +98,9 @@ export default [
   const ok=error<.1&&saved&&limits.high.zoom===8&&limits.low.zoom===.1&&limits.reverse.zoom>.1&&highReverse<8&&lowReverse>.1&&Object.values(limits.reverse).every(Number.isFinite)&&limits.scroll.every(n=>n===0);
   return ok?pass('pinch midpoint error '+error.toFixed(3)+'px; camera saved; touch and wheel clamps reverse cleanly; native scroll stays zero'):fail(JSON.stringify({error,after,limits,highReverse,lowReverse}));
 }},
-{id:'MC5', area, context:{hasTouch:true}, name:'Pinching out keeps ink and its original grid reference together without replacing the pattern', run:async(page,{base})=>{
+{id:'MC5', area, context:{hasTouch:true}, name:'Adaptive paper changes density while painted ink stays anchored during a zoom-out', run:async(page,{base})=>{
   await openApp(page,base);const samples=[];
+  await page.locator('#pageIntroEnabled').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change',{bubbles:true}));});
   const ink=()=>page.evaluate(()=>{
     const t=document.querySelector('#inkCanvas canvas'),r=t.getBoundingClientRect(),d=t.getContext('2d').getImageData(0,0,t.width,t.height).data;
     let x0=t.width,y0=t.height,x1=-1,y1=-1;
@@ -120,7 +121,6 @@ export default [
   const cdp=await page.context().newCDPSession(page);
   for(const grid of ['dots','grid','lined']){
     await newNotebook(page,'Stable '+grid,{layout:'canvas',grid});
-    if(await page.locator('#dismissPageIntro').isVisible())await page.locator('#dismissPageIntro').click();
     await tool(page,'pen');await page.keyboard.press('Escape');
     const box=await page.locator('.canvas-scroller').boundingBox(),cell={dots:22,grid:29,lined:37}[grid],origin=grid==='dots'?cell/2:0;
     const index=value=>{let n=Math.floor(value/cell);return n%4===0?n+1:n;};
@@ -133,10 +133,17 @@ export default [
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(250);const after=await ink();
     const wanted={x:x+(before.x-x)*.25,y:y+(before.y-y)*.25};
     await page.evaluate(({x,y})=>{const s=document.querySelector('.canvas-scroller');for(let i=0;i<6;i++)s.dispatchEvent(new WheelEvent('wheel',{clientX:x,clientY:y,deltaY:480,ctrlKey:true,bubbles:true,cancelable:true}));},{x,y});
-    await page.evaluate(()=>new Promise(requestAnimationFrame));const dense=await contrast(x,y);
-    samples.push({grid,error:Math.hypot(after.x-wanted.x,after.y-wanted.y),release:Math.hypot(after.x-held.x,after.y-held.y),reference,dense});
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
+    const major=await page.evaluate(grid=>{
+      const s=document.querySelector('.canvas-scroller'),r=s.getBoundingClientRect(),v=n=>parseFloat(s.style.getPropertyValue(n));
+      const size=v('--canvas-size-2'),offset=grid==='dots'?size/2:0;
+      const coordinate=(phase,target)=>phase+Math.round((target-phase)/size)*size;
+      return{x:r.x+(grid==='lined'?r.width*.6:coordinate(v('--canvas-x-2')+offset,r.width*.6)),y:r.y+coordinate(v('--canvas-y-2')+offset,r.height*.5)};
+    },grid);
+    const coarse=await contrast(major.x,major.y);
+    samples.push({grid,error:Math.hypot(after.x-wanted.x,after.y-wanted.y),release:Math.hypot(after.x-held.x,after.y-held.y),reference,coarse});
   }
-  return samples.every(s=>s.error<1.5&&s.release<.1&&s.reference>2&&s.dense<=2)?pass(JSON.stringify(samples)):fail(JSON.stringify(samples));
+  return samples.every(s=>s.error<1.5&&s.release<.1&&s.coarse>2)?pass(JSON.stringify(samples)):fail(JSON.stringify(samples));
 }},
 {id:'MC4', area, matrix:'once', name:'Unread update dots keep gently pulsing until read and respect both motion preferences', run:async(page,{base})=>{
   await page.context().addInitScript(()=>localStorage.setItem('_notes-seen-version','8.3'));
