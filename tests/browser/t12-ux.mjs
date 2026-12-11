@@ -1,5 +1,5 @@
 // 5.18: Read behaves like Focus on writing, inserts are placed by pressing, dragging and letting go, version history top left.
-import { pass, fail, openApp, openFirst, canvasBox, visible } from './lib.mjs';
+import { pass, fail, openApp, openFirst, newNotebook, toLibrary, canvasBox, visible } from './lib.mjs';
 const EDITOR = 'Notebook editor and pages', NAV = 'Navigation and organisation';
 
 export default [
@@ -37,6 +37,54 @@ export default [
   const both = await objects();
   const ok = preview.ghost && preview.place.join() === 'Cancel' && midDrag && dragged.length === 1 && gone && both.length === 2 && both[1].y > both[0].y + 40;
   return ok ? pass(`preview with only "Cancel"; dragged and released placed it at ${JSON.stringify(dragged[0])}; a tap placed the second at ${JSON.stringify(both[1])}`) : fail(JSON.stringify({ preview, midDrag, dragged, gone, both }));
+}},
+{ id: 'U4', kind: 'B', area: NAV, name: 'Notebook sorting settles after interruptions and cancels movement for both motion preferences', run: async (page, { base }) => {
+  await openApp(page, base);
+  for (const name of ['Zebra', 'Alpha', 'Middle']) await newNotebook(page, name);
+  await toLibrary(page);
+  await page.locator('#shelfItems [data-shelf-id]').first().scrollIntoViewIfNeeded();
+  const sorting = page.locator('#shelfSort');
+  const moving = () => page.evaluate(() => [...document.querySelectorAll('#shelfItems [data-shelf-id]')].some(e => e.getAnimations().some(a => a.playState === 'running')));
+  // Inspect in the change event's task: a busy test worker can otherwise miss a completed glide.
+  const animated = await sorting.evaluate(e => {
+    e.value = 'title'; e.dispatchEvent(new Event('change', { bubbles: true }));
+    return [...document.querySelectorAll('#shelfItems [data-shelf-id]')].some(card => card.getAnimations().some(a => a.playState === 'running'));
+  });
+  await sorting.selectOption('recent'); await sorting.selectOption('title');
+  await page.waitForTimeout(350);
+  const order = await page.locator('#shelfItems .note-open-title').allTextContents();
+  const settled = !(await moving()) && order.indexOf('Alpha') < order.indexOf('Middle') && order.indexOf('Middle') < order.indexOf('Zebra');
+  await sorting.selectOption('recent');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(50);
+  const reduced = !(await moving());
+  await sorting.selectOption('title'); const calm = !(await moving());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await sorting.selectOption('recent');
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  const cancelled = !(await moving());
+  await sorting.selectOption('title'); const off = !(await moving());
+  return animated && settled && reduced && calm && cancelled && off ? pass('cards glide into order, settle after rapid sorting, and stop for reduced motion or animations off') : fail(JSON.stringify({ animated, settled, reduced, calm, cancelled, off, order }));
+}},
+{ id: 'U5', kind: 'B', area: EDITOR, name: 'Settings disclosures reverse cleanly and expand instantly with either motion preference off', run: async (page, { base }) => {
+  await openApp(page, base); await openFirst(page);
+  await page.locator('#topSettings').click(); await page.waitForSelector('#settingsDialog[open]');
+  const summary = page.locator('#paletteSettings > summary');
+  await summary.click(); await page.waitForTimeout(50);
+  await summary.click(); await summary.click(); await page.waitForTimeout(350);
+  const expanded = await page.locator('#themePresets').isVisible();
+  await summary.click(); await page.waitForTimeout(350);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await summary.click();
+  const disclosureCalm = () => page.locator('#paletteSettings').evaluate(e => {
+    const style = getComputedStyle(e, '::details-content');
+    return !CSS.supports('interpolate-size', 'allow-keywords') || style.transitionDuration.split(',').every(n => parseFloat(n) <= .01);
+  });
+  const reduced = await disclosureCalm();
+  await summary.click(); await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await summary.click(); const off = await disclosureCalm();
+  return expanded && reduced && off ? pass('rapid reversals leave options open; reduced motion and animations off remove disclosure movement') : fail(JSON.stringify({ expanded, reduced, off }));
 }},
 { id: 'U3', kind: 'B', area: NAV, name: 'Version history is a chip beside the wordmark (Library and notebook) and not in the notebook menu', run: async (page, { base }) => {
   await openApp(page, base);

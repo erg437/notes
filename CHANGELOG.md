@@ -4,6 +4,39 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.5.2 (11 Dec 2026) · pinch over writing and reliable update markers
+### Fixed
+- Pinching over selected ink or its resize handles could edit the strokes without zooming. On an infinite canvas, the second touch now cancels the first touch's provisional edit and transfers both contacts to the view gesture. Stroke/object positions and the pre-gesture undo/redo history are restored. Pen or mouse edits are not interrupted by unrelated touch contacts, and direct graph gestures keep their existing controls.
+- A fresh profile used to mark the release as read during startup, so the update badge stayed grey after reload. A release now stays unread until the Version log is actually opened; the coloured pulse survives reload and reading clears it persistently. Motion preferences are respected.
+### Restored
+- Adaptive grid, dots and lines change density while zooming. The single-pattern paper introduced in 8.5.1 is removed. The changing background and ink retain the same world-coordinate system.
+
+## 8.5.1 (11 Dec 2026) · steadier canvas paper and a visible update pulse
+### Fixed
+- Keep one grid, dot or line pattern tied to the ink while zooming. Dense marks fade together; coarser patterns no longer replace the reference underneath the writing. Grid stroke and dot sizes also scale down with the ink. Notebook coordinates and snapping are unchanged.
+- Keep the unread version dot gently pulsing until the Version log is read. The previous pulse ended after 4.8 seconds and was easy to miss. Motion off and system reduced motion keep the marker still.
+### Checks
+- Check actual painted ink and screenshot pixels through a 100% to 25% touch pinch for dots, squares and lines, including the original paper reference and no release movement. Check fading at 10%, camera limits, panning, colour drop and both motion preferences.
+
+## 8.5 (11 Dec 2026) · fluid controls and steadier canvas gestures
+### Improved
+- Tool options, menus and dialogs animate their changing geometry with a restrained spring that retains velocity when interrupted. Counter-scaling keeps text at its normal proportions. Settings and Library entrances can be interrupted by input.
+- Hold surface motion still while a range control is being dragged, then let it settle when the contact ends.
+- Unread updates pulse gently for less than five seconds, then retain a steady marker. Narrow notebook headers also expose the unread marker; reduced motion leaves it still.
+### Fixed
+- Prevent temporary horizontal overflow while scrollable dialogs and menus open or resize.
+- Recover fresh pen contacts after missed release/capture-loss events, including when the browser reuses a pointer id after erasing.
+- Enable drag fill from every pen/highlighter swatch, close options during the drag, preserve normal colour taps and release captures on cancellation or lost contact.
+- Re-centre side subdocks when contextual selection actions change their height.
+- Infinite-canvas touch pinch follows its moving midpoint, uses exact camera scaling and persists the final view. The canvas clips its contents without accumulating native scroll offsets, and zoom limits reverse cleanly.
+
+## 8.4 (11 Dec 2026) · smoother interactions throughout
+### Improved
+- Settings groups, notebook details, graph options and version history expand and collapse with native disclosure transitions where supported.
+- Notebook cards move into position after sorting and filtering. Toolbar tools settle when rearranged, with interrupted animations continuing from their current visual position.
+- Shared hover, press and selection feedback, dialog entrances, colour switches, toolbars, maths keypads, account menus and notices use the app's existing timing and easing tokens.
+- Motion responds immediately to reduced-motion and Interface animations preferences. Layout animation is limited to visible Library cards and toolbar controls.
+
 ## 8.3 (11 Dec 2026) · canvas guide and consistent version numbers
 ### Improved
 - **Guide.** A new **Canvas** tab covers starting an infinite canvas, the 10% to 800% zoom, moving around, the Paper choices, the fading grid and the overview picture. The Toolbar entry is shorter and the long Navigate entry in Notebook is split into Find an action, Pages panel and Library.

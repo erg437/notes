@@ -71,7 +71,7 @@
     function applyZoom(factor, screenX, screenY, targetZoom) {
       stopPan();
       if (displayMode() === 'canvas') {
-        var bounds = pageSheet.getBoundingClientRect();
+        var bounds = canvasScroller.getBoundingClientRect();
         zoomCanvasAt(factor, screenX - bounds.left, screenY - bounds.top);
         return;
       }

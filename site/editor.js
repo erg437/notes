@@ -718,7 +718,7 @@ window.NotesReady = (async function () {
     return app.printing ? 'vertical' : normalizePageLayout(layout);
   }
 
-  function pageScale() { return PAGE_WIDTH / Math.max(1, pageSheet.clientWidth); }
+  function pageScale() { return displayMode() === 'canvas' ? 1 / app.camera.zoom : PAGE_WIDTH / Math.max(1, pageSheet.clientWidth); }
 
   function paperPosition(x, y) {
     var mode = displayMode();
@@ -2162,17 +2162,22 @@ window.NotesReady = (async function () {
   // A stroke whose pointer has ended without the page hearing (a pen that left the screen's range, a lost capture) would otherwise block
   // every later stroke, so that the pen seemed to stop working until something else reset it (5.28.2).
   function releaseDeadPointer(event) {
-    if (app.activePointerId === null || event.pointerId === app.activePointerId) return;
+    if (app.activePointerId === null) return;
+    var newContact = event.type === 'pointerdown' && event.button === 0 && event.pointerId === app.activePointerId;
+    if (event.pointerId === app.activePointerId && !newContact) return;
     var alive = false;
     try { alive = canvas.hasPointerCapture(app.activePointerId) || writingInk.hasPointerCapture(app.activePointerId); } catch (error) { alive = false; }
-    if (alive) return;
+    if (alive && !newContact) return;
     if (window.NotesTouchDebug) window.NotesTouchDebug.note('pointer-reset', 'dead active pointer id' + app.activePointerId + ' released for id' + event.pointerId);
     var dead = app.activePointerId;
     endStroke({ type: 'pointercancel', pointerId: dead });
     if (app.activePointerId === dead) { app.activePointerId = null; app.drawing = false; }
   }
 
+  var lastStrokeDown = null;
   function beginStroke(event) {
+    if (lastStrokeDown === event) return;
+    if (event.type === 'pointerdown') lastStrokeDown = event;
     releaseDeadPointer(event);
     if (window.NotesTouchDebug && event.pointerType === 'pen' && (app.readOnly || app.tool === 'laser' || app.activePointerId !== null)) {
       window.NotesTouchDebug.note('pen-skipped', 'id' + event.pointerId + ' readOnly ' + app.readOnly + ' tool ' + app.tool + ' activePointer ' + app.activePointerId);
@@ -2594,21 +2599,32 @@ window.NotesReady = (async function () {
       button.setAttribute('aria-pressed', String(button.dataset.selectMode === app.selectMode));
     });
     document.getElementById('selectAutoLock').checked = app.autoLock;
-    requestAnimationFrame(placeSideDock);
+    placeSideDock();
   }
 
   // With the toolbar at the side, tool options open beside it, level with the active tool, instead of along the
   // bottom of the page.
   function placeSideDock() {
     var layer = document.getElementById('floatingTools'), dock = document.getElementById('activeToolDock');
-    if (dock.hidden || !['left', 'right'].includes(app.toolbarPosition)) return;
-    var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
-    var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
-    var y = bar.top - box.top + (bar.height - dock.offsetHeight) / 2;
-    y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
-    layer.style.setProperty('--side-dock-x', x + 'px');
-    layer.style.setProperty('--side-dock-y', y + 'px');
+    if (!dock.hidden && ['left', 'right'].includes(app.toolbarPosition)) {
+      var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
+      var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
+      var y = bar.top - box.top + (bar.height - dock.offsetHeight) / 2;
+      y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
+      layer.style.setProperty('--side-dock-x', x + 'px');
+      layer.style.setProperty('--side-dock-y', y + 'px');
+    }
+    window.NotesMotion?.surface(dock, [app.toolbarPosition, layer.offsetWidth, layer.offsetHeight,
+      dock.offsetWidth, dock.offsetHeight, layer.style.getPropertyValue('--side-dock-x'), layer.style.getPropertyValue('--side-dock-y')].join('/'), overviewMap?.update);
+    if (overviewMap) overviewMap.update();
   }
+  var dockPlacementFrame = 0;
+  var dockSizeObserver = new ResizeObserver(function () {
+    if (dockPlacementFrame) return;
+    dockPlacementFrame = requestAnimationFrame(function () { dockPlacementFrame = 0; placeSideDock(); });
+  });
+  dockSizeObserver.observe(document.getElementById('activeToolDock'));
+  dockSizeObserver.observe(document.querySelector('#floatingTools .toolbar'));
 
   function bindToolDock(id, pickTool) {
     document.getElementById(id).addEventListener('click', function (event) {
@@ -5660,6 +5676,7 @@ window.NotesReady = (async function () {
       panel.style.top = Math.max(minTop, Math.min(sy, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
       panel.classList.remove('opens-above');
       setPanelOrigin(panel, anchor);
+      window.NotesMotion?.surface(panel, [panel.style.left, panel.style.top, panel.offsetWidth, panel.offsetHeight].join('/'));
       return;
     }
     var top = anchor.top, bottom = anchor.bottom;
@@ -5679,6 +5696,7 @@ window.NotesReady = (async function () {
     panel.style.top = Math.max(gutter, Math.min(y, window.innerHeight - panel.offsetHeight - gutter)) + 'px';
     panel.classList.toggle('opens-above', openAbove);
     setPanelOrigin(panel, anchor);
+    window.NotesMotion?.surface(panel, [panel.style.left, panel.style.top, panel.offsetWidth, panel.offsetHeight].join('/'));
   }
 
   // 5.42: a menu grows out of the button that opened it, wherever placement put it.
@@ -5696,6 +5714,7 @@ window.NotesReady = (async function () {
     app.activePanel = null;
     app.noteMenuId = null;
     item.panel.inert = item.panel.hidden = true;
+    window.NotesMotion?.surface(item.panel);
     item.anchor.setAttribute('aria-expanded', 'false');
     var anchor = item.anchor;
     if (app.noteListDirty) {
@@ -5810,6 +5829,11 @@ window.NotesReady = (async function () {
   document.querySelector('#noteMenu .notebook-details').addEventListener('toggle', function () {
     if (app.activePanel && app.activePanel.panel.id === 'noteMenu') { app.activePanel.panel.style.maxHeight = ''; placePanel(); }
   });
+  // Keep the menu against its trigger throughout a disclosure's height transition.
+  var panelSizes = new ResizeObserver(function (entries) {
+    if (app.activePanel && entries.some(function (entry) { return entry.target === app.activePanel.panel; })) placePanel();
+  });
+  document.querySelectorAll('.panel').forEach(function (panel) { panelSizes.observe(panel); });
 
   var folderBeingRenamed = null;
   function openFolderDialog(folder) {
@@ -7701,6 +7725,7 @@ window.NotesReady = (async function () {
   }
 
   function zoomPaper(factor, cx, cy) {
+    if (!Number.isFinite(factor) || factor <= 0 || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
     var camera = app.camera, from = camera.zoom;
     var to = Math.min(8, Math.max(.1, from * factor));
     camera.x += cx / from - cx / to;
@@ -7708,6 +7733,7 @@ window.NotesReady = (async function () {
     camera.zoom = to;
     cameraDirty = true;
     requestCameraUpdate();
+    saveCameraAfterPan();
   }
 
   function rememberViewportScroll() {
@@ -7780,7 +7806,17 @@ window.NotesReady = (async function () {
       viewport: function () { return { w: canvasScroller.clientWidth, h: canvasScroller.clientHeight }; },
       visible: function () { return displayMode() === 'canvas' && !document.body.classList.contains('gallery-open') && !app.printing && Boolean(currentNote()); },
       area: function () { return canvasScroller.getBoundingClientRect(); },
-      toolbar: function () { var bar = document.querySelector('#floatingTools .toolbar'); return bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null; },
+      toolbar: function () {
+        var bar = document.querySelector('#floatingTools .toolbar');
+        if (!bar?.getClientRects().length) return null;
+        var box = bar.getBoundingClientRect(), dock = document.getElementById('activeToolDock');
+        if (!dock.hidden) {
+          var options = window.NotesMotion?.bounds(dock) || dock.getBoundingClientRect();
+          return {left: Math.min(box.left, options.left), top: Math.min(box.top, options.top),
+            right: Math.max(box.right, options.right), bottom: Math.max(box.bottom, options.bottom)};
+        }
+        return box;
+      },
       toolbarSide: function () { return document.getElementById('floatingTools')?.dataset.position === 'bottom' ? 'bottom' : 'side'; },
       ink: function (colour) { return inkForPaper(colour, inkPreviewUsesDarkPaper()); },
       objectBox: function (object) { try { return objectBounds(object); } catch (error) { return null; } },
@@ -7822,6 +7858,40 @@ window.NotesReady = (async function () {
     }
   }
 
+  var touchScene = null;
+  function rememberTouchScene() {
+    var active = app.activePointerId ?? app.selectionGesture?.pointerId ?? app.drag?.pointerId;
+    if (active != null && !touchPointers.has(active)) return null;
+    var note = currentNote(), selection = app.selection;
+    return { id: note.id, strokes: note.strokes, objects: note.objects, nextInkOrder: note.nextInkOrder,
+      undo: app.undoStack.slice(), redo: app.redoStack.slice(),
+      selection: Object.assign({}, selection, { strokeIds: selection.strokeIds.slice(), objectIds: selection.objectIds.slice(),
+        rect: selection.rect && Object.assign({}, selection.rect) }) };
+  }
+
+  function takeOverTouchForPinch() {
+    var active = app.activePointerId ?? app.selectionGesture?.pointerId ?? app.drag?.pointerId;
+    // A second finger may interrupt the first finger's provisional edit, never a pen or mouse contact.
+    if (active != null && !touchPointers.has(active)) return false;
+    if (active == null) return true;
+    if (app.activePointerId !== null) endStroke({ type: 'pointercancel', pointerId: app.activePointerId });
+    app.selectionGesture = null;
+    if (app.drag) objectElements.get(app.drag.id)?.element.classList.remove('is-moving');
+    app.drag = null;
+    stopDragScroll();
+    showGridMarker(null);
+    var note = currentNote(), changed = false;
+    if (touchScene?.id === note.id) {
+      changed = note.strokes !== touchScene.strokes || note.objects !== touchScene.objects;
+      note.strokes = touchScene.strokes; note.objects = touchScene.objects; note.nextInkOrder = touchScene.nextInkOrder;
+      app.selection = touchScene.selection; app.undoStack = touchScene.undo; app.redoStack = touchScene.redo;
+    }
+    if (changed) renderObjects();
+    renderSelectionOverlay(); drawAll(); updateHistory();
+    if (changed) saveSoon();
+    return true;
+  }
+
   function capturePaperPointer(id, position) {
     try { canvasScroller.setPointerCapture(id); } catch (error) { /* the pointer already ended; the gesture is still tracked until its end event */ }
     position.startX = position.x; position.startY = position.y; position.startT = performance.now(); // to recognise a tap
@@ -7843,16 +7913,20 @@ window.NotesReady = (async function () {
     if (placement || isPenButtonHeld(event) && !temporaryScroll) return;
     var touch = event.pointerType === 'touch';
     var interactive = target.closest('button, input, textarea, select, .selection-frame, .placement-controls');
+    var canvasTouch = displayMode() === 'canvas' &&
+      !target.closest('button:not(.selection-handle), input, textarea, select, [contenteditable="true"], .placement-controls, .graph-plot');
     var movable = target.closest('.graph-object, .table-object');
     var noteObject = target.closest('.note-object');
     var objectTakesPointer = Boolean(movable || noteObject && app.tool === 'select');
     var empty = !interactive && (app.readOnly || !objectTakesPointer || app.tool === 'scroll' && !movable);
     // The first finger of a touch is the primary pointer: no other finger is down, so anything still remembered from an earlier
     // touch (a finger lifted somewhere the page never heard about) is stale and must not pair with this finger as a pinch (5.23.2).
-    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; canvasScroller.classList.remove('paper-panning'); }
-    if (touch && !interactive) {
-      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (touchPointers.size === 2 && !app.drag && !app.selectionGesture && !movable) {
+    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; touchScene = null; canvasScroller.classList.remove('paper-panning'); }
+    if (touch && (!interactive || canvasTouch)) {
+      if (canvasTouch && !touchPointers.size) touchScene = rememberTouchScene();
+      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY, canvasTouch: canvasTouch });
+      var canvasPinch = touchPointers.size === 2 && Array.from(touchPointers.values()).every(function (point) { return point.canvasTouch; });
+      if (touchPointers.size === 2 && (canvasPinch ? takeOverTouchForPinch() : !app.drag && !app.selectionGesture && !movable)) {
         event.preventDefault();
         event.stopPropagation();
         if (app.activePointerId !== null) endStroke({ type: 'pointercancel', pointerId: app.activePointerId });
@@ -7861,6 +7935,7 @@ window.NotesReady = (async function () {
         touchPointers.forEach(function (position, id) {
           var current = gesturePointers.get(id);
           if (current) { position.x = current.x; position.y = current.y; }
+          position.pinched = true;
           capturePaperPointer(id, position);
         });
         pinchAnchor = null;
@@ -7932,15 +8007,30 @@ window.NotesReady = (async function () {
     var dx = event.clientX - before.x, dy = event.clientY - before.y;
     var other = Array.from(gesturePointers.values()).find(function (point) { return point !== before; });
     if (other) {
-      // A pinch only zooms, around where the fingers started. The page does not follow the fingers
-      // as well (that made it scroll while you zoomed), and nothing glides when they lift.
+      // Canvas gestures move the view around the midpoint; selected content stays in world coordinates.
       var span = Math.max(10, Math.hypot(other.x - before.x, other.y - before.y));
       var next = Math.max(10, Math.hypot(other.x - event.clientX, other.y - event.clientY));
-      // The point between the fingers when the pinch began stays still under them for the whole pinch. It is kept for the pinch as a
-      // whole, not on either finger: when it lived on one finger, the other finger's moves made a fresh anchor from wherever the
-      // fingers had drifted to, and the page jumped about (zooming into a different page from the one pinched).
-      if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
-      liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
+      // Keep one world anchor for both contacts so alternating pointer events cannot choose a fresh origin.
+      if (displayMode() === 'canvas') {
+        var board = canvasScroller.getBoundingClientRect();
+        if (!pinchAnchor) {
+          pinchAnchor = { span: span, zoom: app.camera.zoom,
+            x: app.camera.x + ((other.x + before.x) / 2 - board.left) / app.camera.zoom,
+            y: app.camera.y + ((other.y + before.y) / 2 - board.top) / app.camera.zoom };
+        }
+        var requestedZoom = pinchAnchor.zoom * next / pinchAnchor.span;
+        var zoom = Math.min(8, Math.max(.1, requestedZoom));
+        if (zoom !== requestedZoom) { pinchAnchor.zoom = zoom; pinchAnchor.span = next; }
+        app.camera.x = pinchAnchor.x - ((other.x + event.clientX) / 2 - board.left) / zoom;
+        app.camera.y = pinchAnchor.y - ((other.y + event.clientY) / 2 - board.top) / zoom;
+        app.camera.zoom = zoom;
+        cameraDirty = true;
+        requestCameraUpdate();
+        saveCameraAfterPan();
+      } else {
+        if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
+        liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
+      }
       before.pinched = other.pinched = true;
       before.x = event.clientX; before.y = event.clientY;
       return;
@@ -7996,6 +8086,7 @@ window.NotesReady = (async function () {
     // Transferring capture from ink to the scroller also emits lostpointercapture.
     if (event.type === 'lostpointercapture' && event.target !== canvasScroller) return;
     touchPointers.delete(event.pointerId);
+    if (!touchPointers.size) touchScene = null;
     var position = gesturePointers.get(event.pointerId);
     if (!position) return;
     gesturePointers.delete(event.pointerId);
@@ -8842,7 +8933,7 @@ window.NotesReady = (async function () {
       var settingsPane=document.querySelector('.settings-pane');if(settingsPane)settingsPane.scrollTop=0;
       showSettingsSection();
       // the new category's settings fade in, so the switch reads as a change of page, not a flicker.
-      if (settingsPane) { settingsPane.classList.remove('is-switching'); void settingsPane.offsetWidth; settingsPane.classList.add('is-switching'); }
+      if (settingsPane) window.NotesMotion?.reveal(settingsPane);
     });
   });
   document.getElementById('defaultLayout').addEventListener('change', function (event) { app.defaultLayout = event.target.value; savePreferences(); });

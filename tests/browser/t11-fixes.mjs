@@ -885,7 +885,7 @@ export default [
   const afterRedraw = await pops();
   await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]'); await page.waitForTimeout(400);
   await page.locator('[data-settings="writing"]').click(); await page.waitForTimeout(30);
-  const pane = await page.evaluate(() => document.getAnimations().some(a => a.animationName === 'pane-in'));
+  const pane = await page.evaluate(() => document.querySelector('.settings-pane').getAnimations().some(a => a.effect.getKeyframes().some(k => k.opacity !== undefined)));
   const ok = idle === 0 && chosen >= 1 && afterRedraw === 0 && Math.abs(top1 - top2) <= 1 && pane;
   return ok ? pass(`icon spring on choice only; strip centre ${top1}px for eraser and ${top2}px for pen; Settings category fades in`) : fail(JSON.stringify({ idle, chosen, afterRedraw, top1, top2, pane }));
 }},

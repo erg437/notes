@@ -1,0 +1,109 @@
+/* Small state changes share the same timing as the floating surfaces. */
+@media screen {
+  :root:not([data-motion="off"]) :is(
+    .folio-button, .menu-action, .quiet-button, .icon-button, .dock-command,
+    .dock-launcher, .example-chip, .palette-tile, .cover-options button,
+    .tile-select, .thumb-jump, .rail-filters button, .settings-index button,
+    .guide-index button, .math-action-tab, .equation-mode, .nt-chip
+  ) {
+    transition: background-color var(--dur-1) var(--ease-out),
+      color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out), scale var(--dur-1) var(--ease-out);
+  }
+  :root:not([data-motion="off"]) :is(input.setting-switch, input.setting-switch::before) {
+    transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+  :root:not([data-motion="off"]) :is(.color-swatch, .custom-color)::before {
+    transition: box-shadow var(--dur-2) var(--ease-out), scale var(--dur-1) var(--ease-out);
+  }
+  :root:not([data-motion="off"]) :is(.cover-options .book-art, .palette-tile, .thumb-jump, .book-cover-button) {
+    transition: background-color var(--dur-2) var(--ease-out), outline-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
+  }
+
+  /* Native disclosure contents retain their layout and keyboard behavior. */
+  @media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    :root:not([data-motion="off"]) :is(
+      .setting-group, .palette-extras, .version-entry,
+      .release-topic
+    )::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition: block-size var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out),
+        content-visibility var(--dur-3) allow-discrete;
+    }
+    :root:not([data-motion="off"]) :is(
+      .setting-group, .palette-extras, .version-entry,
+      .release-topic
+    )[open]::details-content { block-size: auto; opacity: 1; }
+    :root:not([data-motion="off"]) .setting-group[open] > .setting-row { animation: none; }
+  }
+  }
+
+  /* Feedback appears in place, including when the user folds or reopens the dock. */
+  @supports (transition-behavior: allow-discrete) {
+    :root:not([data-motion="off"]) :is(
+      #floatingTools .toolbar.nt-bar, #pageIntro, #shelfStandardActions,
+      #shelfSelectionActions, .tile-select, .account-menu, .overview-map,
+      .writing-strip, .double-note-pane, .math-keypad, .sync-pill
+    ) {
+      opacity: 1;
+      transition: opacity var(--dur-2) var(--ease-out), display var(--dur-2) allow-discrete;
+    }
+    :root:not([data-motion="off"]) :is(
+      #floatingTools .toolbar.nt-bar, #pageIntro, #shelfStandardActions,
+      #shelfSelectionActions, .tile-select, .account-menu, .overview-map,
+      .writing-strip, .double-note-pane, .math-keypad, .sync-pill
+    )[hidden],
+    :root:not([data-motion="off"]) #floatingTools[data-folded="true"] .toolbar.nt-bar,
+    :root:not([data-motion="off"]) .reading-only #floatingTools .toolbar.nt-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+    @starting-style {
+      :root:not([data-motion="off"]) :is(
+        #floatingTools .toolbar.nt-bar, #pageIntro, #shelfStandardActions,
+        #shelfSelectionActions, .tile-select, .account-menu, .overview-map,
+        .writing-strip, .double-note-pane, .math-keypad, .sync-pill
+      ):not([hidden]) { opacity: 0; }
+    }
+  }
+
+  #toast {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-2) var(--ease-out), visibility var(--dur-2);
+  }
+  #toast.visible { opacity: 1; visibility: visible; }
+
+  :root:not([data-motion="off"]) :is(.panel.motion-surface, dialog.motion-surface, #floatingTools #activeToolDock) {
+    scale: 1;
+    transition-property: opacity, display, overlay;
+  }
+  :root:not([data-motion="off"]) dialog.motion-surface[open],
+  :root:not([data-motion="off"]) dialog.motion-surface:not([open]) { translate: none; }
+  .canvas-scroller[data-layout="canvas"] { overflow: clip; scrollbar-gutter: auto; }
+  .color-swatch { touch-action: none; }
+  @media (max-width: 760px) {
+    .notebook-mast .version-chip.has-update { display: inline-flex; }
+    .notebook-mast .version-chip.has-update span { font-size: 0; padding: var(--sp-2); border: 0; }
+    .notebook-mast .version-chip.has-update span::after { margin: 0; vertical-align: middle; }
+  }
+  .version-chip.has-update span::after { background: var(--primary); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="off"]) dialog { translate: 0 6px; transition-property: opacity, scale, translate, display, overlay; }
+    :root:not([data-motion="off"]) dialog[open] { translate: 0 0; transition-property: opacity, scale, translate, display, overlay; }
+    :root:not([data-motion="off"]) .version-chip.has-update span::after {
+      animation: update-breathe 2.8s ease-in-out infinite;
+    }
+    :root:not([data-motion="off"]) #toast { translate: 0 5px; transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out), visibility var(--dur-2); }
+    :root:not([data-motion="off"]) #toast.visible { translate: 0 0; }
+    @starting-style { :root:not([data-motion="off"]) dialog[open] { translate: 0 6px; } }
+  }
+}
+@keyframes update-breathe { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .6; scale: .8; } }
