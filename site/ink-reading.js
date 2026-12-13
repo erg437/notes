@@ -92,11 +92,19 @@
 
   function cleanRecognisedMath(text) {
     return cleanHandwrittenLog(integralSideLimits(text)
+      .replace(/[−–]/g, '-')
+      .replace(/[×·]/g, '\\cdot ')
+      .replace(/÷/g, '\\div ')
+      .replace(/π/g, '\\pi ')
+      .replace(/∞/g, '\\infty ')
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, function (power) { return '^{' + power.normalize('NFKC').replace(/−/g, '-') + '}'; })
+      .replace(/\b([cC])\s*[0O]\s*[sS](?=\s*[({xyθ])/g, 'cos')
+      .replace(/(?<![a-zA-Z\\])(?:t[a4]n|taη)(?=\s*[({xyθ])/gi, 'tan')
       .replace(/[θϑ]|\\vartheta\b/g, '\\theta ')
       .replace(/(?<![\w\\])theta(?![a-z])/gi, '\\theta ')
       // Function names written as letters ("sinx", "sin^2 x", "x sin x", "secθ") become operators, so they
       // read as sin of x rather than s·i·n·x. Longest names first; an optional power stays attached.
-      .replace(/(?<!\\)(arcsin|arccos|arctan|sinh|cosh|tanh|cosec|s\s*[i1l]\s*n|c\s*o\s*s|t\s*a\s*n|sec|csc|cot|exp)(\s*\^\s*(?:\{[^}]*\}|-?\d))?(?=\s*(?:[({A-Za-zθ0-9]|\\[a-z]))/gi, function (match, name, power) {
+      .replace(/(?<!\\[A-Za-z]*)(arcsin|arccos|arctan|sinh|cosh|tanh|cosec|s\s*[i1l]\s*n|c\s*o\s*s|t\s*a\s*n|sec|csc|cot|exp)(\s*\^\s*(?:\{[^}]*\}|-?\d))?(?=\s*(?:[({A-Za-zθ0-9]|\\[a-z]))/gi, function (match, name, power) {
         name = name.toLowerCase().replace(/\s/g, '').replace(/[1l]/, 'i').replace('cosec', 'csc');
         return '\\' + name + (power ? power.replace(/\s/g, '') : '') + ' ';
       })
@@ -114,5 +122,24 @@
     return revised.concat(candidates);
   }
 
-  window.MathpadInkReading = { inkEndsWithCross: inkEndsWithCross, inkEndsWithUpright: inkEndsWithUpright, integralSideLimits: integralSideLimits, inkHasTheta: inkHasTheta, inkEndsWithBang: inkEndsWithBang, inkProofSymbol: inkProofSymbol, cleanHandwrittenLog: cleanHandwrittenLog, cleanRecognisedMath: cleanRecognisedMath, writingChoices: writingChoices };
+  // Give the writer control of ambiguous characters. Each alternative edits
+  // one occurrence, never a whole equation or the name of a LaTeX command.
+  function corrections(text) {
+    var swaps = { '1': '7', '7': '1', '9': 'q', q: '9', '0': '\\theta ', '\\theta': '0',
+      '(': '!', '!': '(', '\\ln': '1n', '1n': '\\ln ', 'O': '0', 'l': '1', 'z': '2', '2': 'z' };
+    var results = [];
+    for (var match of text.matchAll(/\\[a-zA-Z]+|1n(?=\s*[(xy])|[179q0(!Olz2]/g)) {
+      var token = match[0], start = match.index;
+      var to = swaps[token];
+      if (!to || (token === '(' && start !== text.length - 1)) continue;
+      if (/\d/.test(token) && token.length === 1 && (/\d|\./.test(text[start-1] || '') || /\d|\./.test(text[start+1] || ''))) continue;
+      var end = start + token.length;
+      var value = text.slice(0, start) + to + text.slice(end);
+      var context = text.slice(Math.max(0,start-3),end+3);
+      results.push({ token, to, start, end, value, context });
+    }
+    return results;
+  }
+
+  window.MathpadInkReading = { corrections, inkEndsWithCross: inkEndsWithCross, inkEndsWithUpright: inkEndsWithUpright, integralSideLimits: integralSideLimits, inkHasTheta: inkHasTheta, inkEndsWithBang: inkEndsWithBang, inkProofSymbol: inkProofSymbol, cleanHandwrittenLog: cleanHandwrittenLog, cleanRecognisedMath: cleanRecognisedMath, writingChoices: writingChoices };
 })();

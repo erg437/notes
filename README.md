@@ -13,6 +13,16 @@ Notebooks are saved on your device. Signing in with Google to sync between devic
 - **Maths:** an equation editor, graphs, tables, solving, simplifying and calculus, and handwriting recognition that turns writing into maths.
 - **Toolbar:** arrange it yourself, and put it at the bottom or on a side.
 
+## Studying with a pen
+
+- Open **Pen → ★** to save up to four pens or highlighters. Tap a sample or use **1–4** outside a text field. Saved pens are specific to this browser.
+- Under **Settings → Display → Toolbar**, set your writing hand and choose Automatic. In landscape the dock moves opposite that hand. In portrait it moves to the bottom.
+- Give a page a title in the page menu. Press **Ctrl+F** or **⌘F** to search typed notes, equations, tables and extracted PDF text. Enter **#12** to jump to page 12. Handwritten strokes and image-only pages need to be converted before text search can find them.
+- In **Convert → Maths**, check the result and tap a proposed change to correct one symbol. Undo reverts that change before insertion.
+- In **Maths actions → Differentiate**, plot the derivative or set it equal to zero. On a function graph, open **Sign test**, drag the centre and compare the function, slope and second derivative at three points. Insert the samples as an editable table. Three samples alone cannot prove what happens across an interval.
+- Use the app’s **Print** command or **Ctrl+P** / **⌘P** for long PDF notebooks. This prepares all the pages before the print dialog opens. The browser’s own menu can start printing before distant pages have loaded.
+- The save indicator shows local saves separately from Drive progress. Automatic sync retries after reconnecting. If your open notebook has a remote edit, return to the library to let sync finish. When both versions changed, check the copy from the other device.
+
 ## Run it
 There is no build step. Serve the `site/` folder with any static server:
 
@@ -36,11 +46,22 @@ site/                the app, and the folder that gets published
   handwriting.js, recognition/   handwriting recognition
   ui.css             design tokens and shared styles
 tests/browser/       Playwright tests
-tests/unit/          Node-only checks of the ink maths (`node tests/unit/geometry.test.cjs`)
+tests/unit/          Geometry and study checks (`node --test tests/unit/*.cjs`)
 docs/                decisions and audits
 DESIGN.md            the design rules
 CHANGELOG.md         what changed and why
 ```
+
+## Checking a change
+
+With Playwright and Chromium installed and the server running, use the following commands from the repository root.
+
+```bash
+node --test tests/unit/*.cjs
+node tests/browser/run.mjs --base http://localhost:8000/ --label study --quick --only W1,W2,W3,W4,W5,W6,W7,W8,W9,D13,D14
+```
+
+Use `--config 4` for Yoga landscape or `--config 5` for portrait in place of `--quick`. The Drive checks use an in-memory service. Tests marked once run only in the first configuration. Set `NOTES_CHROMIUM` to use an existing Chromium executable.
 
 ## Working on it
 - Edit files in `site/`. Every push to `main` publishes the site through `.github/workflows/pages.yml`.

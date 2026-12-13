@@ -26,13 +26,14 @@
     if (style.direction === 'rtl') ratio = 1 - ratio;
     var value = min + ratio * (max - min);
     if (step) value = min + Math.round((value - min) / step) * step;
-    var decimals = String(step).split('.')[1]?.length || 0;
-    return Math.min(max, Math.max(min, value)).toFixed(decimals);
+    // Let the range input apply its own step base, including fractional minima.
+    return String(Math.min(max, Math.max(min, value)));
   }
 
   function setValue(slider, value) {
-    if (slider.value === value) return;
+    var previous = slider.value;
     slider.value = value;
+    if (slider.value === previous) return;
     slider.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
@@ -40,6 +41,7 @@
     var slider = event.target;
     if (event.pointerType === 'mouse' || !(slider instanceof HTMLInputElement) || slider.type !== 'range' || slider.disabled) return;
     event.preventDefault();
+    if (active) return;
     active = { slider: slider, id: event.pointerId, start: slider.value };
     try { slider.setPointerCapture(event.pointerId); } catch (error) { /* Capture is optional; window listeners still follow. */ }
     slider.focus({ preventScroll: true });
@@ -60,6 +62,8 @@
   }
   window.addEventListener('pointerup', finish, true);
   window.addEventListener('pointercancel', finish, true);
+  window.addEventListener('lostpointercapture', finish, true);
+  window.addEventListener('blur', function () { if (active) finish({ pointerId: active.id }); });
 
   // ---- 2. no keyboard on open ----
   var lastPointer = 'mouse', pressed = null, opened = 0;

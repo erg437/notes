@@ -2,14 +2,14 @@
 // Google is faked: the sign-in script and the Drive API (appDataFolder) are answered inside the test, so no real
 // account is used. A real sign-in is checked by hand on the device.
 import { fileURLToPath } from 'url';
-import { pass, fail, openApp, newNotebook, note, settings } from './lib.mjs';
+import { pass, fail, openApp, newNotebook, note, settings, toLibrary, stroke } from './lib.mjs';
 const fixture = fileURLToPath(new URL('./fixtures/three-pages.pdf', import.meta.url));
 const A = 'Settings, themes and prompts';
 const snaps = store => store.files.filter(f => /^notes-backup-/.test(f.name));
 const nbs = store => store.files.filter(f => /^nb-/.test(f.name));
 const assetsOf = store => store.files.filter(f => /^a-/.test(f.name));
 const titles = async page => (await note(page)).filter(n => !n.deletedAt).map(n => n.title).sort();
-const syncNow = async page => { await click(page, 'driveSync'); await page.waitForFunction(() => /Synced|up to date/.test(document.getElementById('driveStatus').textContent) && !document.getElementById('driveSync').disabled, null, { timeout: 10000 }); };
+const syncNow = async page => { await click(page, 'driveSync'); await page.waitForFunction(() => /Synced|up to date|Sync pending/.test(document.getElementById('driveStatus').textContent) && !document.getElementById('driveSync').disabled, null, { timeout: 10000 }); };
 const edit = async (page, from, to) => { await page.evaluate(([f, t]) => { const n = JSON.parse(localStorage.getItem('mathpad-notes-v1')); const x = n.find(y => y.title === f); x.title = t; localStorage.setItem('mathpad-notes-v1', JSON.stringify(n)); }, [from, to]); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(800); };
 
 const GSI = `window.__gsi = { revoked: 0, prompts: [], attempts: [] };
@@ -60,6 +60,7 @@ async function fakeGoogle(ctx, store = { files: [], seq: 0, contacted: 0, posts:
     }
     if (method === 'PUT' && path.startsWith('/upload/drive/v3/resume/')) { const { meta, id } = store.pending; store.posts++; return json(pub(id ? update(id, meta, req.postData() || '') : create(meta, req.postData() || ''))); }
     const one = path.match(/^\/drive\/v3\/files\/([^/]+)$/);
+    if (one && method === 'GET' && store.beforeRead) await store.beforeRead(one[1]);
     if (one && method === 'GET') { const f = store.files.find(x => x.id === one[1]); return f ? route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: f.text }) : json({}, 404); }
     if (one && method === 'DELETE') { store.files = store.files.filter(x => x.id !== one[1]); return route.fulfill({ status: 204, headers: cors }); }
     return json({ error: 'unhandled ' + method + ' ' + path }, 400);
@@ -257,7 +258,7 @@ export default [
     await p.waitForFunction(() => !document.body.classList.contains('gallery-open')); await p.waitForTimeout(400);
     await edit(page, 'Open one', 'Open one, edited'); await open(page); await signIn(page); await syncNow(page);
     await p.locator('#topSettings').click(); await p.waitForSelector('#settingsDialog[open]'); await syncNow(p);
-    const whileOpen = (await titles(p)).includes('Open one') && !(await titles(p)).includes('Open one, edited');
+    const whileOpen = await p.evaluate(() => window.NotesDrive.state().deferred === 1) && (await titles(p)).includes('Open one') && !(await titles(p)).includes('Open one, edited');
     await p.keyboard.press('Escape'); await p.locator('#returnGallery').click(); await p.waitForFunction(() => document.body.classList.contains('gallery-open')); await p.waitForTimeout(300);
     await open(p); await syncNow(p); await p.waitForTimeout(400);
     const after = (await titles(p)).includes('Open one, edited');
@@ -370,5 +371,48 @@ export default [
   const state = await page.evaluate(() => ({ profile: window.NotesDrive.state().profile, hint: window.__gsi.attempts.at(-1).hint }));
   return store.listings === listings && state.profile.email === 'test@example.com' && state.hint === 'test@example.com' &&
     (await titles(page)).includes('Private notebook') ? pass('account mismatch stopped before listing or syncing and kept the original connection') : fail(JSON.stringify({ listings, now: store.listings, state }));
+}},
+{ id:'D13', area:A, matrix:'once', name:'Changes written offline are queued and reach Drive after reconnecting', async run(page,{base,ctx}) {
+  const store=await start(page,base,'Offline calculus');
+  await open(page); await signIn(page); await page.keyboard.press('Escape');
+  const file=nbs(store).find(f=>JSON.parse(f.text).note.title==='Offline calculus');
+  await ctx.setOffline(true);
+  try {
+    await page.waitForFunction(()=>window.NotesDrive.state().offline);
+    await stroke(page,[[455,300],[475,318],[510,290]]);
+    await page.waitForFunction(()=>window.NotesDrive.state().pending && document.querySelector('#saveStatus').textContent.includes('Offline'));
+    if(JSON.parse(file.text).note.strokes.length) return fail('changed remote notebook while offline');
+  } finally { await ctx.setOffline(false); }
+  await page.waitForFunction(()=>!window.NotesDrive.state().pending && !window.NotesDrive.state().syncing);
+  return JSON.parse(file.text).note.strokes.length===1 ? pass() : fail('missing reconnected edit');
+}},
+{ id:'D14', area:A, matrix:'once', name:'Opening and writing during a download defers the replacement and keeps both versions', async run(page,{base}) {
+  const store=await start(page,base,'Calculus');
+  await open(page); await signIn(page); await page.keyboard.press('Escape');
+  await toLibrary(page);
+  const file=nbs(store).find(f=>JSON.parse(f.text).note.title==='Calculus');
+  const replacement=JSON.parse(file.text);
+  replacement.note.title='Remote calculus';
+  file.text=JSON.stringify(replacement);
+  file.props.hash=await page.evaluate(note=>window.NotesBackup.sync.fingerprint(note),replacement.note);
+  let unblock,signal;
+  const paused=new Promise(resolve=>{signal=resolve;});
+  const gate=new Promise(resolve=>{unblock=resolve;});
+  store.beforeRead=async id=>{ if(id===file.id){ signal(); await gate; } };
+  const sync=page.evaluate(()=>window.NotesDrive.sync());
+  try {
+    await paused;
+    await page.locator('[data-shelf-id]',{hasText:'Calculus'}).locator('.book-cover-button').first().click();
+    await page.waitForSelector('body:not(.gallery-open)');
+    await stroke(page,[[416,338],[425,356],[480,316]]);
+    await page.waitForFunction(()=>window.NotesDrive.state().pending);
+  } finally { unblock(); }
+  const stats=await sync;
+  if(stats.deferred!==1 || !(await note(page)).some(n=>n.title==='Calculus' && n.strokes.length===1))return fail(JSON.stringify(stats));
+  await toLibrary(page);
+  await page.waitForFunction(()=>!window.NotesDrive.state().syncing && !window.NotesDrive.state().deferred);
+  const saved=await note(page),remote=nbs(store).map(f=>JSON.parse(f.text).note);
+  const both=notes=>notes.some(n=>n.title==='Calculus' && n.strokes.length===1) && notes.some(n=>n.title.startsWith('Remote calculus'));
+  return both(saved)&&both(remote) ? pass() : fail(JSON.stringify([saved,remote].map(ns=>ns.map(n=>n.title))));
 }},
 ];

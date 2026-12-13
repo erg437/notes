@@ -3,6 +3,7 @@
 
   // Edits, paste, deletion and undo replace these arrays. Restored notes bring new arrays.
   var objectsByCollection = new WeakMap();
+  var pagesByNote = new WeakMap();
   var pdfByCollection = new WeakMap();
 
   function objectText(object) {
@@ -22,6 +23,7 @@
   }
 
   function invalidate(note) {
+    pagesByNote.delete(note);
     objectsByCollection.delete(note.objects);
     pdfByCollection.delete(note.pdfText);
   }
@@ -30,13 +32,51 @@
     return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   }
 
+  // Index text once per revision, never the raster data or individual pen points.
+  function pageText(note) {
+    var old = pagesByNote.get(note);
+    if (old && old.pdf === note.pdfText && old.objects === note.objects && old.options === note.pageOptions &&
+        old.height === note.pageHeight) return old.entries;
+    var entries = Array.from({ length: Math.ceil(note.pageHeight / 1100) }, function (_, index) {
+      return [note.pageOptions?.[index]?.title, note.pdfText?.[index]];
+    });
+    for (var object of note.objects || []) {
+      entries[Math.floor(object.y / 1100)]?.push(objectText(object));
+    }
+    entries = entries.map(function (parts) {
+      var text = parts.join(' ').replace(/\s+/g, ' ').trim();
+      return { text: text, lower: text.toLowerCase() };
+    });
+    pagesByNote.set(note, { pdf: note.pdfText, objects: note.objects, options: note.pageOptions,
+      height: note.pageHeight, entries: entries });
+    return entries;
+  }
+
+  function pageMatches(note, query) {
+    if (note.layout === 'canvas' || !query.trim()) return [];
+    var number = /^#(\d+)$/.exec(query.trim());
+    if (number) {
+      var index = Number(number[1]) - 1;
+      return index >= 0 && index < Math.ceil(note.pageHeight / 1100) ? [{ index: index, snippet: '' }] : [];
+    }
+    var terms = searchTerms(query), hits = [];
+    pageText(note).forEach(function (entry, index) {
+      if (!terms.every(function (term) { return entry.lower.includes(term); })) return;
+      var start = Math.max(0, entry.lower.indexOf(terms[0]) - 18);
+      var end = start + 76;
+      hits.push({ index: index, snippet: (start ? '…' : '') + entry.text.slice(start, end) + (entry.text.length > end ? '…' : '') });
+    });
+    return hits;
+  }
+
   function matchesSearch(note, terms) {
     if (!terms.length) return true;
     var title = String(note.title || '').trim() || 'Untitled note';
     var details = [title, note.folder, note.pdfFileName, (note.tags || []).join(' ')].join(' ').toLowerCase();
     return terms.every(function (term) {
       return details.includes(term) || collectionText(objectsByCollection, note.objects, objectText).includes(term) ||
-        collectionText(pdfByCollection, note.pdfText).includes(term);
+        collectionText(pdfByCollection, note.pdfText).includes(term) ||
+        Object.values(note.pageOptions || {}).some(function (option) { return String(option?.title || '').toLowerCase().includes(term); });
     });
   }
 
@@ -79,6 +119,6 @@
     try { localStorage.removeItem('mathpad-page-view-v1:' + noteId); } catch (error) {}
   }
 
-  globalThis.MathpadNotebook = { invalidate: invalidate, searchTerms: searchTerms, matchesSearch: matchesSearch,
+  globalThis.MathpadNotebook = { invalidate: invalidate, pageMatches: pageMatches, searchTerms: searchTerms, matchesSearch: matchesSearch,
     nearbyPages: nearbyPages, bookmarkedPages: bookmarkedPages, readView: readView, writeView: writeView, forgetView: forgetView };
 })();

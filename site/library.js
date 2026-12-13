@@ -9,6 +9,21 @@
     const gallery=$('gallery'), galleryState={view:'all',folder:'',cover:null,edit:null,trash:false};
     const selectedNotes=new Set();
     let selectingNotes=false, visibleNotes=[], bulkFolders=[];
+    let kind = 'all';
+    const filters = $('shelfFilters');
+    filters.addEventListener('click', event => {
+      const control = event.target.closest('[data-kind]');
+      if (!control || control.dataset.kind === kind) return;
+      kind = control.dataset.kind;
+      selectedNotes.clear();
+      render();
+    });
+    function inFilter(note) {
+      if (kind === 'pdf') return Object.keys(note.pdfPages || {}).length > 0;
+      if (kind === 'canvas') return note.layout === 'canvas';
+      if (kind === 'marked') return note.layout !== 'canvas' && Object.values(note.pageOptions || {}).some(page => page?.bookmarked);
+      return true;
+    }
     function art(note) {
       const choices=Object.keys(covers).filter(k=>k!=='solid');
       const seed=Array.from(note.id||'').reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,0);
@@ -69,6 +84,7 @@
       document.body.classList.remove('editor-arriving');
       document.body.classList.toggle('gallery-arriving', !quiet);
       document.body.classList.add('gallery-open');
+      window.dispatchEvent(new Event('notes:library'));
       document.querySelector('.app-shell').inert = true;
       gallery.hidden = false;
       document.title = '_notes · Your notebooks';
@@ -119,6 +135,7 @@
       galleryState.folder = folder;
       app.folderFilter = view === 'folder' ? folder : '';
       if (changed) {
+        kind = 'all';
         $('librarySearch').value = '';
         gallery.scrollTop = 0;
       }
@@ -140,7 +157,26 @@
       const count=Math.max(1,Math.ceil(note.pageHeight/1100));
       const sub=elem('p','tile-meta',note.layout==='canvas'?'Infinite canvas':count+' '+(count===1?'page':'pages'));
       sub.append(elem('span','','·'),document.createTextNode(api.date(note.updatedAt)));
-      tile.append(open,select,line,sub);return tile;
+      tile.append(open,select,line,sub);
+      const query = $('librarySearch').value.trim();
+      if (selectable && (query || kind === 'marked') && note.layout !== 'canvas') {
+        const hits = query ? MathpadNotebook.pageMatches(note,query) :
+          MathpadNotebook.bookmarkedPages(note.pageOptions,count).map(index => ({index, snippet:note.pageOptions[index].title}));
+        if (hits.length) {
+          const first = hits[0];
+          const jump = button('Page '+(first.index+1)+(hits.length > 1 ? ' +'+(hits.length-1)+' more' : ''), e => {
+            openNote(note, e.currentTarget);
+            requestAnimationFrame(() => {
+              if (api.current() !== note || isHome()) return;
+              api.jump(first.index);
+              if (hits.length > 1) api.findPages(query, !query);
+            });
+          },'pages','tile-jump');
+          jump.title = first.snippet || 'Open page '+(first.index+1);
+          tile.append(jump);
+        }
+      }
+      return tile;
     }
     const shelfTiles=new Map(), recentTiles=new Map();
     function renderItems(area,notes,tiles,selectable){
@@ -148,7 +184,7 @@
       for(const [id,entry] of tiles)if(!live.has(id)){entry.tile.remove();tiles.delete(id);}
       for(const child of [...area.children])if(!child.dataset.shelfId)child.remove();
       notes.forEach((note,index)=>{
-        const signature=[note.title,note.pinned,note.updatedAt,note.layout,note.pageHeight,note.cover,api.date(note.updatedAt)];
+        const signature=[note.title,note.pinned,note.updatedAt,note.layout,note.pageHeight,note.cover,api.date(note.updatedAt),kind,$('librarySearch').value];
         let entry=tiles.get(note.id);
         if(!entry||entry.note!==note||signature.some((value,i)=>value!==entry.signature[i])){
           const tile=noteTile(note,selectable);
@@ -177,6 +213,8 @@
       const count=selectedNotes.size,all=visibleNotes.length>0&&visibleNotes.every(note=>selectedNotes.has(note.id));
       const selected=visibleNotes.filter(note=>selectedNotes.has(note.id)),allPinned=count>0&&selected.every(note=>note.pinned);
       $('shelfStandardActions').hidden=selectingNotes;
+      filters.hidden = galleryState.view === 'trash' || selectingNotes || !app.notes.length;
+      for (const control of filters.children) control.setAttribute('aria-pressed',String(control.dataset.kind===kind));
       $('shelfSelectionActions').hidden=!selectingNotes;
       if(selectingNotes)$('continueRow').hidden=true;
       $('shelfHeading').textContent=selectingNotes?'Select notebooks':galleryState.view==='trash'?'Deleted items':galleryState.view==='all'?'All notebooks':'Notebooks';
@@ -272,6 +310,7 @@
       area.classList.toggle('list-mode',prefs.shelfList||trash);
       $('shelfSort').parentElement.hidden=trash;$('emptyTrash').hidden=!trash;
       if(trash){
+        filters.hidden = true;
         visibleNotes=[];
         $('continueRow').hidden=true;renderItems($('continueItems'),[],recentTiles,false);
         area.replaceChildren();shelfTiles.clear();
@@ -288,16 +327,16 @@
         if(!items.length)area.append(elem('p','shelf-empty','Deleted notebooks and pages appear here.'));
         return;
       }
-      const notes=app.notes.filter(n=>(state.view!=='pinned'||n.pinned)&&(state.view!=='folder'||n.folder===state.folder)&&MathpadNotebook.matchesSearch(n,terms));
+      const notes=app.notes.filter(n=>(state.view!=='pinned'||n.pinned)&&(state.view!=='folder'||n.folder===state.folder)&&inFilter(n)&&MathpadNotebook.matchesSearch(n,terms));
       notes.sort((a,b)=>prefs.shelfSort==='title'?api.name(a).localeCompare(api.name(b)):prefs.shelfSort==='oldest'?new Date(a.updatedAt)-new Date(b.updatedAt):Number(b.pinned)-Number(a.pinned)||new Date(b.updatedAt)-new Date(a.updatedAt));
       visibleNotes=notes;
       $('libraryCount').textContent=notes.length+' '+(notes.length===1?'notebook':'notebooks')+(state.view==='all'?' in your library':'');
       $('shelfView').setAttribute('aria-label',prefs.shelfList?'Switch to cover view':'Switch to list view');
       $('shelfView').replaceChildren(icon(prefs.shelfList?'gridview':'list'));
-      const recent=state.view==='all'&&!query&&app.notes.length>=4?app.notes.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3):[];
+      const recent=state.view==='all'&&kind==='all'&&!query&&app.notes.length>=4?app.notes.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3):[];
       $('continueRow').hidden=selectingNotes||!recent.length;renderItems($('continueItems'),recent,recentTiles,false);
       renderItems(area,notes,shelfTiles,true);
-      if(!notes.length&&!area.querySelector('.shelf-empty'))area.append(elem('p','shelf-empty',query?'No notebooks match this search.':state.view==='pinned'?'Pin a notebook using its options menu.':state.view==='folder'?'This folder is empty.':'Create a notebook or import a PDF to begin.'));
+      if(!notes.length&&!area.querySelector('.shelf-empty'))area.append(elem('p','shelf-empty',query?'No notebooks match this search.':kind!=='all'?'No matching notebooks here. Choose All to clear the filter.':state.view==='pinned'?'Pin a notebook using its options menu.':state.view==='folder'?'This folder is empty.':'Create a notebook or import a PDF to begin.'));
       updateNotebookSelectionUi();
       motion?.settle(area, '[data-shelf-id]', 'shelfId', before);
       motion?.settle($('continueItems'), '[data-shelf-id]', 'shelfId', recentBefore);
@@ -395,7 +434,12 @@
       const selected=visibleNotes.filter(note=>selectedNotes.has(note.id));
       if(selected.length&&await api.deleteNotes(selected)){setNotebookSelection(false);render();$('shelfTitle').focus({preventScroll:true});}
     };
-    $('librarySearch').oninput=()=>{selectedNotes.clear();render();};
+    let searchFrame;
+    $('librarySearch').oninput=()=>{
+      selectedNotes.clear();
+      cancelAnimationFrame(searchFrame);
+      searchFrame=requestAnimationFrame(()=>render());
+    };
     return {galleryState,art,home,enter,openNote,switchView,render,openCover};
   }
   window.NotesLibrary={covers:covers,create};

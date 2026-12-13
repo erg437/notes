@@ -24,7 +24,7 @@
   function untouched(note) {
     return !note.deletedAt && !note.strokes.length && !note.objects.length && !note.pdfFileName &&
       !Object.keys(note.pdfPages || {}).length && /^Untitled (notebook|canvas)( \d+)?$/.test(note.title) &&
-      !note.pinned && !(note.tags || []).length;
+      !note.pinned && !(note.tags || []).length && !Object.keys(note.pageOptions || {}).length;
   }
 
   function referenceKey(note, kind) {

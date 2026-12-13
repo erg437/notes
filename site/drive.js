@@ -23,6 +23,25 @@
   var token = '', tokenExpires = 0, tokenAccount = '', authRevision = 0;
   var gisReady = null, signing = null, checkingAccount = null, running = null, saveTimer = 0, pollTimer = 0, listeners = [];
   var lastError = '', phase = '', unsavedState = {};
+  var savedRevision = 0, syncedRevision = 0, waiting = 0, lastReport = '';
+  function offline() { return navigator.onLine === false; }
+  function syncLabel() {
+    if (!connected()) return 'Saved locally';
+    if (!signedIn()) return 'Saved locally · Drive paused';
+    if (offline()) return 'Saved locally · Offline';
+    if (phase) return 'Saved locally · Syncing';
+    if (lastError) return 'Saved locally · Sync failed';
+    if (waiting) return 'Saved locally · Sync pending';
+    if (savedRevision !== syncedRevision) return autoOn() ? 'Saved locally · Queued' : 'Saved locally';
+    return readState().lastSyncedAt ? 'Saved locally · Synced' : 'Saved locally';
+  }
+  function showSaveStatus() {
+    var element = document.getElementById('saveStatus');
+    if (!element || element.dataset.local !== 'Saved locally') return;
+    var label = syncLabel();
+    if (element.textContent !== label) element.textContent = label;
+    element.title = lastError || label;
+  }
 
   function readState() {
     try { return Object.assign({}, JSON.parse(localStorage.getItem(STATE_KEY) || '{}'), unsavedState); }
@@ -73,6 +92,7 @@
   function forgetToken() {
     token = ''; tokenExpires = 0; tokenAccount = ''; authRevision++;
     clearInterval(pollTimer); clearTimeout(saveTimer);
+    savedRevision = syncedRevision = waiting = 0; lastReport = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (error) { /* nothing kept */ }
   }
   (function restoreToken() {
@@ -132,7 +152,7 @@
   async function driveRequest(bearer, url, options) {
     var response;
     try {
-      response = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + bearer }) }));
+      response = await fetch(url, Object.assign({ signal: AbortSignal.timeout(options?.body ? 120000 : 45000) }, options, { headers: Object.assign({}, options?.headers, { Authorization: 'Bearer ' + bearer }) }));
     } catch (error) {
       throw new Error(error?.name === 'TimeoutError' ? 'google_timeout' : 'google_unreachable');
     }
@@ -154,7 +174,16 @@
     var revision = authRevision;
     assertSession(revision);
     try {
-      var response = await driveRequest(token, url, options);
+      var response;
+      try {
+        response = await driveRequest(token, url, options);
+      } catch (err) {
+        // Retry only reads. A timed-out upload might already have succeeded.
+        if (options?.method || offline() || ![502,503,504].includes(err.status)) throw err;
+        await new Promise(function (resolve) { setTimeout(resolve, 800); });
+        assertSession(revision);
+        response = await driveRequest(token, url, options);
+      }
       assertSession(revision);
       return response;
     } catch (error) {
@@ -212,7 +241,7 @@
     var start = await call(base + '?uploadType=resumable' + fields, { method: method, headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/json' }, body: JSON.stringify(meta) });
     var location = start.headers.get('Location');
     if (!location) throw new Error('no upload address');
-    var done = await fetch(location, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text });
+    var done = await fetch(location, { signal: AbortSignal.timeout(180000), method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text });
     if (!done.ok) { var failure = new Error('drive ' + done.status); failure.status = done.status; throw failure; }
     return done.json();
   }
@@ -249,14 +278,36 @@
         if (!seen || file.modifiedTime > seen.modified) remote.set(file.appProperties.nid, { fileId: file.id, hash: file.appProperties.hash, modified: file.modifiedTime });
       } else if (/^a-/.test(file.name)) assets.set(file.name, file.id);
     });
+    var capturedRevision = savedRevision;
     var local = new Map(NB.snapshot().map(function (item) { return [item.id, item]; }));
     var base = readState().base || {}, next = Object.assign({}, base), open = NB.openId();
-    var stats = { pulled: 0, pushed: 0, kept: 0, trashed: 0, removed: 0, errors: 0 }, touched = false;
+    var stats = { deferred: 0, pulled: 0, pushed: 0, kept: 0, trashed: 0, removed: 0, errors: 0 }, touched = false;
 
+    function canReplace(id) {
+      assertSession(revision);
+      // Listing files and downloading attachments can span many edits. Check
+      // ownership and content immediately before changing the library.
+      if (NB.openId() === id || NB.hashOf(id) !== (local.get(id)?.hash ?? null)) {
+        stats.deferred += 1;
+        return false;
+      }
+      return true;
+    }
+    async function readRemote(id, entry) {
+      var payload = JSON.parse(await downloadText(entry.fileId));
+      assertSession(revision);
+      if (!payload?.note || payload.note.id !== id || !Array.isArray(payload.note.strokes) ||
+          !Array.isArray(payload.note.objects)) throw new Error('bad_notebook');
+      return payload;
+    }
     async function assetText(asset) {
       assertSession(revision);
       var id = assets.get(asset.name);
-      return id ? downloadText(id) : null;
+      if (!id) throw new Error('missing_attachment');
+      var data = await downloadText(id);
+      assertSession(revision);
+      if (!data) throw new Error('missing_attachment');
+      return data;
     }
     async function push(id, existing) {
       var exported = NB.export(id); if (!exported) return;
@@ -264,7 +315,7 @@
         if (assets.has(asset.name)) continue;
         var text = await asset.load();
         assertSession(revision);
-        if (text == null) continue;
+        if (text == null) throw new Error('missing_attachment');
         var saved = await upload(asset.name, text);
         assets.set(asset.name, saved.id);
       }
@@ -274,24 +325,26 @@
       stats.pushed += 1;
     }
     async function pull(id, entry) {
-      var payload = JSON.parse(await downloadText(entry.fileId));
+      var payload = await readRemote(id, entry);
       for (var asset of NB.assets(payload.note)) {
         if (await asset.has()) continue;
         var text = await assetText(asset);
         if (text != null) await asset.put(text);
       }
-      assertSession(revision);
+      if (!canReplace(id)) return;
       var hash = NB.apply(payload);
       next[id] = { l: hash, r: entry.hash };
       stats.pulled += 1; touched = true;
     }
     async function keepBoth(id, entry) {
-      var payload = JSON.parse(await downloadText(entry.fileId));
-      var copy = await NB.copy(payload, assetText, 'from another device');
-      assertSession(revision);
+      var payload = await readRemote(id, entry);
+      var copy = await NB.copy(payload, assetText, 'from another device', function () { return canReplace(id); });
+      if (!copy) return;
       touched = true; stats.kept += 1;
-      await push(id, entry);       // this device's version goes up over the other
-      await push(copy.id, null);   // and the other device's version is kept as its own notebook
+      // Save the conflict copy in both places before replacing the original.
+      if (await NB.commit() === false) throw new Error('library_unavailable');
+      await push(copy.id, null);
+      if (canReplace(id)) await push(id, entry);
     }
 
     for (var id of new Set([].concat(Array.from(local.keys()), Array.from(remote.keys())))) {
@@ -303,32 +356,40 @@
           var localChanged = !b || l.hash !== b.l, remoteChanged = !b || r.hash !== b.r;
           if (!localChanged && !remoteChanged) continue;
           if (localChanged && !remoteChanged) await push(id, r);
-          else if (!localChanged) { if (id !== open) await pull(id, r); }
-          else if (id !== open) await keepBoth(id, r);
+          else if (id === open || id === NB.openId()) stats.deferred++;
+          else if (!localChanged) await pull(id, r);
+          else await keepBoth(id, r);
         } else if (l && !r) {
           if (b && l.hash === b.l) {
             // Removed on another device and not changed here since: follow it into Recently deleted (or out of it).
-            if (id === open) continue;
+            if (!canReplace(id)) continue;
             if (l.deleted) NB.purge(id); else NB.trash(id);
             delete next[id]; stats.trashed += 1; touched = true;
           } else if (!(l.untouched && !b)) await push(id, null);
         } else if (r) {
-          if (b && r.hash === b.r) { await remove(r.fileId); delete next[id]; stats.removed += 1; }
+          if (b && r.hash === b.r) { if (!canReplace(id)) continue; await remove(r.fileId); delete next[id]; stats.removed += 1; }
           else await pull(id, r);
         }
       } catch (error) {
-        if (error.status === 401) throw error;
-        stats.errors += 1; lastError = String(error.message || error) + (error.detail ? ': ' + error.detail : '') + (l?.title ? ' (' + l.title + ')' : '');
+        if (error.status === 401 || error.message === 'library_unavailable') throw error;
+        stats.errors += 1; lastError = explain(error) + (l?.title ? ' (' + l.title + ')' : '');
       }
     }
     if (touched && await NB.commit() === false) throw new Error('library_unavailable');
     assertSession(revision);
-    writeState({ base: next, lastSyncedAt: new Date().toISOString() });
+    waiting = stats.deferred;
+    var patch = { base: next };
+    if (!stats.errors && !waiting) {
+      patch.lastSyncedAt = new Date().toISOString();
+      syncedRevision = capturedRevision;
+    }
+    writeState(patch);
     return stats;
   }
 
   function sync() {
     if (running) return running;
+    if (offline()) return Promise.reject(new Error('offline'));
     if (!signedIn()) return Promise.reject(expired());
     phase = 'syncing'; changed();
     var revision = authRevision;
@@ -337,12 +398,17 @@
       await verifySession();
       var stats = await runSync();
       if (!stats.errors) lastError = '';
+      lastReport = describe(stats);
       return stats;
     }).catch(function (error) {
       if (revision === authRevision || signedIn()) lastError = explain(error);
       if (revision === authRevision && error.status === 401) forgetToken();
       throw error;
-    }).finally(function () { running = null; phase = ''; changed(); });
+    }).finally(function () {
+      running = null; phase = '';
+      if (revision === authRevision && !lastError && !waiting && savedRevision !== syncedRevision) queueSync();
+      changed();
+    });
     return running;
   }
 
@@ -352,7 +418,9 @@
     if (stats.pushed) parts.push(stats.pushed + (stats.pushed === 1 ? ' notebook' : ' notebooks') + ' sent to Drive');
     if (stats.kept) parts.push(stats.kept + (stats.kept === 1 ? ' notebook' : ' notebooks') + ' changed on both devices, so both copies were kept');
     if (stats.trashed) parts.push(stats.trashed + ' moved to Recently deleted, as on your other device');
+    if (stats.deferred) parts.push(stats.deferred + (stats.deferred === 1 ? ' notebook waiting' : ' notebooks waiting') + ' for the next sync. Return to the library to finish');
     var problems = stats.errors ? ' ' + stats.errors + (stats.errors === 1 ? ' notebook' : ' notebooks') + ' could not sync: ' + lastError + '.' : '';
+    if (stats.deferred && parts.length === 1) return 'Sync pending. ' + parts[0] + '.' + problems;
     return (parts.length ? 'Synced: ' + parts.join(', ') + '.' : stats.errors ? 'Sync had a problem.' : 'Everything is up to date.') + problems;
   }
 
@@ -361,6 +429,9 @@
     var detail = error?.detail ? ' (' + error.detail + ')' : '';
     var reason = String(error?.reason || '').toLowerCase();
     var messages = {
+      offline: 'Offline. Reconnect to the internet to sync with Drive.',
+      bad_notebook: 'Drive returned an incomplete notebook. The local copy was kept.',
+      missing_attachment: 'A PDF page or image is missing. Sync stopped for this notebook.',
       continue_sign_in: 'Google is ready. Choose Continue with Google to open sign-in.',
       google_unreachable: 'Could not reach Google. Check your connection and try again.',
       google_timeout: 'Google took too long to reply. Try again in a moment.',
@@ -388,13 +459,24 @@
   function autoOn() { return readState().auto !== false; }
   function auto() {
     if (!signedIn()) { if (connected()) changed(); return; }
-    if (running || document.hidden || !autoOn()) return;
+    if (running || offline() || document.hidden || !autoOn()) return;
     sync().then(changed, function () { changed(); });
   }
-  function scheduleAfterSave() {
-    if (!signedIn() || !autoOn()) return;
-    clearTimeout(saveTimer); saveTimer = setTimeout(auto, SAVE_DELAY_MS);
+  function queueSync() {
+    if (!signedIn() || !autoOn() || offline()) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(auto, SAVE_DELAY_MS);
   }
+  function scheduleAfterSave() {
+    if (!connected()) return;
+    var wasClean = savedRevision === syncedRevision;
+    savedRevision++;
+    if (wasClean) changed();
+    queueSync();
+  }
+  window.addEventListener('online', function () { changed(); auto(); });
+  window.addEventListener('offline', function () { clearTimeout(saveTimer); changed(); });
+  window.addEventListener('notes:library', function () { if (waiting) auto(); });
   function startAuto() {
     clearInterval(pollTimer); pollTimer = setInterval(auto, POLL_MS);
   }
@@ -459,13 +541,14 @@
   });
 
   window.NotesDrive = {
-    signIn: signInAndSync, signOut: signOut, signedIn: signedIn, connected: connected, sync: sync, describe: describe,
+    showSaveStatus: showSaveStatus, signIn: signInAndSync, signOut: signOut, signedIn: signedIn, connected: connected, sync: sync, describe: describe,
     backup: backup, list: snapshots, download: function (id) { return downloadText(id).then(JSON.parse); },
     clientId: CLIENT_ID, multipartLimit: 0, onChange: function (fn) { listeners.push(fn); },
     setAuto: function (on) { writeState({ auto: !!on }); changed(); if (on) auto(); }, deleteAll: deleteAll,
     state: function () {
       var s = readState();
       return { connected: !!s.connected, signedIn: signedIn(), syncing: phase === 'syncing', lastSyncedAt: s.lastSyncedAt || '', lastBackup: s.lastBackup || '',
+        offline: offline(), pending: savedRevision !== syncedRevision, deferred: waiting, report: lastReport,
         error: lastError, auto: s.auto !== false, profile: s.profile || null };
     }
   };
@@ -523,7 +606,14 @@
       var name = document.createElement('strong'), email = document.createElement('span');
       if (state.connected) { name.textContent = state.profile?.name || 'Google account'; email.textContent = state.profile?.email || ''; }
       else { name.textContent = 'Not signed in'; email.textContent = 'Keep your notebooks the same on every device.'; }
-      who.append(name, email); head.append(who); menu.append(head);
+      who.append(name, email);
+      if (state.connected) {
+        var line = document.createElement('span');
+        line.className = 'drive-summary';
+        line.textContent = state.error || (state.deferred ? 'Return to the library to finish syncing.' : syncLabel());
+        who.append(line);
+      }
+      head.append(who); menu.append(head);
       if (!state.connected) menu.append(item(continueSignIn ? 'Continue with Google' : 'Sign in with Google', reconnect));
       else if (!state.signedIn) menu.append(item('Reconnect to carry on syncing', reconnect));
       else menu.append(item('Sync now', function () { syncOnce(); }));
@@ -541,6 +631,8 @@
       var state = window.NotesDrive.state(), on = state.signedIn, profile = state.profile;
       if (previouslySignedIn && !on && /^Synced|^Everything is up to date/.test(message)) message = '';
       previouslySignedIn = on;
+      showSaveStatus();
+      if (!busy) $('driveSync').disabled = on && (state.offline || state.syncing);
       $('driveSignedOut').hidden = on;
       ['driveSignedIn', 'driveSnapshots', 'driveData'].forEach(function (id) { $(id).hidden = !on; });
       $('driveSignOutGroup').hidden = !state.connected;
@@ -554,7 +646,10 @@
       button.classList.toggle('is-signed-in', state.connected);
       button.querySelector('.account-dot').hidden = !(state.connected && !on);
       if (!busy) {
-        status.textContent = message || state.error || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
+        var notice = on && (state.offline ? (state.auto ? 'Offline. Sync resumes when you reconnect.' : 'Offline. Sync manually after reconnecting.') :
+          state.syncing ? 'Syncing…' : state.error || (state.deferred ? 'Sync pending. Return to the library to finish.' :
+            state.pending ? (state.auto ? 'Changes saved locally. Waiting to sync.' : 'Changes saved locally. Choose Sync now to send them to Drive.') : ''));
+        status.textContent = (on && state.offline ? notice : message) || notice || state.error || (on ? (state.syncing ? 'Syncing…' : state.lastSyncedAt ? 'Synced ' + ago(state.lastSyncedAt) + '.' : 'Signed in.') +
           (state.lastBackup ? ' Last snapshot ' + ago(state.lastBackup) + '.' : '') : state.connected ? 'Sync is paused. Reconnect to Google Drive.' : 'Not signed in.');
       } else if (busy === 'Signing in…' && on && state.syncing) status.textContent = 'Connected. Syncing notebooks…';
       pill.hidden = !(state.connected && !on) || dismissed;
