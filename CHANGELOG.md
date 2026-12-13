@@ -8,7 +8,7 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 ### Improved
 
-- Four saved pen and highlighter setups with live samples, undo and keyboard shortcuts. Automatic toolbar placement respects the writing hand. Rotation keeps the centre of the infinite canvas in view.
+- Four saved pen and highlighter setups with live samples, undo and keyboard shortcuts. A temporary pad in Settings lets you test the pen, button and finger assignments without changing any notebook. Automatic toolbar placement respects the writing hand. Rotation keeps the centre of the infinite canvas in view.
 - Maths recognition handles common handwritten operators, exponents and function names. The correction strip changes a single symbol and offers undo. Calculus actions support stepping through successive derivatives, plotting the result and solving for its zeros.
 - The graph sign test samples a function and its first two derivatives at the centre and on each side. A movable centre, adjustable gap and editable table link the graph to written work. Unavailable values are shown as dashes.
 - Page titles and search across titles, typed material, tables, graphs and PDF text. The library filters PDFs, canvases and bookmarked books and can open a matching page directly.

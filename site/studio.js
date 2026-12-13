@@ -141,7 +141,7 @@
       const query = findPage.value.trim();
       const count=Math.ceil(note.pageHeight/1100);
       const marks=MathpadNotebook.bookmarkedPages(note.pageOptions,count);
-      const sig=JSON.stringify([note.id,count,railFilter,app.readOnly,marks,query,query && note.updatedAt]);
+      const sig=JSON.stringify([note.id,count,railFilter,app.readOnly,marks,query,query && MathpadNotebook.searchRevision(note)]);
       $('railAddPage').hidden=app.readOnly;
       if (!query) $('railPageCount').textContent=railFilter ? marks.length+' of '+count : count+(count===1?' page':' pages');
       if(!force&&sig===railSignature){

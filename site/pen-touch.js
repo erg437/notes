@@ -92,3 +92,104 @@
   }
   document.addEventListener('focusin', function (event) { guard(event.target); }, true);
 })();
+
+/* A scratch pad in Settings. Use the editor's actual filter and renderer,
+   with isolated strokes that never enter history, storage or sync. */
+window.NotesPenCheck = {
+  mount({app, drawInkRegion, penButtonContact}) {
+    const get = id => document.getElementById(id);
+    const dialog = get('penCheck'), pad = get('penCheckCanvas'), output = get('penCheckResult');
+    const controls = dialog.querySelectorAll('[data-check-setting]');
+    let strokes = [], contact, frame;
+    function draw() {
+      frame = 0;
+      if (!dialog.open || !pad.clientWidth || !pad.clientHeight) return;
+      const w = pad.clientWidth, h = pad.clientHeight, density = Math.min(devicePixelRatio || 1, 2);
+      if (pad.width !== Math.round(w*density)) pad.width = Math.round(w*density);
+      if (pad.height !== Math.round(h*density)) pad.height = Math.round(h*density);
+      drawInkRegion(pad, {x:0,y:0,w,h}, strokes, contact?.stroke, app.paperDark ?? app.darkMode, false);
+    }
+    function queue() { if (!frame) frame = requestAnimationFrame(draw); }
+    const size = new ResizeObserver(queue);
+    for (const select of controls) {
+      const source = get(select.dataset.checkSetting);
+      for (const option of source.options) select.add(new Option(option.label, option.value));
+      select.onchange = () => {
+        source.value = select.value;
+        source.dispatchEvent(new Event('change', {bubbles:true}));
+      };
+    }
+    function clear() {
+      contact = null;
+      strokes = [];
+      output.textContent = 'Ready to write';
+      queue();
+    }
+    get('checkPen').onclick = () => {
+      for (const select of controls) select.value = get(select.dataset.checkSetting).value;
+      dialog.showModal();
+      size.observe(pad);
+      clear();
+    };
+    get('penCheckClear').onclick = clear;
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      size.disconnect();
+      clear();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pad.width = pad.height = 1;
+    });
+
+    function point(event, bounds) {
+      return {x:event.clientX-bounds.left, y:event.clientY-bounds.top};
+    }
+    function reportButton() {
+      const select = dialog.querySelector('[data-check-setting="penButtonMode"]');
+      output.textContent = 'Pen button · '+select.selectedOptions[0].label;
+    }
+    function finish() {
+      if (!contact) return;
+      strokes.push(contact.stroke);
+      if (strokes.length > 80) strokes.shift();
+      contact = null;
+      queue();
+    }
+    pad.addEventListener('contextmenu', e=>e.preventDefault());
+    pad.addEventListener('pointerdown', event => {
+      if (contact && event.pointerType !== 'pen') return;
+      finish();
+      if (penButtonContact(event)) { reportButton(); return; }
+      if (event.button !== 0) return;
+      const touch = event.pointerType === 'touch';
+      if (touch && app.fingerMode === 'scroll') { output.textContent = 'Finger · Scroll and zoom'; return; }
+      output.textContent = (touch ? 'Finger' : event.pointerType === 'pen' ? 'Pen tip' : 'Mouse')+' · Drawing';
+      const start = point(event,pad.getBoundingClientRect());
+      pad.setPointerCapture(event.pointerId);
+      contact = {
+        id:event.pointerId,
+        filter:{raw:start,output:start,time:event.timeStamp,vx:0,vy:0},
+        stroke:{mode:'pen',style:app.penStyle,color:app.color,width:app.size,smooth:app.smoothing,points:[start]}
+      };
+      queue();
+    });
+    function move(event) {
+      if (penButtonContact(event)) { finish(); reportButton(); return; }
+      if (contact?.id !== event.pointerId) return;
+      const rect = pad.getBoundingClientRect(), points = contact.stroke.points;
+      const end = event.type === 'pointerup';
+      for (const e of [...(event.getCoalescedEvents?.() || []),event]) {
+        const p = NotesInkGeometry.filterSample(contact.filter,point(e,rect),e.timeStamp,app.stabilization,1,end && e===event);
+        const last = points.at(-1);
+        if (Math.hypot(last.x-p.x,last.y-p.y) > (end ? .03 : .22)) points.push(p);
+      }
+      queue();
+    }
+    pad.addEventListener('pointermove', move);
+    pad.addEventListener('pointerup', e=>{ if (e.pointerId===contact?.id) { move(e); finish(); } });
+    for (const type of ['lostpointercapture','pointercancel']) {
+      pad.addEventListener(type, e=>{ if (e.pointerId===contact?.id) finish(); });
+    }
+    window.addEventListener('blur', finish);
+  }
+};

@@ -482,6 +482,29 @@
     <div class="graph-object expanded-graph" id="expandedGraphCard"></div>
   </dialog>
 
+  <dialog id="penCheck" aria-labelledby="penCheckHeading">
+    <div class="dialog-heading">
+      <h2 id="penCheckHeading">Test pen and touch</h2>
+      <button type="button" class="icon-button" data-close-dialog aria-label="Close pen test"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="pen-check-body">
+      <p id="penCheckHelp">Try writing below. Tap with a finger or hold your pen button against the pad to check what the browser detects.</p>
+      <div class="pen-check-controls">
+        <label>Stabiliser<select data-check-setting="strokeStabilizer"></select></label>
+        <label>Fingers<select data-check-setting="fingerMode"></select></label>
+        <label>Pen button 1<select data-check-setting="penButtonMode"></select></label>
+      </div>
+      <div class="pen-check-pad">
+        <canvas id="penCheckCanvas" aria-label="Temporary writing pad" aria-describedby="penCheckHelp"></canvas>
+      </div>
+      <div class="pen-check-readout">
+        <output id="penCheckResult" aria-live="polite">Ready to write</output>
+        <button type="button" class="quiet-button" id="penCheckClear">Clear pad</button>
+      </div>
+      <p>Settings save as you change them. Test strokes disappear when you close this window.</p>
+    </div>
+  </dialog>
+
   <dialog id="penCase" aria-labelledby="penCaseHeading">
     <div class="dialog-heading">
       <h2 id="penCaseHeading">Saved pens</h2>
@@ -617,6 +640,7 @@
       </fieldset>
       <fieldset data-settings-section="writing" hidden><legend><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Writing</legend>
         
+        <button class="menu-action" id="checkPen" type="button" aria-haspopup="dialog" aria-controls="penCheck" data-setting-search="test pen stylus touch finger stabiliser Lenovo Yoga tablet side button">Test pen and touch</button>
         <label class="setting-row">Laser mode<select id="laserMode"><option value="trail">Fading stroke</option><option value="pointer">Pointer</option></select></label>
         <label class="setting-row">Laser duration<select id="laserTime"><option value="500">Short</option><option value="1400">Medium</option><option value="3100">Long</option></select></label>
         <label class="setting-row">Colour-drop fill<input id="enableFill" type="checkbox" class="setting-switch"></label>
@@ -794,10 +818,10 @@
           <div class="release-content">
             <p class="release-lead">Save your favourite pens, find a question in a PDF and take a derivative from your working to a graph and sign table.</p>
             <div class="release-topics">
-              <details class="release-topic"><summary>Writing and touch</summary><p>Tap the star in Pen to save four setups. Switch with 1–4. In Settings, choose your writing hand to move the automatic toolbar to the other side in landscape. In portrait it sits below the page. An extra finger no longer interrupts a pen stroke.</p></details>
+              <details class="release-topic"><summary>Writing and touch</summary><p>Try the writing pad under Settings → Pen → Test pen and touch. Tap the star in Pen to save four setups. Switch with 1–4. In Settings, choose your writing hand to move the automatic toolbar to the other side in landscape. In portrait it sits below the page. An extra finger no longer interrupts a pen stroke.</p></details>
               <details class="release-topic"><summary>Maths and graphs</summary><p>Convert offers individual symbol corrections with undo. Differentiate shows successive derivatives and can plot the result or set it equal to zero. Open Sign test on a function, choose a centre and gap, then insert the values as an editable table. Samples help you explore a conjecture. Check the intervals to prove it.</p></details>
-              <details class="release-topic"><summary>Find a page</summary><p>Give a page a title in the page menu. Press Ctrl or ⌘ and F to search titles, typed content and extracted PDF text, or enter #5 for page five. Filter the library by PDFs, canvases or bookmarks and jump directly to a matching page.</p></details>
-              <details class="release-topic"><summary>Large notebooks and Drive</summary><p>New strokes reuse the existing page index and long PDFs release off-screen images. Use Print or Ctrl or ⌘ and P to prepare all pages. The save indicator distinguishes local changes from Drive sync, including offline work. Return to the library to finish a pending sync.</p></details>
+              <details class="release-topic"><summary>Find a page</summary><p>Give a page a title in the page menu. Press Ctrl+F or ⌘F to search titles, typed content and extracted PDF text, or enter #5 for page five. Filter the library by PDFs, canvases or bookmarks and jump directly to a matching page.</p></details>
+              <details class="release-topic"><summary>Large notebooks and Drive</summary><p>New strokes reuse the existing page index and long PDFs release off-screen images. Use Print, Ctrl+P or ⌘P to prepare all pages. The save indicator distinguishes local changes from Drive sync, including offline work. Return to the library to finish a pending sync.</p></details>
             </div>
           </div>
         </details>

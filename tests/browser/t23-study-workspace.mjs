@@ -192,4 +192,30 @@ export default [
   await page.waitForFunction(()=>document.querySelector('#pagePositionLabel').textContent.includes('240 of 240'));
   return pass(JSON.stringify(result));
 }},
+{ id:'W10', area, name:'The Settings pad measures pen and touch without adding test strokes to a notebook', context:touch, async run(page,{base}) {
+  await launch(page,base);
+  await settings(page);
+  await page.locator('#searchSettings').fill('test pen');
+  await page.locator('#checkPen').click();
+  const pad=page.locator('#penCheckCanvas'),box=await pad.boundingBox();
+  const x=box.x+65,y=box.y+60;
+  await page.locator('[data-check-setting=strokeStabilizer]').selectOption('strong');
+  await page.locator('[data-check-setting=fingerMode]').selectOption('scroll');
+  await page.touchscreen.tap(x,y);
+  if(!/Scroll/.test(await page.locator('#penCheckResult').textContent()))return fail('finger not detected');
+  const cdp=await page.context().newCDPSession(page);
+  const pen=(type,dx,buttons)=>cdp.send('Input.dispatchMouseEvent',{type,x:x+dx,y:y+dx/2,button:'left',buttons,pointerType:'pen',force:buttons ? .5 : 0});
+  await pen('mousePressed',0,1);
+  for(let i=1;i<=8;i++)await pen('mouseMoved',i*8,1);
+  await pen('mouseReleased',72,0);
+  await page.waitForFunction(()=>{
+    const pad=document.querySelector('#penCheckCanvas');
+    return pad.getContext('2d').getImageData(0,0,pad.width,pad.height).data.some(c=>c);
+  });
+  await page.keyboard.press('Escape');
+  await page.locator('#penCheck').waitFor({state:'hidden'});
+  const selected=await page.locator('#strokeStabilizer').inputValue();
+  const n=await current(page);
+  return selected==='strong' && !n.strokes.length ? pass() : fail('settings or notebook contents changed unexpectedly');
+}},
 ];

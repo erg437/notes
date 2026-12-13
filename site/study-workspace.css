@@ -5,6 +5,7 @@
     align-items: center;
     gap: var(--sp-2);
   }
+  .shelf-filters[hidden], .page-title-field[hidden] { display: none; }
   .shelf-filters { margin: 0 0 var(--sp-4); flex-wrap: wrap; gap: var(--sp-1); }
   .shelf-filters button, .tile-jump {
     padding: var(--sp-1) var(--sp-3);
@@ -186,3 +187,26 @@ dialog .ink-corrections .quiet-button:is(:focus-visible,:hover) { background: va
   .pen-case-body { padding: var(--sp-3); }
 }
 .drive-summary { font-size: var(--fs-sm); line-height: 1.5; padding: var(--sp-2) var(--sp-3); color: var(--muted); overflow-wrap: anywhere; }
+
+#penCheck { width: min(650px, calc(100vw - 16px)); }
+.pen-check-body { padding: var(--sp-5); }
+.pen-check-body p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; }
+.pen-check-controls { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-4) 0; }
+.pen-check-controls label { display: grid; flex: 1 1 126px; font-size: var(--fs-sm); gap: var(--sp-1); }
+.pen-check-controls select { min-height: 44px; width: 100%; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); }
+.pen-check-pad {
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink) 18%, transparent) 1px, transparent 1.2px) 0 0 / 22px 22px, var(--paper);
+}
+#penCheckCanvas { display: block; width: 100%; height: clamp(130px, 31dvh, 300px); touch-action: none; user-select: none; cursor: crosshair; }
+.pen-check-readout { display: flex; align-items: center; justify-content: space-between; margin: var(--sp-2) 0; gap: var(--sp-2); }
+#penCheckResult { font-size: var(--fs-md); color: var(--iris); }
+#penCheckClear { min-height: 44px; }
+@media screen and (orientation: portrait) and (min-width: 760px) and (any-pointer: coarse) {
+  #floatingTools:is([data-position="top"],[data-position="bottom"]) #inkMenu .color-tools { display: flex; gap: 1px; }
+  #floatingTools:is([data-position="top"],[data-position="bottom"]) #inkMenu .color-swatch { width: 34px; height: 42px; }
+  #floatingTools:is([data-position="top"],[data-position="bottom"]) #inkMenu .custom-color { display: none; }
+  #floatingTools:is([data-position="top"],[data-position="bottom"]) #inkMenu[data-marker="true"] #penSample { display: none; }
+}

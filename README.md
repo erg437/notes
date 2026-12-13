@@ -15,6 +15,7 @@ Notebooks are saved on your device. Signing in with Google to sync between devic
 
 ## Studying with a pen
 
+- Try **Settings → Pen → Test pen and touch**. Check how the browser detects your pen tip, side button and fingers, then adjust the stabiliser while writing on the temporary pad.
 - Open **Pen → ★** to save up to four pens or highlighters. Tap a sample or use **1–4** outside a text field. Saved pens are specific to this browser.
 - Under **Settings → Display → Toolbar**, set your writing hand and choose Automatic. In landscape the dock moves opposite that hand. In portrait it moves to the bottom.
 - Give a page a title in the page menu. Press **Ctrl+F** or **⌘F** to search typed notes, equations, tables and extracted PDF text. Enter **#12** to jump to page 12. Handwritten strokes and image-only pages need to be converted before text search can find them.
@@ -58,7 +59,7 @@ With Playwright and Chromium installed and the server running, use the following
 
 ```bash
 node --test tests/unit/*.cjs
-node tests/browser/run.mjs --base http://localhost:8000/ --label study --quick --only W1,W2,W3,W4,W5,W6,W7,W8,W9,D13,D14
+node tests/browser/run.mjs --base http://localhost:8000/ --label study --quick --only W1,W2,W3,W4,W5,W6,W7,W8,W9,W10,D13,D14
 ```
 
 Use `--config 4` for Yoga landscape or `--config 5` for portrait in place of `--quick`. The Drive checks use an in-memory service. Tests marked once run only in the first configuration. Set `NOTES_CHROMIUM` to use an existing Chromium executable.

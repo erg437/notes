@@ -4,6 +4,7 @@
   // Edits, paste, deletion and undo replace these arrays. Restored notes bring new arrays.
   var objectsByCollection = new WeakMap();
   var pagesByNote = new WeakMap();
+  var searchRevisions = new WeakMap();
   var pdfByCollection = new WeakMap();
 
   function objectText(object) {
@@ -22,7 +23,10 @@
     return cache.get(items);
   }
 
+  function searchRevision(note) { return searchRevisions.get(note) || 0; }
+
   function invalidate(note) {
+    searchRevisions.set(note, searchRevision(note) + 1);
     pagesByNote.delete(note);
     objectsByCollection.delete(note.objects);
     pdfByCollection.delete(note.pdfText);
@@ -119,6 +123,6 @@
     try { localStorage.removeItem('mathpad-page-view-v1:' + noteId); } catch (error) {}
   }
 
-  globalThis.MathpadNotebook = { invalidate: invalidate, pageMatches: pageMatches, searchTerms: searchTerms, matchesSearch: matchesSearch,
+  globalThis.MathpadNotebook = { searchRevision, invalidate: invalidate, pageMatches: pageMatches, searchTerms: searchTerms, matchesSearch: matchesSearch,
     nearbyPages: nearbyPages, bookmarkedPages: bookmarkedPages, readView: readView, writeView: writeView, forgetView: forgetView };
 })();

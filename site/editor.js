@@ -451,11 +451,11 @@ window.NotesReady = (async function () {
     info.textContent = description;
   }
 
-  function saveSoon(note) {
+  function saveSoon(note, options) {
     note = note || currentNote();
     if (note) {
       note.updatedAt = new Date().toISOString();
-      MathpadNotebook.invalidate(note);
+      if (!options?.inkOnly) MathpadNotebook.invalidate(note);
       if (note.id === app.currentId) refreshPageIntro();
     }
     setStatus('Saving…', true);
@@ -1429,11 +1429,15 @@ window.NotesReady = (async function () {
     document.getElementById('redo').disabled = !app.redoStack.length;
   }
 
-  function isPenButtonHeld(event) {
-    if (event.pointerType !== 'pen' || app.penButtonMode === 'off') return false;
+  function penButtonContact(event) {
+    if (event.pointerType !== 'pen') return false;
     var buttonMask = (event.buttons & 2) !== 0 || (event.buttons & 4) !== 0 || (event.buttons & 32) !== 0;
     var buttonPressed = event.type === 'pointerdown' && (event.button === 1 || event.button === 2 || event.button === 5);
     return buttonMask || buttonPressed;
+  }
+
+  function isPenButtonHeld(event) {
+    return app.penButtonMode !== 'off' && penButtonContact(event);
   }
 
   function penButtonTool() {
@@ -2484,8 +2488,11 @@ window.NotesReady = (async function () {
     var previous = note.strokes;
     note.strokes = previous.concat(app.activeStroke);
     inkRenderer.appended(note, previous, app.activeStroke);
+    // Pen and marker strokes do not change searchable text. Precision
+    // erasing may remove an object, so it still invalidates the index.
+    var inkOnly = app.activeStroke.mode !== 'erase';
     app.activeStroke = null;
-    saveSoon();
+    saveSoon(note, { inkOnly: inkOnly });
   }
 
   function finishShape() {
@@ -9510,6 +9517,7 @@ window.NotesReady = (async function () {
   });
   document.getElementById('pageLayout').addEventListener('change', function (event) { changePageLayout(event.target.value); });
   bindPanel('currentNoteOptions', 'noteMenu', { beforeOpen: updateNoteMenu });
+  window.NotesPenCheck.mount({app, drawInkRegion, penButtonContact});
   var settingsChoices = [['toolbarPosition', 'toolbarChoice'], ['writingHand', 'writingHand'], ['penButtonMode', 'penButtonMode'],
     ['defaultEraser', 'defaultEraser'], ['recognitionPreference', 'recognitionPreference'], ['insertPlacement', 'insertPlacement']];
   settingsChoices.forEach(function ([id, field]) {
