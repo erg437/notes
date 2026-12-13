@@ -1,0 +1,57 @@
+{
+ "label": "v87r0",
+ "base": "http://127.0.0.1:8787/site/",
+ "date": "2026-12-13T12:58:36.451Z",
+ "results": [
+  {
+   "id": "X22",
+   "area": "Pen, text, colour, laser and shapes",
+   "name": "The pinch preview stays visible while the resized PDF settles",
+   "kind": "B",
+   "w": 1440,
+   "pal": "paper",
+   "status": "fail",
+   "note": "error: page.waitForFunction: Timeout 6000ms exceeded."
+  },
+  {
+   "id": "X8",
+   "area": "Toolbar",
+   "name": "With the toolbar on a side, tool options are a column; with it at the bottom they stay a strip",
+   "kind": "B",
+   "w": 1440,
+   "pal": "paper",
+   "status": "pass",
+   "note": "beside a side toolbar: a 56×433px column; at the bottom: a 565px strip"
+  },
+  {
+   "id": "MC2",
+   "area": "Motion and infinite canvas",
+   "name": "Dock size changes start from the visible rectangle and reverse without a jump",
+   "kind": "T",
+   "w": 1440,
+   "pal": "paper",
+   "status": "pass",
+   "note": "continuous resize and reversal; reduced motion is immediate; bottom options stay centred"
+  },
+  {
+   "id": "PT2",
+   "area": "Pinch interaction recovery",
+   "name": "A pinch cancels a provisional text-object drag without changing its position",
+   "kind": "T",
+   "w": 1440,
+   "pal": "paper",
+   "status": "pass",
+   "note": "text position, size and contents unchanged; view zooms after interrupted finger drag"
+  },
+  {
+   "id": "MG1",
+   "area": "Motion: camera glides and object entry (8.6)",
+   "name": "Canvas zoom buttons glide, compound quick presses, and reset glides home; reduced motion jumps",
+   "kind": "T",
+   "w": 1440,
+   "pal": "paper",
+   "status": "pass",
+   "note": "zoom 100% 103% 107% 111% 114% 122% 124% 125%; three presses 195%; reset 6 steps; reduced motion immediate"
+  }
+ ]
+}

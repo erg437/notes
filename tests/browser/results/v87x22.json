@@ -1,0 +1,17 @@
+{
+ "label": "v87x22",
+ "base": "http://127.0.0.1:8787/site/",
+ "date": "2026-12-13T13:02:11.280Z",
+ "results": [
+  {
+   "id": "X22",
+   "area": "Pen, text, colour, laser and shapes",
+   "name": "The pinch preview stays visible while the resized PDF settles",
+   "kind": "B",
+   "w": 1440,
+   "pal": "paper",
+   "status": "fail",
+   "note": "{\"preview\":true,\"awaitingScroll\":false,\"settled\":true,\"beforeFrame\":{\"held\":true,\"elapsed\":89},\"afterFrame\":{\"held\":false,\"elapsed\":522}}"
+  }
+ ]
+}
