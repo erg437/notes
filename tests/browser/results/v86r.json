@@ -1,0 +1,17 @@
+{
+ "label": "v86r",
+ "base": "http://127.0.0.1:8702/site/",
+ "date": "2026-12-13T06:00:28.717Z",
+ "results": [
+  {
+   "id": "P20",
+   "area": "Pen, text, colour, laser and shapes",
+   "name": "Opening a dialog by pen or finger keeps the on-screen keyboard down",
+   "kind": "T",
+   "w": 800,
+   "pal": "midnight",
+   "status": "pass",
+   "note": "opened by touch with focus on the equationdialog, not the field; tapping the field focuses it"
+  }
+ ]
+}
