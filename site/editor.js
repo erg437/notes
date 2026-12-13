@@ -34,7 +34,7 @@ window.NotesReady = (async function () {
   // in portrait it sits at the bottom. A fixed choice in Settings overrides this.
   function applyToolbarPlacement() {
     app.toolbarPosition = app.toolbarChoice !== 'auto' ? app.toolbarChoice :
-      window.innerWidth > window.innerHeight && window.innerWidth >= 900 ? 'left' : 'bottom';
+      window.innerWidth > window.innerHeight && window.innerWidth >= 900 ? (app.writingHand === 'left' ? 'right' : 'left') : 'bottom';
   }
   var MIN_PAGE_HEIGHT = PAGE_HEIGHT;
   var GRAPH_PLOT = window.MathpadGraphMaths.GRAPH_PLOT;
@@ -77,7 +77,7 @@ window.NotesReady = (async function () {
     pointerBaseTool: null,
     penButtonMode: 'erase',
     defaultEraser: 'stroke-eraser',
-    toolbarPosition: 'bottom', toolbarChoice: 'auto',
+    toolbarPosition: 'bottom', toolbarChoice: 'auto', writingHand: 'right',
     dockOpposite: false,
     dockOpen: false, dockAutoOpen: true, dockLabels: false, dockFolded: false,
     dockFavourite: 'openGraph', interfaceMotion: true, finderKey: true, pageIntro: true,
@@ -108,7 +108,6 @@ window.NotesReady = (async function () {
     saveTimer: null,
     toastTimer: null,
     drag: null,
-    pdfCacheEpoch: 0,
     pdfCache: Object.create(null),
     imageCache: Object.create(null),
     folderFilter: '',
@@ -208,6 +207,7 @@ window.NotesReady = (async function () {
       app.defaultEraser = (prefs.defaultEraser || prefs.penButtonMode) === 'eraser' ? 'eraser' : 'stroke-eraser';
       // Toolbar placement: 'auto' puts it at the side in landscape and at the bottom in portrait. Before 5.10 only
       // a fixed position was stored, and 'bottom' was the default, so only top, left or right count as a choice.
+      app.writingHand = prefs.writingHand === 'left' ? 'left' : 'right';
       app.toolbarChoice = prefs.toolbarPlacement === 'auto' || TOOLBAR_POSITIONS.includes(prefs.toolbarPlacement) ? prefs.toolbarPlacement :
         ['top', 'left', 'right'].includes(prefs.toolbarPosition) ? prefs.toolbarPosition : 'auto';
       applyToolbarPlacement();
@@ -282,7 +282,7 @@ window.NotesReady = (async function () {
         inkVersion: 2,
         penButtonMode: app.penButtonMode,
         defaultEraser: app.defaultEraser,
-        toolbarPosition: app.toolbarChoice === 'auto' ? 'bottom' : app.toolbarChoice, toolbarPlacement: app.toolbarChoice,
+        toolbarPosition: app.toolbarChoice === 'auto' ? 'bottom' : app.toolbarChoice, toolbarPlacement: app.toolbarChoice, writingHand: app.writingHand,
         dockOpposite: app.dockOpposite,
         dockAutoOpen: app.dockAutoOpen, autoOpenVersion: 2, dockLabels: app.dockLabels, toolNames: app.dockLabels, dockFolded: app.dockFolded,
         dockFavourite: app.dockFavourite, interfaceMotion: app.interfaceMotion, finderKey: app.finderKey,
@@ -418,7 +418,10 @@ window.NotesReady = (async function () {
   }
 
   function setStatus(text, saving) {
+    statusText.dataset.local = text;
+    statusText.title = text;
     statusText.textContent = text;
+    if (!saving) window.NotesDrive?.showSaveStatus?.();
     var dot = document.querySelector('.save-dot');
     dot.style.background = saving ? '#d9a544' : '#45b595';
   }
@@ -448,11 +451,11 @@ window.NotesReady = (async function () {
     info.textContent = description;
   }
 
-  function saveSoon(note) {
+  function saveSoon(note, options) {
     note = note || currentNote();
     if (note) {
       note.updatedAt = new Date().toISOString();
-      MathpadNotebook.invalidate(note);
+      if (!options?.inkOnly) MathpadNotebook.invalidate(note);
       if (note.id === app.currentId) refreshPageIntro();
     }
     setStatus('Saving…', true);
@@ -472,8 +475,10 @@ window.NotesReady = (async function () {
     app.saveTimer = setTimeout(saveNow, 350);
   }
 
-  function saveNow() {
-    if (archiveWrite) return archiveWrite.catch(function () {}).then(saveNow);
+  function saveNow(origin) {
+    if (archiveWrite) return archiveWrite.catch(function () {}).then(function () { return saveNow(origin); });
+    // A remote commit can flush a pending local edit as well.
+    var localChange = origin !== 'drive' || Boolean(app.saveTimer);
     clearTimeout(app.saveTimer);
     app.saveTimer = null;
     var attempt = ++saveAttempt;
@@ -502,7 +507,7 @@ window.NotesReady = (async function () {
         saveProblem = '';
         if (!app.saveTimer) setStatus('Saved locally', false);
       }
-      window.dispatchEvent(new Event('notes:saved'));
+      if (localChange) window.dispatchEvent(new Event('notes:saved'));
       return true;
     }, function (error) {
       if (attempt === saveAttempt) {
@@ -673,10 +678,8 @@ window.NotesReady = (async function () {
     lastHorizontalScroll = 0;
     clearTimeout(app.cameraTimer);
     cameraDirty = false;
-    gesturePointers.clear();
-    pinchAnchor = null;
-    canvasScroller.classList.remove('paper-panning');
-    touchPointers.clear();
+    resetPaperContacts();
+    lastBoardSize = null;
     app.camera = Object.assign({ x: 0, y: 0, zoom: 1 }, note.camera);
     app.pageIndex = 0;
     if (openNoteId !== note.id) {
@@ -1113,14 +1116,17 @@ window.NotesReady = (async function () {
     indices.slice().sort(function (a, b) { return Math.abs(a - app.pageIndex) - Math.abs(b - app.pageIndex); }).forEach(function (index) {
       var key = pdfPageKey(note, index);
       if (pdfWords.has(key)) return;
-      pdfWords.set(key, { loading: true });
+      var request = { loading: true };
+      pdfWords.set(key, request);
       loadPdfPage(key).then(function (page) {
+        if (pdfWords.get(key) !== request) return;
         if (!page) { pdfWords.set(key, { words: [] }); return; }
         if (page.words?.length || page.scanned) {
           pdfWords.set(key, { words: page.words || [] });
           return;
         }
         scanQueue = scanQueue.then(async function () {
+          if (pdfWords.get(key) !== request) return;
           if (!canSelectPdfText() || note !== currentNote() || !visiblePageIndices().includes(index) || pdfPageKey(note, index) !== key) {
             pdfWords.delete(key);
             return;
@@ -1129,16 +1135,16 @@ window.NotesReady = (async function () {
           hint.hidden = false;
           try {
             var words = await window.MathpadPdf.scan(page.dataUrl);
-            pdfWords.set(key, { words: words });
+            if (pdfWords.get(key) === request) pdfWords.set(key, { words: words });
             if (app.notes.includes(note)) await savePdfPage(key, Object.assign({}, page, { words: words, scanned: true }));
           } catch (error) {
-            if (!pdfWords.get(key)?.words) {
+            if (pdfWords.get(key) === request) {
               pdfWords.set(key, { error: true });
               if (canSelectPdfText() && note === currentNote()) showToast('Text recognition could not read this PDF page.');
             }
           } finally { hint.hidden = true; }
         });
-      }).catch(function () { pdfWords.set(key, { error: true }); });
+      }).catch(function () { if (pdfWords.get(key) === request) pdfWords.set(key, { error: true }); });
     });
   }
 
@@ -1268,32 +1274,67 @@ window.NotesReady = (async function () {
     }
   });
 
-  // Load every page of an open PDF notebook in the background (compressed; they are decoded only when drawn), so printing from
-  // anywhere, including the browser's own Print command, has all the pages and not just the ones near the screen (5.19).
-  var pdfWarmed = new Set();
-  function warmPdfImages(note) {
-    var keys = Object.values(note.pdfPages || {});
+  // Share in-flight reads between scrolling, warming and printing. An old
+  // read must never replace a newer image after switching books or eviction.
+  var pdfOwner, pdfWarmTimer, preparingPrint;
+  function readRaster(key) {
+    var cache = app.pdfCache;
+    if (cache[key]) return Promise.resolve(cache[key]);
+    var pending = loadPdfRaster(key).then(async function (src) {
+      if (!src || cache[key] !== pending) return null;
+      var image = new Image();
+      image.src = src;
+      try { await image.decode(); }
+      catch {
+        if (!image.complete) await new Promise(function (done) { image.onload = image.onerror = done; });
+      }
+      return image.naturalWidth ? image : null;
+    }).catch(function () { return null; }).then(function (image) {
+      if (cache !== app.pdfCache || cache[key] !== pending) return null;
+      if (!image) { delete cache[key]; return null; }
+      cache[key] = image;
+      if (paintedPdfPages.some(function (index) { return pdfPageKey(pdfOwner, index) === key; })) queuePdfFrame();
+      return image;
+    });
+    cache[key] = pending;
+    return pending;
+  }
+
+  function setPdfOwner(note) {
+    if (pdfOwner === note) return;
+    pdfOwner = note;
+    app.pdfCache = Object.create(null);
+    pdfWords.clear();
+    clearTimeout(pdfWarmTimer);
+    // A small import can stay ready for the browser's native print command.
+    var keys = Object.values(note?.pdfPages || {});
     if (!keys.length || keys.length > 80) return;
-    var at = 0;
-    (function next() {
-      if (currentNote() !== note || at >= keys.length) return;
-      var key = keys[at++];
-      if (app.pdfCache[key]) { setTimeout(next, 0); return; }
-      app.pdfCache[key] = 'loading';
-      loadPdfRaster(key).then(function (dataUrl) {
-        if (!dataUrl) { delete app.pdfCache[key]; setTimeout(next, 30); return; }
-        var image = new Image();
-        app.pdfCache[key] = image;
-        image.onload = function () {
-          if (currentNote() === note && paintedPdfPages.some(function (index) { return pdfPageKey(note, index) === key; })) {
-            queuePdfFrame();
-          }
-          setTimeout(next, 40);
-        };
-        image.onerror = function () { delete app.pdfCache[key]; setTimeout(next, 40); };
-        image.src = dataUrl;
-      }).catch(function () { delete app.pdfCache[key]; setTimeout(next, 40); });
-    })();
+    var cache = app.pdfCache;
+    pdfWarmTimer = setTimeout(async function next() {
+      if (cache !== app.pdfCache || !keys.length) return;
+      await readRaster(keys.shift());
+      if (cache === app.pdfCache) pdfWarmTimer = setTimeout(next, 50);
+    }, 1200);
+  }
+
+  function trimPdfCache(note, indices) {
+    if (app.printing || preparingPrint || !note) return;
+    var keys = Object.keys(app.pdfCache);
+    if (keys.length <= 12 && pdfWords.size <= 12) return;
+    var visible = new Set(indices.map(function (i) { return pdfPageKey(note, i); }));
+    // Keep a small buffer for backtracking without retaining every decoded
+    // page of a textbook. The print path explicitly prepares the whole book.
+    if (keys.length > 12 && Object.keys(note.pdfPages || {}).length > 80) {
+      var extra = keys.length - Math.max(12, visible.size);
+      for (var key of keys) {
+        if (extra <= 0) break;
+        if (!visible.has(key)) { delete app.pdfCache[key]; extra--; }
+      }
+    }
+    for (var id of pdfWords.keys()) {
+      if (pdfWords.size <= 12) break;
+      if (!visible.has(id)) pdfWords.delete(id);
+    }
   }
 
   var pdfFrame = 0, paintedPdfPages = [];
@@ -1305,15 +1346,12 @@ window.NotesReady = (async function () {
     cancelAnimationFrame(pdfFrame);
     pdfFrame = 0;
     var note = currentNote();
-    if (note && !pdfWarmed.has(note.id) && lastPdfPage(note)) {
-      pdfWarmed.add(note.id);
-      setTimeout(function () { warmPdfImages(note); }, 1200);
-    }
+    setPdfOwner(note);
     paintedPdfPages = note && displayMode() !== 'canvas' ? (visible || visiblePageIndices()) : [];
     var indices = paintedPdfPages.filter(function (index) { return pdfPageKey(note, index); });
     var tiles = canvasTiles(pdfCanvas, indices);
+    trimPdfCache(note, indices);
     warmPdfText(note, indices);
-    var noteId = note?.id, renderEpoch = app.pdfCacheEpoch;
     tiles.forEach(function (tile, index) {
       var key = pdfPageKey(note, indices[index]);
       var cached = app.pdfCache[key];
@@ -1324,22 +1362,7 @@ window.NotesReady = (async function () {
         if (imageToDraw) context.drawImage(imageToDraw, 0, 0, tile.width, tile.height);
         tile.renderKey = imageToDraw;
       }
-      if (cached) return;
-      app.pdfCache[key] = 'loading';
-      loadPdfRaster(key).then(function (dataUrl) {
-        if (!dataUrl || renderEpoch !== app.pdfCacheEpoch) {
-          delete app.pdfCache[key];
-          return;
-        }
-        var image = new Image();
-        app.pdfCache[key] = image;
-        image.onload = function () {
-          if (renderEpoch === app.pdfCacheEpoch && currentNote()?.id === noteId &&
-              paintedPdfPages.some(function (index) { return pdfPageKey(note, index) === key; })) queuePdfFrame();
-        };
-        image.onerror = function () { delete app.pdfCache[key]; };
-        image.src = dataUrl;
-      }).catch(function () { delete app.pdfCache[key]; });
+      if (!cached) readRaster(key);
     });
   }
 
@@ -1406,11 +1429,15 @@ window.NotesReady = (async function () {
     document.getElementById('redo').disabled = !app.redoStack.length;
   }
 
-  function isPenButtonHeld(event) {
-    if (event.pointerType !== 'pen' || app.penButtonMode === 'off') return false;
+  function penButtonContact(event) {
+    if (event.pointerType !== 'pen') return false;
     var buttonMask = (event.buttons & 2) !== 0 || (event.buttons & 4) !== 0 || (event.buttons & 32) !== 0;
     var buttonPressed = event.type === 'pointerdown' && (event.button === 1 || event.button === 2 || event.button === 5);
     return buttonMask || buttonPressed;
+  }
+
+  function isPenButtonHeld(event) {
+    return app.penButtonMode !== 'off' && penButtonContact(event);
   }
 
   function penButtonTool() {
@@ -2458,9 +2485,14 @@ window.NotesReady = (async function () {
       }
     }
     app.activeStroke.inkOrder = note.nextInkOrder++;
-    note.strokes = note.strokes.concat([app.activeStroke]);
+    var previous = note.strokes;
+    note.strokes = previous.concat(app.activeStroke);
+    inkRenderer.appended(note, previous, app.activeStroke);
+    // Pen and marker strokes do not change searchable text. Precision
+    // erasing may remove an object, so it still invalidates the index.
+    var inkOnly = app.activeStroke.mode !== 'erase';
     app.activeStroke = null;
-    saveSoon();
+    saveSoon(note, { inkOnly: inkOnly });
   }
 
   function finishShape() {
@@ -4015,7 +4047,7 @@ window.NotesReady = (async function () {
 
     if (preview) return;
     chartButton('info', 'Graph information', function () {
-      openGraphInformation(spec, object.id, model.compiled);
+      openGraphInformation(spec, object.id, model.compiled, pinned?.x);
     }).setAttribute('aria-haspopup', 'dialog');
     if (!expanded) chartButton('expand', 'Expand graph', function () { openExpandedGraph(object.id); });
     if (!expanded && !model.relation) chartButton('table', 'Table of values', function () {
@@ -4271,7 +4303,10 @@ window.NotesReady = (async function () {
       result.classList.remove('input-error');
       renderGraphFacts(result, graph.summary);
       insert.disabled = information.disabled = false;
+      document.getElementById('previewSignTest').disabled = !draft.model.fn;
+      document.getElementById('previewSignTest').hidden = !draft.model.fn;
     } catch (error) {
+      document.getElementById('previewSignTest').disabled = true;
       preview.replaceChildren();
       renderMathPreview(formula, '', false);
       graphDialog.dataset.relation = 'false';
@@ -4361,10 +4396,37 @@ window.NotesReady = (async function () {
     }
   }
 
-  function openGraphInformation(spec, graphId, compiled) {
+  var openSignTest = window.NotesSignTest.mount({
+    graphView: makeGraphVisualization, plot: GRAPH_PLOT, pointFromEvent: graphPointer,
+    insertTable: function (dialog, state) {
+      var note = currentNote();
+      if (app.readOnly || note.id !== state.noteId) return;
+      var graph = note.objects.find(function (item) { return item.id === state.graphId; });
+      var width = Math.min(PAGE_WIDTH - 24, 540);
+      var table = { type: 'table', w: width, rows: state.rows, columns: [.19,.27,.27,.27], header: true,
+        borders: 'grid', rowHeights: [42,42,42,42], cellStyles: {} };
+      if (graphInformation.open) graphInformation.close();
+      if (graphDialog.open) closeGraphDialog();
+      var expanded = document.getElementById('graphFocus');
+      if (expanded.open) expanded.close();
+      commitNoteBox(dialog, { noteId: note.id, item: { w: width } }, table, graph ? objectBounds(graph) : app.selection.rect);
+    }
+  });
+  document.getElementById('previewSignTest').addEventListener('click', function () {
+    try {
+      var draft = prepareGraphDraft();
+      var model = prepareGraph(Object.assign({}, draft.spec, { derivative: true, secondDerivative: true, area: false }), draft.model.compiled);
+      openSignTest(draft.spec, model, currentNote().id, app.graphEditId, null, app.readOnly);
+    } catch (error) { updateGraphPreview(); }
+  });
+
+  function openGraphInformation(spec, graphId, compiled, centre) {
     try {
       var model = prepareGraph(Object.assign({}, spec, { derivative: true, secondDerivative: true, area: false }), compiled);
       var rows = window.NotesGraphAnalysis.report(spec, model);
+      var signButton = document.getElementById('infoSignTest');
+      signButton.hidden = !model.fn;
+      signButton.onclick = function () { openSignTest(spec, model, note.id, graphId, centre, app.readOnly); };
       var note = currentNote();
       var parameters = ['a', 'b', 'c'].filter(function (name) {
         return new RegExp('\\b' + name + '\\b').test(model.expression);
@@ -4655,15 +4717,18 @@ window.NotesReady = (async function () {
     if (!utils.variableName(variable) || ['e', 'i'].includes(variable)) throw new Error('Use a variable such as x, t or theta.');
     if (action === 'differentiate') {
       // Higher derivatives: differentiate again and again (up to the 10th), simplifying each time so the expressions stay small.
+      var stages = [];
       var derivative = node, order = Math.max(1, Math.min(10, Number(fields.order.value) || 1)), done = 0;
       try {
         for (var turn = 0; turn < order; turn += 1) {
           derivative = simplifyMathNode(math.derivative(derivative, variable, { simplify: false }), fields.format?.value === 'decimal' && turn === order - 1);
           done += 1;
+          stages.push(actionTex(derivative, opts));
           if (derivative.isConstantNode && Number(derivative.value) === 0) break; // every later derivative is zero too
         }
       } catch (error) { throw new Error(order > 1 && done ? 'The ' + fields.order.selectedOptions[0].text.replace(' derivative', '') + ' derivative could not be worked out; the ' + (done === 1 ? '1st' : done + 'th') + ' was reached.' : 'Differentiation is unavailable for this expression.'); }
       return { latex: fields.format?.value === 'decimal' ? actionTex(derivative, opts) : shortestTex(derivative, opts, variable),
+        stages: stages, variable: variable, expression: derivative.toString({ implicit: 'show' }),
         info: order > 1 ? fields.order.selectedOptions[0].text : '' };
     }
     var embeddedBounds = parsed.wrapper?.fn.name === 'integral' && parsed.wrapper.args.length === 4;
@@ -4865,6 +4930,64 @@ window.NotesReady = (async function () {
     resultTools.append(copyResult, document.getElementById('mathActionEquation'), document.getElementById('mathActionGraph'));
     document.getElementById('mathLaunchers').hidden = true;
     resultCard.appendChild(resultTools);
+    var derivativeSteps = document.createElement('details');
+    derivativeSteps.className = 'calculus-steps';
+    feedback.before(derivativeSteps);
+    var previousCalculation;
+    function resultButton(text, run) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.className = 'quiet-button'; button.textContent = text;
+      button.hidden = true; button.onclick = run;
+      resultTools.append(button);
+      return button;
+    }
+    var solveDerivative = resultButton('Set derivative to zero', function () {
+      if (!result?.expression || result.expression.length + 4 > source.maxLength) return;
+      previousCalculation = { expression: source.value, variable: fields.variable.value, order: fields.order.value, angle: fields.angle.value };
+      source.value = result.expression + ' = 0';
+      fields.variable.value = result.variable;
+      fields.angle.value = 'rad';
+      chosen = 'solve'; compute();
+    });
+    var backToFunction = resultButton('Back to derivative', function () {
+      if (!previousCalculation) return;
+      source.value = previousCalculation.expression;
+      fields.variable.value = previousCalculation.variable;
+      fields.order.value = previousCalculation.order;
+      fields.angle.value = previousCalculation.angle;
+      previousCalculation = null;
+      chosen = 'differentiate'; compute();
+    });
+    var plotDerivative = resultButton('Plot derivative', function () {
+      if (!result?.expression) return;
+      var expression = result.expression;
+      studyDialog.close();
+      openGraphDialog({ expression: expression });
+    });
+    function showCalculus() {
+      var steps = result?.stages || [];
+      derivativeSteps.hidden = steps.length < 2;
+      derivativeSteps.replaceChildren();
+      if (steps.length > 1) {
+        var title = document.createElement('summary');
+        title.textContent = 'Successive derivatives';
+        derivativeSteps.append(title);
+        steps.forEach(function (latex, index) {
+          var line = document.createElement('div');
+          var name = document.createElement('span');
+          name.textContent = fields.order.options[index].text;
+          var formula = document.createElement('div');
+          line.append(name, formula); derivativeSteps.append(line);
+          renderMathPreview(formula, latex, false);
+        });
+      }
+      backToFunction.hidden = !previousCalculation;
+      solveDerivative.hidden = !steps.length || result.expression.length + 4 > source.maxLength;
+      plotDerivative.hidden = !steps.length || result.variable !== 'x' || result.expression.length > 320;
+      if (!plotDerivative.hidden) {
+        try { compileGraphExpression(result.expression, true); } catch { plotDerivative.hidden = true; }
+      }
+    }
     var copyFallback = document.createElement('textarea');
     copyFallback.readOnly = true; copyFallback.hidden = true; copyFallback.setAttribute('aria-label', 'Result LaTeX to copy');
     resultCard.appendChild(copyFallback);
@@ -4977,6 +5100,8 @@ window.NotesReady = (async function () {
       }
       copyFallback.hidden = true;
       copyResult.disabled = insert.disabled = !result;
+      solveDerivative.disabled = plotDerivative.disabled = false;
+      showCalculus();
     }
 
     var actions = [['calculate', 'Calculate', '='], ['simplify', 'Simplify', '≡'], ['solve', 'Solve', 'x'],
@@ -5000,6 +5125,7 @@ window.NotesReady = (async function () {
     });
     function queueResult() {
       clearTimeout(timer);
+      solveDerivative.disabled = plotDerivative.disabled = true;
       copyResult.disabled = insert.disabled = true;
       copyFallback.hidden = true;
       timer = setTimeout(compute, 140);
@@ -5748,7 +5874,7 @@ window.NotesReady = (async function () {
         rasterContext.fillRect(0, 0, raster.width, raster.height);
         var left = (pdfWidth - viewport.width) / 2;
         var top = (PAGE_HEIGHT - viewport.height) / 2;
-        var words, extracted = '';
+        var words = undefined, extracted = '';
         try {
           var content = await pdfPage.getTextContent();
           extracted = content.items.map(function (item) { return item.str || ''; }).join(' ');
@@ -5760,7 +5886,12 @@ window.NotesReady = (async function () {
         await pdfPage.render({ canvasContext: rasterContext, viewport: pdfPage.getViewport({ scale: fit * density }),
           transform: [1, 0, 0, 1, left * density, top * density] }).promise;
         var key = note.id + ':' + makeId();
-        await savePdfPage(key, { dataUrl: raster.toDataURL('image/jpeg', density >= 3 ? .86 : .88), words: words });
+        // Encode off the input path. Keep the existing data URL on disk for backups and older clients.
+        var jpeg = await new Promise(function (resolve, reject) {
+          raster.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('PDF page encoding failed.')); },
+            'image/jpeg', density >= 3 ? .86 : .88);
+        });
+        await savePdfPage(key, { dataUrl: await window.NotesNotebookAssets.blobToDataUrl(jpeg), words: words });
         keys.push(key);
         raster.width = raster.height = 1;
         pdfPage.cleanup();
@@ -5898,6 +6029,7 @@ window.NotesReady = (async function () {
     flush: flushLibrary,
     fingerprint: noteFingerprint,
     openId: syncOpenNoteId,
+    hashOf: function (id) { var note = syncFind(id); return note ? noteFingerprint(note) : null; },
     export: function (id) {
       var note = syncFind(id); if (!note) return null;
       return { note: JSON.parse(JSON.stringify(note)), folder: app.folders.find(function (item) { return item.name === note.folder; }) || null };
@@ -5912,8 +6044,9 @@ window.NotesReady = (async function () {
       return noteFingerprint(note);
     },
     // Keep both versions: the other device's notebook becomes a new notebook here, with its own id and storage keys.
-    copy: async function (payload, assetText, label) {
+    copy: async function (payload, assetText, label, canApply) {
       var note = normalizeNote(await notebookTransfer.copyWithAssets(payload.note, makeId(), label, assetText));
+      if (canApply && !canApply()) return null;
       syncPlace(note);
       syncMergeFolder(payload.folder, note.folder);
       return { id: note.id, hash: noteFingerprint(note) };
@@ -5927,7 +6060,7 @@ window.NotesReady = (async function () {
       app.notes = app.notes.filter(function (item) { return item.id !== id; });
       archivedNotes = archivedNotes.filter(function (item) { return item.id !== id; });
     },
-    commit: function () { app.folders = readFoldersFrom(app.folders); return saveNow(); }
+    commit: function () { app.folders = readFoldersFrom(app.folders); return saveNow('drive'); }
   };
 
   window.NotesBackup = { build: buildBackup, restore: restoreBackup, toast: showToast, message: restoreMessage, sync: syncApi, confirm: confirmAction };
@@ -6202,7 +6335,7 @@ window.NotesReady = (async function () {
     pageGlideFrame = requestAnimationFrame(frame);
     return true;
   }
-  function jumpToPage(index) {
+  function jumpToPage(index, immediate) {
     commitLiveZoom();
     stopBoardMotion();
     index = Math.max(0, Math.min(currentNote().pageHeight / PAGE_HEIGHT - 1, index));
@@ -6216,11 +6349,11 @@ window.NotesReady = (async function () {
       canvasScroller.scrollTop=0; canvasScroller.scrollLeft=0;
     } else if (displayMode() === 'book') {
       app.pageIndex = index;
-      if (glidePage('scrollLeft', index * (PAGE_WIDTH + PAGE_GAP) / pageScale(), index)) return;
+      if (!immediate && glidePage('scrollLeft', index * (PAGE_WIDTH + PAGE_GAP) / pageScale(), index)) return;
       canvasScroller.scrollLeft = index * (PAGE_WIDTH + PAGE_GAP) / pageScale();
       lastHorizontalScroll = canvasScroller.scrollLeft;
     } else {
-      if (glidePage('scrollTop', pageSheet.offsetTop + index * PAGE_STRIDE / pageScale(), index)) return;
+      if (!immediate && glidePage('scrollTop', pageSheet.offsetTop + index * PAGE_STRIDE / pageScale(), index)) return;
       canvasScroller.scrollTop = pageSheet.offsetTop + index * PAGE_STRIDE / pageScale();
       lastScroll = canvasScroller.scrollTop;
     }
@@ -6234,11 +6367,11 @@ window.NotesReady = (async function () {
     return ['grid', 'lined', 'dots', 'blank', 'cornell'].includes(paper) ? paper : note.grid;
   }
 
-  function setPageOption(field, value) {
-    var note = currentNote(), index = app.pageIndex;
+  function setPageOption(field, value, index = app.pageIndex) {
+    var note = currentNote();
     var options = Object.assign({}, note.pageOptions);
     options[index] = Object.assign({}, options[index], { [field]: value });
-    if (!options[index].paper && !options[index].bookmarked) delete options[index];
+    if (!options[index].paper && !options[index].bookmarked && !options[index].title) delete options[index];
     note.pageOptions = options;
     rebuildPageBreaks(note.pageHeight);
     buildPageMenu();
@@ -6246,6 +6379,9 @@ window.NotesReady = (async function () {
   }
 
   function buildPageMenu() {
+    // Page actions belong to the destination even when the menu is opened
+    // before an animated page jump has finished.
+    if (pageGlideFrame) jumpToPage(pageGlideIndex, true);
     var note = currentNote(), pages = Math.ceil(note.pageHeight / PAGE_HEIGHT);
     var jumps = document.getElementById('pageJumps');
     jumps.replaceChildren();
@@ -6281,11 +6417,29 @@ window.NotesReady = (async function () {
     var paper = document.getElementById('pagePaper');
     paper.value = pageOptions.paper || '';
     paper.disabled = Boolean(pdfPageKey(note, app.pageIndex));
+    var title = document.getElementById('pageTitle');
+    title.disabled = app.readOnly;
+    if (document.activeElement !== title) {
+      title.value = pageOptions.title || '';
+      title.dataset.page = app.pageIndex;
+      title.dataset.note = note.id;
+    }
     var bookmark = document.getElementById('bookmarkPage');
     bookmark.setAttribute('aria-pressed', String(Boolean(pageOptions.bookmarked)));
     bookmark.querySelector('span').textContent = pageOptions.bookmarked ? 'Remove bookmark' : 'Bookmark this page';
   }
 
+  var pageTitleField = document.getElementById('pageTitle');
+  pageTitleField.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); this.blur(); closePanel(true); }
+  });
+  pageTitleField.addEventListener('change', function () {
+    if (app.readOnly || this.dataset.note !== currentNote()?.id) return;
+    var index = Number(this.dataset.page);
+    if (index < 0 || index >= currentNote().pageHeight / PAGE_HEIGHT) return;
+    setPageOption('title', this.value.trim(), index);
+    studio?.rail(true);
+  });
   document.getElementById('jumpForm').addEventListener('submit', function (event) {
     event.preventDefault();
     var input = document.getElementById('jumpNumber');
@@ -7483,11 +7637,53 @@ window.NotesReady = (async function () {
       convertCandidate.add(new Option(label.length > 160 ? label.slice(0, 157) + '…' : label, candidate));
     });
     if (reading.candidates.includes(reading.value)) convertCandidate.value = reading.value;
+    else convertCandidate.value = '';
     document.getElementById('convertAlternatives').hidden = reading.candidates.length < 2;
     refreshInkResult();
   }
 
+  var correctionsBox = document.getElementById('inkCorrections');
+  function correctionButtons() {
+    var reading = inkDraft?.readings[convertMode];
+    var value = convertResult.value;
+    correctionsBox.replaceChildren();
+    correctionsBox.hidden = true;
+    if (!reading || convertedOutput() !== 'math' || !convertDialog.open) return;
+    var alternatives = window.MathpadInkReading.corrections(value);
+    var label = function (token) { return token.trim().replace('\\theta','θ').replace('\\ln','ln'); };
+    function add(label, help, next) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.className = 'quiet-button';
+      button.textContent = label; button.title = help; button.setAttribute('aria-label', help);
+      button.addEventListener('click', function () {
+        var keyboard = document.activeElement === button;
+        next();
+        updateConvertedInput();
+        if (keyboard) correctionsBox.querySelector('button')?.focus({ preventScroll: true });
+      });
+      correctionsBox.append(button);
+    }
+    if (reading.undoCorrection && reading.undoCorrection.after === value) {
+      add('Undo change', 'Undo last symbol change', function () {
+        convertResult.value = reading.undoCorrection.before;
+        reading.undoCorrection = null;
+      });
+    }
+    for (const item of alternatives) {
+      if (convertResult.maxLength >= 0 && item.value.length > convertResult.maxLength) continue;
+      var repeated = alternatives.some(function (other) { return other !== item && other.token === item.token; });
+      var from = repeated ? item.context : label(item.token);
+      add(from + ' → ' + label(item.to), 'Replace ' + label(item.token) + ' with ' + label(item.to) + ' at character ' + (item.start + 1), function () {
+        reading.undoCorrection = { before: value, after: item.value };
+        convertResult.setRangeText(item.to, item.start, item.end, 'select');
+      });
+      if (correctionsBox.childElementCount >= 7) break;
+    }
+    correctionsBox.hidden = !correctionsBox.childElementCount;
+  }
+
   function refreshInkResult() {
+    correctionButtons();
     var value = convertResult.value.trim();
     var isMath = convertedOutput() === 'math';
     document.getElementById('inkMathActions').disabled = !value;
@@ -7871,6 +8067,7 @@ window.NotesReady = (async function () {
     if (reading) {
       reading.edited = true;
       reading.value = convertResult.value;
+      convertCandidate.value = reading.candidates.includes(reading.value) ? reading.value : '';
     }
     refreshInkResult();
   }
@@ -8277,12 +8474,27 @@ window.NotesReady = (async function () {
   }
 
   function startPaperGesture(event) {
+    // Once a pen has the paper, a new contact must not claim capture, interrupt
+    // a selection, or turn the first palm contact into a pinch.
+    if (event.pointerType === 'touch') {
+      var owner = app.activePointerId ?? app.drag?.pointerId ?? app.selectionGesture?.pointerId;
+      if ((owner != null && !touchPointers.has(owner)) || gesturePointers.size >= 2 && !event.isPrimary ||
+          Array.from(gesturePointers.keys()).some(function (id) { return !touchPointers.has(id); })) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+    }
     var temporaryScroll = isPenButtonHeld(event) && app.penButtonMode === 'scroll';
     if (event.button !== 0 && event.button !== 1 && !temporaryScroll) return;
     var fromHandoff = event.target === canvasScroller && pinchHandoffAffectsInput();
     if (event.isPrimary || paperViewport.handingOff) {
       commitLiveZoom();
       stopBoardMotion();
+    }
+    if (event.pointerType === 'pen' && touchPointers.size) {
+      takeOverTouchForPinch();
+      resetPaperContacts();
     }
     // A press during a snapshot targets the scroller itself. Recover the paper underneath for immediate writing.
     var target = fromHandoff ? document.elementFromPoint(event.clientX, event.clientY) || event.target : event.target;
@@ -8298,15 +8510,14 @@ window.NotesReady = (async function () {
     var empty = !interactive && (app.readOnly || !objectTakesPointer || app.tool === 'scroll' && !movable);
     // The first finger of a touch is the primary pointer: no other finger is down, so anything still remembered from an earlier
     // touch (a finger lifted somewhere the page never heard about) is stale and must not pair with this finger as a pinch (5.23.2).
-    if (touch && event.isPrimary) { touchPointers.clear(); gesturePointers.clear(); pinchAnchor = null; touchScene = null; canvasScroller.classList.remove('paper-panning'); }
+    if (touch && event.isPrimary) resetPaperContacts();
     if (touch && (!interactive || canvasTouch)) {
-      if (canvasTouch && !touchPointers.size) touchScene = rememberTouchScene();
+      if (!touchPointers.size && (canvasTouch || !app.penOnly)) touchScene = rememberTouchScene();
       touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY, canvasTouch: canvasTouch });
       var canvasPinch = touchPointers.size === 2 && Array.from(touchPointers.values()).every(function (point) { return point.canvasTouch; });
-      if (touchPointers.size === 2 && (canvasPinch ? takeOverTouchForPinch() : !app.drag && !app.selectionGesture && !movable)) {
+      if (touchPointers.size === 2 && (canvasPinch || !app.drag && !app.selectionGesture && !movable) && takeOverTouchForPinch()) {
         event.preventDefault();
         event.stopPropagation();
-        if (app.activePointerId !== null) endStroke({ type: 'pointercancel', pointerId: app.activePointerId });
         // The first finger may already have moved (and scrolled the page) before the second landed: the pinch starts from where it is now,
         // not from where it first touched, or the first change in span is measured against the wrong distance and the zoom jumps (5.23.2).
         touchPointers.forEach(function (position, id) {
@@ -8315,8 +8526,7 @@ window.NotesReady = (async function () {
           position.pinched = true;
           capturePaperPointer(id, position);
         });
-        pinchAnchor = null;
-        if (canvasPinch) beginCanvasPinch(Array.from(gesturePointers.values()));
+        beginPaperPinch(Array.from(gesturePointers.values()));
         return;
       }
     }
@@ -8375,7 +8585,22 @@ window.NotesReady = (async function () {
   }
 
   var pinchAnchor = null;
-  function beginCanvasPinch(points) {
+  function resetPaperContacts() {
+    touchPointers.clear();
+    gesturePointers.clear();
+    pinchAnchor = touchScene = null;
+    canvasScroller.classList.remove('paper-panning');
+  }
+
+  function beginPaperPinch(points) {
+    if (displayMode() !== 'canvas') {
+      pinchAnchor = {
+        x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2,
+        span: Math.max(10, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)),
+        scaling: false
+      };
+      return;
+    }
     var board = canvasScroller.getBoundingClientRect();
     var x = (points[0].x + points[1].x) / 2 - board.left;
     var y = (points[0].y + points[1].y) / 2 - board.top;
@@ -8386,8 +8611,17 @@ window.NotesReady = (async function () {
     };
   }
 
-  function moveCanvasPinch(points) {
-    if (!pinchAnchor) beginCanvasPinch(points);
+  function movePaperPinch(points) {
+    if (!pinchAnchor) return;
+    if (displayMode() !== 'canvas') {
+      var start = pinchAnchor;
+      var distance = Math.max(10, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
+      if (!start.scaling && Math.abs(distance - start.span) < 3) return;
+      start.scaling = true;
+      liveZoomBy(distance / start.span, start.x, start.y, 0);
+      start.span = distance;
+      return;
+    }
     var board = canvasScroller.getBoundingClientRect(), anchor = pinchAnchor;
     var x = (points[0].x + points[1].x) / 2 - board.left;
     var y = (points[0].y + points[1].y) / 2 - board.top;
@@ -8413,18 +8647,18 @@ window.NotesReady = (async function () {
   // Native touch events carry both contacts from the same sample. Pointer moves arrive separately and can describe
   // a half-updated midpoint/span. Keep pointer capture for tool takeover, but use the coherent pair for the camera.
   window.addEventListener('touchstart', function (event) {
-    if (displayMode() !== 'canvas' || gesturePointers.size !== 2 || !pinchAnchor || pinchAnchor.touchIds || event.touches.length !== 2) return;
+    if (gesturePointers.size !== 2 || !pinchAnchor || pinchAnchor.touchIds || event.touches.length !== 2) return;
     var points = Array.from(event.touches);
-    beginCanvasPinch(points.map(function (point) { return { x: point.clientX, y: point.clientY }; }));
+    beginPaperPinch(points.map(function (point) { return { x: point.clientX, y: point.clientY }; }));
     pinchAnchor.touchIds = points.map(function (point) { return point.identifier; });
   }, { capture: true, passive: true });
 
   window.addEventListener('touchmove', function (event) {
-    if (displayMode() !== 'canvas' || gesturePointers.size !== 2 || !pinchAnchor?.touchIds || app.activePointerId !== null) return;
+    if (gesturePointers.size !== 2 || !pinchAnchor?.touchIds || app.activePointerId !== null) return;
     var points = pinchAnchor.touchIds.map(function (id) { return Array.from(event.touches).find(function (point) { return point.identifier === id; }); });
     if (points.some(function (point) { return !point; })) return;
     if (event.cancelable) event.preventDefault();
-    moveCanvasPinch(points.map(function (point) { return { x: point.clientX, y: point.clientY }; }));
+    movePaperPinch(points.map(function (point) { return { x: point.clientX, y: point.clientY }; }));
   }, { capture: true, passive: false });
 
   function movePaperGesture(event) {
@@ -8437,17 +8671,8 @@ window.NotesReady = (async function () {
     var dx = event.clientX - before.x, dy = event.clientY - before.y;
     var other = Array.from(gesturePointers.values()).find(function (point) { return point !== before; });
     if (other) {
-      if (displayMode() === 'canvas') {
-        // Native touchmove supplies an atomic pair; pointer-only environments use the same camera/intent calculation.
-        if (!pinchAnchor?.touchIds) moveCanvasPinch([other, { x: event.clientX, y: event.clientY }]);
-        before.pinched = other.pinched = true;
-        before.x = event.clientX; before.y = event.clientY;
-        return;
-      }
-      var span = Math.max(10, Math.hypot(other.x - before.x, other.y - before.y));
-      var next = Math.max(10, Math.hypot(other.x - event.clientX, other.y - event.clientY));
-      if (!pinchAnchor) pinchAnchor = { x: (other.x + before.x) / 2, y: (other.y + before.y) / 2 };
-      liveZoomBy(next / span, pinchAnchor.x, pinchAnchor.y, 0);
+      // Native touch events have a coherent pair. Use individual events only on pointer-only devices.
+      if (!pinchAnchor?.touchIds) movePaperPinch([other, { x: event.clientX, y: event.clientY }]);
       before.pinched = other.pinched = true;
       before.x = event.clientX; before.y = event.clientY;
       return;
@@ -9292,12 +9517,13 @@ window.NotesReady = (async function () {
   });
   document.getElementById('pageLayout').addEventListener('change', function (event) { changePageLayout(event.target.value); });
   bindPanel('currentNoteOptions', 'noteMenu', { beforeOpen: updateNoteMenu });
-  var settingsChoices = [['toolbarPosition', 'toolbarChoice'], ['penButtonMode', 'penButtonMode'],
+  window.NotesPenCheck.mount({app, drawInkRegion, penButtonContact});
+  var settingsChoices = [['toolbarPosition', 'toolbarChoice'], ['writingHand', 'writingHand'], ['penButtonMode', 'penButtonMode'],
     ['defaultEraser', 'defaultEraser'], ['recognitionPreference', 'recognitionPreference'], ['insertPlacement', 'insertPlacement']];
   settingsChoices.forEach(function ([id, field]) {
     document.getElementById(id).addEventListener('change', function (event) {
       app[field] = event.target.value;
-      if (field === 'toolbarChoice') applyToolbarPlacement();
+      if (field === 'toolbarChoice' || field === 'writingHand') applyToolbarPlacement();
       refreshToolDocks();
       placePanel();
       updatePlacement();
@@ -9475,10 +9701,24 @@ window.NotesReady = (async function () {
   canvasScroller.addEventListener('scroll', function () {
     if (!scrollFrame) scrollFrame = requestAnimationFrame(paintScrolledPages);
   }, { passive: true });
-  var lastPageWidth = pageSheet.clientWidth;
+  var lastPageWidth = pageSheet.clientWidth, lastBoardSize = null;
+  function keepCanvasCentre() {
+    var width = canvasScroller.clientWidth, height = canvasScroller.clientHeight;
+    if (!width || !height || displayMode() !== 'canvas' || app.printing) { lastBoardSize = null; return; }
+    var old = lastBoardSize;
+    lastBoardSize = { width: width, height: height };
+    if (!old || (old.width > old.height) === (width > height)) return;
+    // The world point in the middle of the display stays in the middle through a rotation.
+    app.camera.x += (old.width - width) / (2 * app.camera.zoom);
+    app.camera.y += (old.height - height) / (2 * app.camera.zoom);
+    cameraDirty = true;
+    requestCameraUpdate();
+    saveCameraAfterPan();
+  }
   var canvasLayout = new ResizeObserver(function () {
     if (paperViewport.previewing) return;
     ensureScrollRoom();
+    keepCanvasCentre();
     var width = pageSheet.clientWidth;
     if (!width) return;
     if (zoomPinActive()) {
@@ -9508,6 +9748,13 @@ window.NotesReady = (async function () {
   });
   canvasLayout.observe(pageSheet);
   canvasLayout.observe(canvasScroller);
+  function finishPaperNavigation() {
+    commitLiveZoom();
+    stopBoardMotion();
+    resetPaperContacts();
+  }
+  window.addEventListener('blur', finishPaperNavigation);
+  window.matchMedia('(orientation: portrait)').addEventListener('change', finishPaperNavigation);
   window.addEventListener('resize', function () {
     var before = app.toolbarPosition;
     applyToolbarPlacement();
@@ -9704,13 +9951,22 @@ window.NotesReady = (async function () {
     if (note !== currentNote()) activateNote(note);
     if (document.body.classList.contains('gallery-open')) studio.enter();
     if (app.drawerOpen) setDrawerOpen(false);
-    // PDF pages load on demand as you scroll; printing needs all of them ready first, or they print blank.
-    if (lastPdfPage(note)) {
-      showToast('Preparing the PDF pages…', 'hint');
-      var notReady = await loadAllPdfPages(note);
-      if (notReady) showToast(notReady + (notReady === 1 ? ' page' : ' pages') + ' of this PDF could not be prepared and may print blank. Close other tabs and try again.');
+    if (preparingPrint) return;
+    if (!lastPdfPage(note)) { window.print(); return; }
+    preparingPrint = note;
+    showToast('Preparing the PDF pages…', 'hint');
+    try {
+      var missing = await loadAllPdfPages(note);
+      if (note !== currentNote() || document.body.classList.contains('gallery-open')) return;
+      if (missing) {
+        showToast('Could not prepare '+missing+(missing === 1 ? ' page' : ' pages')+'. Printing cancelled to avoid blank pages. Try again.');
+        return;
+      }
+      window.print();
+    } finally {
+      preparingPrint = null;
+      if (!app.printing) queuePdfFrame();
     }
-    window.print();
   });
   // Ctrl+P and ⌘P go through the same preparation as the menu item, so PDF pages are never left out.
   document.addEventListener('keydown', function (event) {
@@ -9748,31 +10004,22 @@ window.NotesReady = (async function () {
 
   // Every page of a PDF notebook, loaded and ready to draw. A page that fails to decode falls back to the plainly loaded
   // image, and a page that still cannot be prepared is reported instead of printing blank without a word (5.21).
-  function loadAllPdfPages(note) {
-    var keys = Object.values(note.pdfPages || {}), failed = [];
-    var ready = function (key) { var cached = app.pdfCache[key]; return cached && cached.complete && cached.naturalWidth; };
-    var loadOne = function (key) {
-      if (ready(key)) return null;
-      return loadPdfRaster(key).then(function (dataUrl) {
-        if (!dataUrl) { failed.push(key); return null; }
-        var image = new Image(); image.src = dataUrl;
-        return image.decode().catch(function () {
-          return new Promise(function (resolve) { if (image.complete) resolve(); else { image.onload = resolve; image.onerror = resolve; } });
-        }).then(function () {
-          if (image.complete && image.naturalWidth) app.pdfCache[key] = image; else failed.push(key);
-        });
-      }).catch(function () { failed.push(key); });
-    };
-    // A few at a time, so a long PDF does not decode everything at once.
-    var queue = keys.slice(), workers = [];
-    var work = function () { var key = queue.shift(); return key === undefined ? null : Promise.resolve(loadOne(key)).then(work); };
-    for (var i = 0; i < 3; i += 1) workers.push(work());
-    return Promise.all(workers).then(function () {
-      var missing = keys.filter(function (key) { return !ready(key); });
-      if (!missing.length) return 0;
-      failed.length = 0; // one more try for the stragglers
-      return Promise.all(missing.map(loadOne)).then(function () { return keys.filter(function (key) { return !ready(key); }).length; });
-    });
+  async function loadAllPdfPages(note) {
+    setPdfOwner(note);
+    var cache = app.pdfCache;
+    var missing = Object.values(note.pdfPages || {});
+    // Limit retries as well as the first pass to three concurrent decodes.
+    for (var attempt = 0; attempt < 2 && missing.length; attempt++) {
+      var queue = missing, next = 0;
+      var work = async function () {
+        while (cache === app.pdfCache && note === currentNote() && next < queue.length) {
+          await readRaster(queue[next++]);
+        }
+      };
+      await Promise.all([work(), work(), work()]);
+      missing = queue.filter(function (key) { return !cache[key]?.naturalWidth; });
+    }
+    return missing.length;
   }
 
   var titleAtStart='';
@@ -9946,6 +10193,11 @@ window.NotesReady = (async function () {
     }
     if (event.target.isContentEditable || event.target.closest('input, textarea, select')) return;
     if (!event.altKey && !event.ctrlKey && !event.metaKey && !app.activePanel && !app.drawing && !app.drawerOpen) {
+      if (!event.shiftKey && /^[1-4]$/.test(event.key) && !placement && !app.drag && !app.selectionGesture) {
+        event.preventDefault();
+        if (!event.repeat) studio.choosePen(Number(event.key)-1);
+        return;
+      }
       var tool = { p: 'pen', v: 'select', h: 'highlighter', e: event.shiftKey ? (app.defaultEraser === 'eraser' ? 'stroke-eraser' : 'eraser') : app.defaultEraser, t: 'text' }[event.key.toLowerCase()];
       if (tool) { event.preventDefault(); setTool(tool); }
     }
@@ -10109,7 +10361,8 @@ window.NotesReady = (async function () {
   });
   document.getElementById('resetWorkspace').addEventListener('click', function () {
     Object.assign(app, { dockAutoOpen: true, dockLabels: false, dockFolded: false, dockOpposite: false, dockOpen: false,
-      dockFavourite: 'openGraph', toolbarChoice: 'auto', interfaceMotion: true, finderKey: true, pageIntro: true });
+      dockFavourite: 'openGraph', toolbarChoice: 'auto', writingHand: 'right', interfaceMotion: true, finderKey: true, pageIntro: true });
+    applyToolbarPlacement();
     refreshSettings(); refreshToolDocks(); updatePlacement();
     settingsChoices.forEach(function ([id, field]) { document.getElementById(id).value = app[field]; });
     savePreferences(); showToast('Toolbar settings reset. Your tools keep their order.','action');
@@ -10223,7 +10476,7 @@ window.NotesReady = (async function () {
     var view = infinite ? {x:app.camera.x,y:app.camera.y,w:canvasScroller.clientWidth*pageScale(),h:canvasScroller.clientHeight*pageScale()} :
       {x:0,y:Math.floor(point.y/PAGE_HEIGHT)*PAGE_HEIGHT,w:PAGE_WIDTH,h:PAGE_HEIGHT};
     if(!view.w||!view.h)return false;
-    var items=note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
+    var items=(!infinite && inkRenderer.pageItems(note,Math.floor(point.y/PAGE_HEIGHT))) || note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
     // Rasterise outlines independent of paper, imported PDFs, zoom level and earlier fills.
     var enclosed = note.objects.filter(function(o){
       return o.type==='shape' && !o.cuts?.length && !['region','line','arrow','angle','right-angle'].includes(o.shape);
@@ -10295,10 +10548,23 @@ window.NotesReady = (async function () {
       }
     }
     paintPaper();
-    if(key){try{var img=new Image();img.src=await loadPdfRaster(key);await img.decode();if(!current())return;g.drawImage(img,0,0,width,height);}catch{ /* Raster not cached yet; the thumbnail shows the page without the PDF. */ }}
+    if (key) {
+      try {
+        var img = app.pdfCache[key];
+        if (!img?.naturalWidth) {
+          var data = await loadPdfRaster(key);
+          if (!current() || !data) return;
+          img = new Image();
+          img.src = data;
+          await img.decode();
+        }
+        if (!current()) return;
+        g.drawImage(img, 0, 0, width, height);
+      } catch { /* Keep the annotations available if the underlying PDF could not load. */ }
+    }
     if(!current())return;
     var layer=document.createElement('canvas');layer.width=width;layer.height=height;
-    var items=note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
+    var items=inkRenderer.pageItems(note,index) || note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
     drawInkRegion(layer,view,items,null,dark,false);g.drawImage(layer,0,0);
     g.save();g.scale(width/pw,height/PAGE_HEIGHT);g.translate(0,-view.y);
     note.objects.filter(function(o){return o.type!=='shape'&&Math.floor(o.y/PAGE_HEIGHT)===index;}).forEach(function(o){
@@ -10320,7 +10586,7 @@ window.NotesReady = (async function () {
     app:app,prefs:studioPrefs,icon:makeIcon,disposeSelection:clearPdfTextSelection,current:currentNote,name:noteName,date:formatDate,
     folders:readFolders,folder:function(){openFolderDialog(null);},renameFolder:function(folder){openFolderDialog(folder);},deleteFolderNamed:deleteFolderNamed,folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
     archives:archiveEntries,restore:restoreArchive,purge:purgeArchive,deleteNotes:deleteNotes,thumbnail:thumbnail,fill:fillAt,point:function(e){return getPoint(e,null,true);},
-    toast:showToast,confirm:confirmAction,setColour:setColor,displayColour:function(c){return inkForPaper(c,inkPreviewUsesDarkPaper());},
+    toast:showToast,confirm:confirmAction,savePen:savePreferences,setColour:setColor,displayColour:function(c){return inkForPaper(c,inkPreviewUsesDarkPaper());},
     noteOptions:function(n,el){closePanel();app.noteMenuId=n.id;updateNoteMenu();openPanel(el,document.getElementById('noteMenu'),{});},
     redrawCurrent:renderCurrentNote,flush:function(){if(app.saveTimer)saveNow();},remember:function(){rememberNoteView(currentNote());},
     close:closePanel,finish:finishTextEdit,activate:activateNote,pick:setTool,docks:refreshToolDocks,panel:pickPanel,action:runWorkspaceAction,
@@ -10360,7 +10626,7 @@ window.NotesReady = (async function () {
     }
     var canvas=document.createElement('canvas'),density=Math.min(1.5,window.devicePixelRatio||1);
     canvas.width=Math.max(1,Math.round(width*density));canvas.height=Math.max(1,Math.round(height*density));canvas.className='turn-ink';
-    var items=note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
+    var items=inkRenderer.pageItems(note,index) || note.strokes.concat(note.objects.filter(function(o){return o.type==='shape';})).sort(function(a,b){return a.inkOrder-b.inkOrder;});
     drawInkRegion(canvas,view,items,null,Boolean(app.paperDark&&!key),false);art.append(canvas);
     note.objects.forEach(function(o){
       if(o.type==='shape'||Math.floor(o.y/PAGE_HEIGHT)!==index)return;
@@ -10399,5 +10665,8 @@ window.NotesReady = (async function () {
   setTool('pen');
   renderCurrentNote();
   restorePageView(MathpadNotebook.readView(app.currentId));
+  // Give the starter notebook a stable identity. Even a reload before the
+  // first stroke must be able to reopen the same #note address.
+  if (!libraryUnavailable && savedLibrary.notes == null) await saveNow();
   document.body.inert = false;
 })();

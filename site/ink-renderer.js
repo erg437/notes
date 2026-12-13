@@ -50,6 +50,31 @@
       if (!inkFrame) inkFrame = requestAnimationFrame(drawAll);
     }
 
+    // Only the editor that appended a single stroke can take this path.
+    // Undo, reordering, pasted objects and edits still use the full scene builder.
+    function appended(note, previous, stroke) {
+      if (inkScene.strokes !== previous || inkScene.objects !== note.objects ||
+          inkScene.height !== note.pageHeight || !(stroke.inkOrder > (inkScene.items.at(-1)?.inkOrder ?? -1))) return;
+      const bounds = cachedInkBounds(stroke);
+      if (!bounds) return;
+      const first = inkPageAt(bounds.y, note.pageHeight);
+      const last = inkPageAt(bounds.y + bounds.h, note.pageHeight);
+      for (let i = first; i <= last; i++) {
+        // New page arrays invalidate just the affected tiles, preserving other render keys.
+        inkScene.pages[i] = inkScene.pages[i].concat(stroke);
+        if (stroke.mode === 'highlight') inkScene.markerPages[i] = true;
+      }
+      inkScene.canvasMarkers ||= stroke.mode === 'highlight';
+      inkScene.strokes = note.strokes;
+      inkScene.items = inkScene.items.concat(stroke);
+    }
+
+    function pageItems(note, index) {
+      if (inkScene.strokes !== note.strokes || inkScene.objects !== note.objects ||
+          inkScene.height !== note.pageHeight) return null;
+      return inkScene.pages[index] || [];
+    }
+
     function drawAll() {
       if (inkFrame) cancelAnimationFrame(inkFrame);
       inkFrame = 0;
@@ -58,8 +83,8 @@
       var infinite = isInfinite();
       var shapes = inkScene.objects === note.objects ? inkScene.shapes :
         note.objects.filter(function (object) { return object.type === 'shape'; });
-      var shapesChanged = !inkScene.shapes || shapes.length !== inkScene.shapes.length ||
-        shapes.some(function (shape, i) { return shape !== inkScene.shapes[i]; });
+      var shapesChanged = shapes !== inkScene.shapes && (!inkScene.shapes || shapes.length !== inkScene.shapes.length ||
+        shapes.some(function (shape, i) { return shape !== inkScene.shapes[i]; }));
       if (inkScene.strokes !== note.strokes || shapesChanged || inkScene.height !== note.pageHeight) {
         var pages = Array.from({ length: note.pageHeight / pageHeight }, function () { return []; });
         var items = note.strokes.concat(shapes);
@@ -275,6 +300,7 @@
 
     return {
       drawAll, queueInkFrame, drawInkRegion, inkBounds, cachedInkBounds, animateFill,
+      appended, pageItems,
       get pending() { return Boolean(inkFrame); },
       get paintedPages() { return paintedInkPages; }
     };

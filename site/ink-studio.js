@@ -4,12 +4,26 @@
     const {prefs,app} = api, $=id=>document.getElementById(id), wheel=$('colourWheel'),disc=$('colourDisc'),panel=$('wheelPanel');
     const colours=['#272b32','#685249','#b74833','#ea855c','#dfab37','#65915e','#237e72','#397caa','#4756a6','#865b9e','#bd6887','#ffffff'];
     function activeColour(){return app.inkTool==='highlighter'?app.highlightColor:app.color;}
+    function activePen() {
+      return app.inkTool === 'highlighter'
+        ? {style:'highlighter', colour:app.highlightColor, width:app.highlightWidth, opacity:app.highlightOpacity}
+        : {style:app.penStyle, colour:app.color, width:app.size};
+    }
     function preview(){
-      const colour=activeColour(), pigment=app.inkTool==='highlighter'?colour:api.displayColour(colour);wheel.style.setProperty('--current-colour',pigment);$('wheelPicker').value=colour;
-      const canvas=$('penSample'),ctx=canvas.getContext('2d'),w=132,h=38;
+      const pen = activePen();
+      wheel.style.setProperty('--current-colour', pigmentFor(pen));
+      $('wheelPicker').value=pen.colour;
+      drawSample($('penSample'), pen);
+      disc.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.colour===pen.colour)));
+    }
+    function pigmentFor(pen) {
+      return pen.style==='highlighter' ? pen.colour : api.displayColour(pen.colour);
+    }
+    function drawSample(canvas,pen){
+      const ctx=canvas.getContext('2d'),w=132,h=38;
+      const pigment=pigmentFor(pen),style=pen.style,highlight=style==='highlighter';
       ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);ctx.clearRect(0,0,w,h);
-      const highlight=app.inkTool==='highlighter',style=highlight?'highlighter':app.penStyle;
-      const width=highlight?Math.max(5,Math.min(20,app.highlightWidth*.74)):Math.max(1,app.size);
+      const width=highlight?Math.max(5,Math.min(20,pen.width*.74)):Math.max(1,pen.width);
       const samples=[];
       // A downstroke, a returning curve and a long exit expose grain, nib angle and pressure.
       for(let i=0;i<=112;i++){
@@ -28,7 +42,7 @@
         for(const p of samples)for(let n=0;n<Math.max(5,width*3);n++){ctx.globalAlpha=.25+rand()*.51;ctx.fillRect(p.x+(rand()-.5)*2,p.y+(rand()-.5)*(width+1.5),.55+rand(),.6);}
       }else if(['marker','highlighter','fine'].includes(style)){
         ctx.lineWidth=style==='fine'?Math.max(.7,width*.48):style==='marker'?width*1.55:width;
-        ctx.globalAlpha=highlight?Math.max(.35,app.highlightOpacity/65):.96;ctx.lineCap=style==='fine'?'round':'butt';path();ctx.stroke();
+        ctx.globalAlpha=highlight?Math.max(.35,pen.opacity/65):.96;ctx.lineCap=style==='fine'?'round':'butt';path();ctx.stroke();
       }else{
         let previous=samples[0];for(const p of samples.slice(1)){
           const distance=Math.max(.01,Math.hypot(p.x-previous.x,p.y-previous.y));
@@ -37,8 +51,89 @@
         }
       }ctx.restore();
       canvas.setAttribute('aria-label',(highlight?'Highlighter':style)+' stroke preview, width '+width);
-      disc.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.colour===colour)));
     }
+
+    // Pen presets are local tool preferences. Changing them never edits a note.
+    const defaults=[
+      {style:'ballpoint',colour:'#202b49',width:3},
+      {style:'fine',colour:'#5267d8',width:4},
+      {style:'ballpoint',colour:'#d34b69',width:4},
+      {style:'highlighter',colour:'#ffdc63',width:23,opacity:33}
+    ];
+    const penNames=new Map(Array.from($('penStyle').options, o=>[o.value,o.label]));
+    penNames.set('highlighter','Highlighter');
+    function validPen(pen){
+      if(!penNames.has(pen?.style) || !/^#[0-9a-f]{6}$/i.test(pen.colour) || !Number.isFinite(pen.width))return false;
+      return pen.style==='highlighter'
+        ? pen.width>=8 && pen.width<=60 && Number.isFinite(pen.opacity) && pen.opacity>=15 && pen.opacity<=65
+        : pen.width>=1 && pen.width<=16;
+    }
+    const slots=defaults.map((fallback,i)=>validPen(prefs.pens?.[i]) ? prefs.pens[i] : fallback);
+    const penCase=$('penCase'), undo=$('undoPenSave');
+    let previous;
+    function choosePen(i) {
+      if(app.readOnly || app.drawing || !slots[i])return;
+      const pen=slots[i], marker=pen.style==='highlighter';
+      if(marker){
+        app.highlightColor=pen.colour;
+        app.highlightWidth=pen.width;
+        app.highlightOpacity=pen.opacity;
+      }else{
+        app.color=pen.colour;
+        app.size=pen.width;
+        app.penStyle=$('penStyle').value=pen.style;
+      }
+      if(penCase.open)penCase.close();
+      api.pick(marker?'highlighter':'pen');
+      api.savePen();
+      api.focusCanvas();
+    }
+    function saveSlot(i,pen,restore=false){
+      previous=restore ? null : {index:i,pen:slots[i]};
+      slots[i]=pen;
+      prefs.pens=slots;
+      api.persist();
+      renderSlots();
+      $('penCaseStatus').textContent='Pen '+(i+1)+(restore?' restored.':' saved on this device.');
+      $('penSlots').children[i].lastElementChild.focus({preventScroll:true});
+    }
+    function renderSlots(){
+      undo.hidden=!previous;
+      $('penSlots').replaceChildren();
+      slots.forEach((pen,i)=>{
+        const row=document.createElement('div'),pick=document.createElement('button'),save=document.createElement('button');
+        const sample=document.createElement('canvas'),key=document.createElement('kbd'),name=document.createElement('span');
+        key.textContent=i+1;
+        sample.width=264;
+        sample.height=76;
+        sample.setAttribute('aria-hidden','true');
+        drawSample(sample,pen);
+        name.textContent=penNames.get(pen.style)+' · '+pen.width+(pen.style==='highlighter'?' · '+pen.opacity+'%':'');
+        pick.type=save.type='button';
+        pick.setAttribute('aria-keyshortcuts',String(i+1));
+        pick.append(key,sample,name);
+        pick.onclick=()=>choosePen(i);
+        save.className='quiet-button';
+        save.textContent='Save here';
+        save.setAttribute('aria-label','Save current pen to slot '+(i+1));
+        save.onclick=()=>saveSlot(i,activePen());
+        row.append(pick,save);
+        $('penSlots').append(row);
+      });
+    }
+    $('quickPens').onclick=()=>{
+      previous=null;
+      renderSlots();
+      $('penCaseStatus').textContent='Current pen · '+penNames.get(activePen().style)+' · '+activePen().width;
+      penCase.showModal();
+    };
+    penCase.onkeydown=e=>{
+      if(!e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)) {
+        e.stopPropagation();
+        choosePen(Number(e.key)-1);
+      }
+    };
+    undo.onclick=()=>{if(previous)saveSlot(previous.index,previous.pen,true);};
     const signal=(origin,colour,cls)=>{
       const node=document.createElement('i');node.className=cls;node.style.setProperty('--drop-colour',colour);
       node.style.left=origin.clientX+'px';node.style.top=origin.clientY+'px';document.body.appendChild(node);return node;
@@ -186,7 +281,7 @@
         paintLaser();}
     }
     for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,laser,true);
-    preview();return {preview};
+    preview();return {preview,choosePen};
   }
   window.NotesInkStudio={mount};
 })();

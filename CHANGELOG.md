@@ -4,6 +4,24 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 9.0 (14 Dec 2026) · saved pens, searchable pages and calculus
+
+### Improved
+
+- Four saved pen and highlighter setups with live samples, undo and keyboard shortcuts. A temporary pad in Settings lets you test the pen, button and finger assignments without changing any notebook. Automatic toolbar placement respects the writing hand. Rotation keeps the centre of the infinite canvas in view.
+- Maths recognition handles common handwritten operators, exponents and function names. The correction strip changes a single symbol and offers undo. Calculus actions support stepping through successive derivatives, plotting the result and solving for its zeros.
+- The graph sign test samples a function and its first two derivatives at the centre and on each side. A movable centre, adjustable gap and editable table link the graph to written work. Unavailable values are shown as dashes.
+- Page titles and search across titles, typed material, tables, graphs and PDF text. The library filters PDFs, canvases and bookmarked books and can open a matching page directly.
+- The ink renderer reuses per-page drawing order when appending a stroke. PDF decoding is shared, the thumbnail rail frees off-screen buffers, and long documents keep a limited set of page images between print jobs.
+- The header and account menu show local and Drive progress separately. Offline edits resume with automatic sync. Remote replacements recheck the open notebook and local fingerprint after downloading.
+
+### Fixed
+
+- Pen contact wins over a second touch. Rotation and lost capture release unfinished gestures. Opening page options mid-jump targets the destination page.
+- Printing through the app or keyboard waits for every PDF page. Missing pages stop the job with a message. An unavailable site update leaves the previous offline shell intact.
+- Incomplete Drive transfers no longer advance the successful sync timestamp. The app saves a conflict copy before replacing the remote notebook.
+- Added unit and browser checks for study tools, gestures, long notebooks, offline reloads and interrupted sync. The suite rejects duplicate IDs, incomplete runs and missing configurations.
+
 ## 8.8.2 (13 Dec 2026) · prompts off means off
 ### Fixed
 - **Guidance toasts ignored Disable all prompts.** Before this fix, `showToast` muted only the `tool` and `action` kinds, so every other message always appeared, including the open-area colour-drop hint and the new "Examples hidden" message.

@@ -15,7 +15,7 @@ export default [
   // Playwright hides scrollbars by default, which hid this bug: a 1px sideways overflow showed a scrollbar, which cut the
   // height, which resized the page, which removed the overflow, and so on, many times a second.
   const { chromium } = require('playwright');
-  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] });
+  const browser = await chromium.launch({ executablePath: process.env.NOTES_CHROMIUM, ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] });
   const out = {};
   try {
     for (const [w, h] of [[1280, 800], [1366, 768]]) {
@@ -566,7 +566,7 @@ export default [
   const draw = await drag();
   return scroll.lit === 0 && scroll.moved > 100 && draw.lit > 100 && draw.moved < 5 ? pass(`Scroll: the finger lit ${scroll.lit} laser pixels and scrolled ${Math.round(scroll.moved)}px; Draw: it lit ${draw.lit} and the page stayed put`) : fail(JSON.stringify({ scroll, draw }));
 }},
-{ id: 'N7', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
+{ id: 'N8', kind: 'B', area: NAVDOC, name: 'A notebook made without a name is called Untitled notebook 1, 2, 3 and so on', run: async (page, { base }) => {
   await openApp(page, base);
   const make = async () => { await page.locator('#galleryNew').click(); await page.waitForSelector('#coverDialog[open]'); await page.locator('#coverTitle').fill(''); await page.locator('#saveCover').click(); await page.waitForFunction(() => !document.body.classList.contains('gallery-open')); await page.waitForTimeout(400); await page.locator('#returnGallery').click(); await page.waitForFunction(() => document.body.classList.contains('gallery-open')); await page.waitForTimeout(300); };
   await make(); await make(); await make();
