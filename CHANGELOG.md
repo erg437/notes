@@ -4,6 +4,34 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.8 (13 Dec 2026) · clearer maths dialogs, smooth colour fills and a steadier PDF pinch
+### Changed
+- **Maths actions (`openMathActions` in `site/editor.js`).**
+  - The typed preview and the keypad switch now share one row (`.math-input-meta`).
+  - The examples follow the chosen action (`MATH_EXAMPLES`, `showExamples`). Their labels are written with `readableMaths`, and choosing one sets its action and computes the answer.
+  - The answer's settings sit on one strip (`.math-action-settings`): the calculus fields come first, then the bounds, then the options. Fields are inline and sized to their content.
+  - The result card shows the action as a pill (`.math-result-action`), a clearer placeholder for the empty state, and a footer (`.math-result-tools`) holding Copy LaTeX and the two launchers. `studyHeading` returns the launchers to `#mathLaunchers` before the body is cleared.
+  - The dialog is pinned to the top (`margin-block: clamp(12px, 6vh, 64px) auto`), so it grows downward instead of re-centring.
+- **Graph editor.**
+  - New `#graphInputHint` explains `;`, and new `#graphExamples` holds five example chips.
+  - `renderGraphFacts` lays out the summary as `.graph-fact` label/value rows. The colon stays in the text, in a visually hidden span, so screen readers and copied text still read "label: value".
+  - `#graphFeatureCount` shows how many features are on. The preview panel loses its outer frame, and Graph information uses the normal button weight.
+- **Equation editor.** The preview loses its outer frame, and the preview label uses sentence case.
+- **PDF pinch (`awaitPinchPaint` in `site/paper-viewport.js`).** The 220 ms safety timeout now extends, in 40 ms steps, while `zoomTargetReached` is false, re-pinning to the anchor each time, up to 900 ms in all. The X22 check (PDF pinch hands off without a blurry frame) failed on 8.6 and 8.7 because the timeout ended the handoff before the page could scroll. It now passes.
+### Added
+- **Smooth fill outlines.**
+  - New `NotesInkGeometry.regionOutline(boxes, width, height, tolerance)` traces the region mask into closed pixel-edge loops. It drops specks, takes edge midpoints, rounds them with two rounds of Chaikin corner cutting, and thins them with Ramer–Douglas–Peucker. A closed loop is split at its farthest point, because RDP gives zero distances when both endpoints are the same.
+  - `fillAt` traces a second, finer pass (up to 4× and at most 1.5 million pixels) around the coarse region when that gives a meaningfully higher resolution. It keeps the finer result only if it stays within the coarse bounds.
+  - New region objects store `outline` instead of `boxes`. `ink-renderer.js` draws outlines with an even-odd fill, so holes stay open, and still draws `boxes` for older fills.
+- **Tests.**
+  - New `tests/browser/t22-maths-ui.mjs`:
+    - MD1: examples follow the action, and the answer comes with its tools; the launchers survive other study tools.
+    - MD2: the maths dialog's top edge stays still.
+    - MD3: the graph hint, the example chips and the fact rows.
+    - MD4: a fill saves a smooth outline, and an older box fill still draws after a reload.
+  - `regionOutline` unit checks in `tests/unit/geometry.test.cjs`: a square, a ring with a hole, and the empty case.
+  - X22 samples a 4 px clip with `optimizeForSpeed`.
+
 ## 8.7 (13 Dec 2026) · stronger maths, graphs that compare and a steadier colour drop
 ### Added
 - **New `site/math-solve.js` (`window.MathpadSolve`).** Exact polynomial roots through the rational root theorem and the quadratic formula with simplified surds (`polynomialRoots`, `quadraticRoots`). Exact isolation for other equations through `NotesGraphAnalysis.exactRoots`, with each candidate checked. `trigFamilies` for a·f(bx + c) + d = k (sin, cos, tan) in radians or degrees. `solveInequality` builds sign tables from exact roots, numeric roots, denominator roots, domain edges and vertical asymptotes; periodic inequalities are solved over one turn. `solveSystem` solves linear systems by exact Gaussian elimination and others by substitution. `cancelFraction` cancels a polynomial gcd and reports restrictions. `trigIdentities` applies Pythagorean, quotient and double-angle rules.

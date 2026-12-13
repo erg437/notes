@@ -115,7 +115,76 @@
     return { x: left, y: top, w: right - left + 1, h: bottom - top + 1, boxes };
   }
 
-  const exports = { filterSample, closedRegion };
+  // The outline of a filled region as smooth closed loops, instead of the pixel rectangles it was found as (8.8).
+  // The pixel edges between filled and empty cells are joined into loops, the staircases are cut at their midpoints,
+  // rounded twice with Chaikin's corner cutting and thinned with Ramer-Douglas-Peucker. Holes come out as their own
+  // loops, so the result is painted with the even-odd rule. Coordinates are in region pixels, like the boxes.
+  function regionOutline(boxes, width, height, tolerance = .3) {
+    if (!Array.isArray(boxes) || !boxes.length || !(width > 0) || !(height > 0) || width * height > 4e6) return null;
+    const W = width + 2, H = height + 2, mask = new Uint8Array(W * H);
+    for (const [bx, by, bw, bh] of boxes) {
+      for (let y = by; y < by + bh; y++) mask.fill(1, (y + 1) * W + bx + 1, (y + 1) * W + bx + 1 + bw);
+    }
+    const C = W + 1, next = new Map();
+    const edge = (x0, y0, x1, y1) => {
+      const from = y0 * C + x0, list = next.get(from);
+      if (list) list.push(y1 * C + x1); else next.set(from, [y1 * C + x1]);
+    };
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        if (!mask[y * W + x]) continue;
+        if (!mask[(y - 1) * W + x]) edge(x, y, x + 1, y);
+        if (!mask[y * W + x + 1]) edge(x + 1, y, x + 1, y + 1);
+        if (!mask[(y + 1) * W + x]) edge(x + 1, y + 1, x, y + 1);
+        if (!mask[y * W + x - 1]) edge(x, y + 1, x, y);
+      }
+    }
+    const loops = [];
+    for (const [start] of next) {
+      while (next.get(start)?.length) {
+        const corners = [];
+        let at = start, guard = 0;
+        do {
+          const list = next.get(at), to = list.pop();
+          if (!list.length) next.delete(at);
+          corners.push(at);
+          at = to;
+        } while (at !== start && next.has(at) && ++guard < 4e6);
+        if (corners.length >= 4) loops.push(corners.map(key => [key % C - 1, Math.floor(key / C) - 1]));
+      }
+    }
+    const area = loop => loop.reduce((sum, p, i) => { const q = loop[(i + 1) % loop.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+    const chaikin = loop => loop.flatMap((p, i) => {
+      const q = loop[(i + 1) % loop.length];
+      return [[p[0] * .75 + q[0] * .25, p[1] * .75 + q[1] * .25], [p[0] * .25 + q[0] * .75, p[1] * .25 + q[1] * .75]];
+    });
+    function thin(points) {
+      const keep = new Uint8Array(points.length); keep[0] = keep[points.length - 1] = 1;
+      const stack = [[0, points.length - 1]];
+      while (stack.length) {
+        const [a, b] = stack.pop(), [ax, ay] = points[a], [bx, by] = points[b];
+        const dx = bx - ax, dy = by - ay, length = Math.hypot(dx, dy) || 1;
+        let far = -1, worst = tolerance;
+        for (let i = a + 1; i < b; i++) {
+          const d = Math.abs((points[i][0] - ax) * dy - (points[i][1] - ay) * dx) / length;
+          if (d > worst) { worst = d; far = i; }
+        }
+        if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+      }
+      return points.filter((_, i) => keep[i]);
+    }
+    return loops.filter(loop => Math.abs(area(loop)) >= 4).map(loop => {
+      let smooth = loop.map((p, i) => { const q = loop[(i + 1) % loop.length]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; });
+      smooth = chaikin(chaikin(smooth));
+      // Split the closed loop at the point farthest from its start, so each half has a real base line.
+      let far = 0, best = -1;
+      smooth.forEach((p, i) => { const d = (p[0] - smooth[0][0]) ** 2 + (p[1] - smooth[0][1]) ** 2; if (d > best) { best = d; far = i; } });
+      const thinned = thin(smooth.slice(0, far + 1)).concat(thin(smooth.slice(far).concat([smooth[0]])).slice(1, -1));
+      return thinned.flatMap(p => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100]);
+    }).filter(loop => loop.length >= 6);
+  }
+
+  const exports = { filterSample, closedRegion, regionOutline };
   if (typeof module !== 'undefined' && module.exports) module.exports = exports;
   else root.NotesInkGeometry = exports;
 })(globalThis);

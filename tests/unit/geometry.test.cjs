@@ -97,4 +97,12 @@ for(let n=0;n<300;n++){const W=60,H=50,x0=Math.floor(R(2,20)),y0=Math.floor(R(2,
 // outside/out-of-range
 if(IG.closedRegion(new Uint8Array(100),10,10,0,5)!==null)bad('edge start should be null');
 if(IG.closedRegion(new Uint8Array(100),10,10,NaN,5)!==null)bad('NaN start');
+// regionOutline: smooth loops whose area matches the boxes and that stay near them
+function loopArea(l){let a=0;for(let i=0;i<l.length;i+=2){const j=(i+2)%l.length;a+=l[i]*l[j+1]-l[j]*l[i+1]}return a/2}
+{const o=IG.regionOutline([[2,2,20,20]],24,24);if(o.length!==1)bad('outline square loops',o.length);else{const a=Math.abs(loopArea(o[0]));if(Math.abs(a-400)>40)bad('outline square area',a);for(let i=0;i<o[0].length;i++)if(o[0][i]<1||o[0][i]>23)bad('outline square bounds',o[0][i])}}
+{const W=60,H=60,boxes=[];for(let y=0;y<H;y++){let run=-1;for(let x=0;x<=W;x++){const d=Math.hypot(x+.5-30,y+.5-30),on=x<W&&d<25&&d>=10;if(on&&run<0)run=x;if(!on&&run>=0){boxes.push([run,y,x-run,1]);run=-1}}}
+ const o=IG.regionOutline(boxes,W,H),area=boxes.reduce((a,b)=>a+b[2]*b[3],0);
+ if(o.length!==2)bad('outline ring loops',o.length);
+ else{const net=Math.abs(Math.abs(loopArea(o[0]))-Math.abs(loopArea(o[1])));if(Math.abs(net-area)>area*.06)bad('outline ring area',net,area)}}
+if(IG.regionOutline([],10,10)?.length)bad('outline empty');
 console.log(fails?('FAILS '+fails):'ALL OK');

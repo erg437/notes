@@ -4265,7 +4265,7 @@ window.NotesReady = (async function () {
       renderMathPreview(formula, graphFormulaLatex(draft.spec, draft.model), false);
       graphDialog.dataset.relation = String(Boolean(draft.model.relation));
       result.classList.remove('input-error');
-      result.textContent = graph.summary;
+      renderGraphFacts(result, graph.summary);
       insert.disabled = information.disabled = false;
     } catch (error) {
       preview.replaceChildren();
@@ -4275,6 +4275,29 @@ window.NotesReady = (async function () {
       result.textContent = error.message || 'Check the function.';
       insert.disabled = information.disabled = true;
     }
+  }
+
+  // The graph summary as label/value rows; the colon stays in the text for screen readers and copying (8.8).
+  function renderGraphFacts(element, summary) {
+    element.replaceChildren();
+    String(summary || '').split('\n').filter(Boolean).forEach(function (line) {
+      var fact = /^([^:()]{2,28}): (.+)$/.exec(line), row = document.createElement('div');
+      if (fact) {
+        row.className = 'graph-fact';
+        var label = document.createElement('span'), separator = document.createElement('span'), value = document.createElement('span');
+        label.className = 'graph-fact-label'; label.textContent = fact[1];
+        separator.className = 'graph-fact-sep'; separator.textContent = ': ';
+        label.appendChild(separator);
+        value.textContent = fact[2];
+        row.append(label, value);
+      } else { row.className = 'graph-note'; row.textContent = line; }
+      if (element.firstChild) element.appendChild(document.createTextNode('\n'));
+      element.appendChild(row);
+    });
+    var relation = graphDialog.dataset.relation === 'true';
+    var on = [...graphDialog.querySelectorAll('.graph-options input[type="checkbox"]')].filter(function (box) { return box.checked && !(relation && box.closest('[data-function-option]')); }).length;
+    var count = document.getElementById('graphFeatureCount');
+    if (count) count.textContent = on ? '· ' + on + ' on' : '';
   }
 
   function openGraphDialog(spec, id) {
@@ -4293,6 +4316,7 @@ window.NotesReady = (async function () {
     input.readOnly = linked;
     if (folded.graphPalette) { folded.graphPalette.linked = linked; syncKeypad('graphPalette'); } else document.getElementById('graphPalette').hidden = linked;
     document.getElementById('graphLinkHint').hidden = !linked;
+    document.getElementById('graphInputHint').hidden = document.getElementById('graphExamples').hidden = linked;
     input.focus();
     if (!linked) input.select();
   }
@@ -4714,24 +4738,53 @@ window.NotesReady = (async function () {
     keypad.id = 'actionPalette';
     keypad.className = 'math-keypad';
     keypad.hidden = true;
-    inputCard.append(keypadToggle, keypad);
+    // The typed preview and the keypad switch share one line, so the actions sit closer to the input (8.8).
+    var inputMeta = document.createElement('div');
+    inputMeta.className = 'math-input-meta';
+    inputMeta.append(inputPreview, keypadToggle);
+    inputCard.append(inputMeta, keypad);
     buildMathPalette(keypad.id, source, 'plain', queueResult);
     keypadToggle.addEventListener('click', function () {
       keypad.hidden = !keypad.hidden;
       keypadToggle.setAttribute('aria-expanded', String(!keypad.hidden));
     });
 
-    // Starter examples while the box is empty (5.38).
-    var MATH_EXAMPLES = [['Solve', 'x^2 = 82'], ['Simplify', '2x + 3x'], ['Differentiate', 'd/dx x^3'], ['Integrate', 'integral of x^2'], ['Calculate', '3/4 + 5/6']];
+    // Starter examples while the box is empty (5.38); since 8.8 each action offers its own, written as maths reads.
+    var MATH_EXAMPLES = {
+      calculate: ['3/4 + 5/6', 'sqrt(72)', '2^10 - 1000', 'sin(pi/6)'],
+      simplify: ['2x + 3x', '(x^2 - 1)/(x - 1)', 'sin(x)^2 + cos(x)^2'],
+      solve: ['x^2 - 5x + 6 = 0', '2x + 3 < 11', 'x + y = 5; x - y = 1'],
+      differentiate: ['x^3 sin(x)', 'e^(2x)', 'ln(x^2 + 1)'],
+      integrate: ['x^2', 'cos(x)^2', 'x e^x']
+    };
     var examples = document.createElement('div');
     examples.className = 'equation-examples math-examples';
-    MATH_EXAMPLES.forEach(function (example) {
-      var chip = document.createElement('button');
-      chip.type = 'button'; chip.className = 'example-chip'; chip.textContent = example[1]; chip.title = example[0];
-      chip.addEventListener('click', function () { source.value = example[1]; source.dispatchEvent(new Event('input', { bubbles: true })); source.focus({ preventScroll: true }); });
-      examples.appendChild(chip);
-    });
-    inputCard.insertBefore(examples, inputPreview);
+    examples.setAttribute('role', 'group');
+    examples.setAttribute('aria-label', 'Examples to try');
+    var examplesFor = '';
+    function showExamples(action) {
+      if (examplesFor === action) return;
+      examplesFor = action;
+      var label = document.createElement('span');
+      label.className = 'math-examples-label';
+      label.textContent = 'Try';
+      examples.replaceChildren(label);
+      (MATH_EXAMPLES[action] || MATH_EXAMPLES.calculate).forEach(function (text) {
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'example-chip'; chip.textContent = readableMaths(text);
+        chip.setAttribute('aria-label', 'Try ' + text);
+        chip.addEventListener('click', function () {
+          chosen = action;
+          revealNext = true;
+          source.value = text;
+          source.dispatchEvent(new Event('input', { bubbles: true }));
+          compute();
+          source.focus({ preventScroll: true });
+        });
+        examples.appendChild(chip);
+      });
+    }
+    inputMeta.insertBefore(examples, inputPreview);
     document.querySelector('#studyDialog .dialog-mark use')?.setAttribute('href', '#i-maths');
 
     var choices = document.createElement('div');
@@ -4750,13 +4803,18 @@ window.NotesReady = (async function () {
       differentiate: 'Finds the derivative with respect to a variable.',
       integrate: 'Finds an antiderivative, or the area between two bounds.'
     };
+    // What the chosen action needs, then the less used options, on one strip (8.8).
+    var settings = document.createElement('div');
+    settings.className = 'math-action-settings';
+    studyBody.appendChild(settings);
+    var calculus = studyRow(settings), integration = studyRow(settings);
     var optionsBox = document.createElement('details');
     optionsBox.className = 'math-options';
     var optionsSummary = document.createElement('summary');
     optionsSummary.textContent = 'Options';
     optionsBox.appendChild(optionsSummary);
-    studyBody.appendChild(optionsBox);
-    var options = studyRow(optionsBox), integration = studyRow(studyBody), calculus = studyRow(studyBody);
+    settings.appendChild(optionsBox);
+    var options = studyRow(optionsBox);
     var fields = {
       variable: studyField(calculus, 'With respect to', { placeholder: 'x', max: 8 }),
       order: studyField(calculus, 'Order', { choices: ['1st derivative', '2nd derivative', '3rd derivative', '4th derivative', '5th derivative', '6th derivative', '7th derivative', '8th derivative', '9th derivative', '10th derivative'].map(function (label, index) { return [label, String(index + 1)]; }), value: '1' }),
@@ -4777,12 +4835,15 @@ window.NotesReady = (async function () {
     fields.samples.min = 1;
     fields.samples.max = 12;
     fields.samples.value = 4;
-    var hint = studyFeedback(studyBody);
+    var hint = studyFeedback(settings);
     var resultCard = document.createElement('section');
     resultCard.className = 'math-action-card';
     resultCard.setAttribute('aria-label', 'Result');
     var heading = document.createElement('h3');
-    heading.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-result"/></svg>Result';
+    heading.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-result"/></svg><span>Result</span>';
+    var resultAction = document.createElement('span');
+    resultAction.className = 'math-result-action';
+    heading.appendChild(resultAction);
     var preview = document.createElement('div'), samplePreview = document.createElement('div');
     preview.className = 'math-action-result';
     preview.setAttribute('aria-live', 'polite');
@@ -4791,8 +4852,14 @@ window.NotesReady = (async function () {
     studyBody.appendChild(resultCard);
     var feedback = studyFeedback(resultCard), chosen, result, timer, revealNext = false;
     var copyResult = document.createElement('button');
-    copyResult.type = 'button'; copyResult.className = 'quiet-button result-copy'; copyResult.textContent = 'Copy LaTeX';
-    heading.appendChild(copyResult);
+    copyResult.type = 'button'; copyResult.className = 'quiet-button result-copy';
+    copyResult.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy LaTeX</span>';
+    // Everything you can do with the answer sits under it: copy, or carry it on into the equation or graph editor (8.8).
+    var resultTools = document.createElement('div');
+    resultTools.className = 'math-result-tools';
+    resultTools.append(copyResult, document.getElementById('mathActionEquation'), document.getElementById('mathActionGraph'));
+    document.getElementById('mathLaunchers').hidden = true;
+    resultCard.appendChild(resultTools);
     var copyFallback = document.createElement('textarea');
     copyFallback.readOnly = true; copyFallback.hidden = true; copyFallback.setAttribute('aria-label', 'Result LaTeX to copy');
     resultCard.appendChild(copyFallback);
@@ -4875,6 +4942,7 @@ window.NotesReady = (async function () {
       var typed = source.value.trim(), typedLatex = '';
       try { typedLatex = typed && (/\\/.test(typed) ? typed : plainEquationToLatex(typed)); } catch (error) { /* Not readable yet while typing; the preview stays empty. */ }
       examples.hidden = Boolean(typed);
+      if (!typed) showExamples(chosen || 'calculate');
       optionsSummary.textContent = 'Options · ' + (fields.angle.value === 'deg' ? 'Degrees' : 'Radians') + ' · ' + (fields.format.value === 'decimal' ? 'Decimal' : 'Exact') + (fields.factorise.checked ? ' · factorised' : '');
       renderMathPreview(inputPreview, typedLatex || '', false, '');
       try {
@@ -4889,7 +4957,9 @@ window.NotesReady = (async function () {
         feedback.textContent = error.message || 'Check the expression and try again.';
       }
       feedback.hidden = !feedback.textContent;
-      renderMathPreview(preview, result?.latex || '', true, 'The result will appear here');
+      renderMathPreview(preview, result?.latex || '', true, typed ? 'No result yet' : 'Type something above, or try an example');
+      resultAction.textContent = result ? ((actions.find(function (entry) { return entry[0] === action; }) || [])[1] || '') : '';
+      resultCard.classList.toggle('has-result', Boolean(result));
       // A pressed action's answer rises into place; live results while typing change without motion (8.7).
       if (reveal && result?.latex && boardMotionEnabled()) {
         preview.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' });
@@ -5201,6 +5271,15 @@ window.NotesReady = (async function () {
     }
     equationDrafts[equationMode] = input;
     showEquationFormat(format);
+  }
+
+  // Plain maths input as it reads on paper, for example chips: x^2 → x², sqrt(72) → √(72), - → − (8.8).
+  function readableMaths(text) {
+    var powers = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+    return String(text)
+      .replace(/\^(\d+)/g, function (all, digits) { return digits.split('').map(function (d) { return powers[d]; }).join(''); })
+      .replace(/sqrt/g, '√').replace(/\bpi\b/g, 'π').replace(/<=/g, '≤').replace(/>=/g, '≥')
+      .replace(/\*/g, '·').replace(/ - /g, ' − ').replace(/^-/, '−');
   }
 
   function renderMathPreview(element, latex, display, empty) {
@@ -6366,7 +6445,10 @@ window.NotesReady = (async function () {
 
   function studyHeading(title, maths) {
     document.getElementById('studyTitle').textContent = title;
-    document.getElementById('mathLaunchers').hidden = !maths;
+    // Maths actions borrows the two launchers for its result card; bring them home before the body is cleared (8.8).
+    var launchers = document.getElementById('mathLaunchers');
+    ['mathActionEquation', 'mathActionGraph'].forEach(function (id) { var button = document.getElementById(id); if (button && button.parentElement !== launchers) launchers.appendChild(button); });
+    launchers.hidden = !maths;
     studyDialog.classList.toggle('math-actions-dialog', Boolean(maths));
     studyBody.replaceChildren();
     studyActions.replaceChildren();
@@ -9762,6 +9844,19 @@ window.NotesReady = (async function () {
   graphExpression.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') addOrUpdateGraph();
   });
+  // Starting points for the graph editor (8.8): one function, a trig curve, two curves to compare, a circle and an asymptote.
+  ['x^2 - 4', 'sin(x)', 'x^2; x + 2', 'x^2 + y^2 = 9', '1/x'].forEach(function (text) {
+    var chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'example-chip'; chip.textContent = readableMaths(text);
+    chip.setAttribute('aria-label', 'Plot ' + text);
+    chip.addEventListener('click', function () {
+      if (graphExpression.readOnly) return;
+      graphExpression.value = text;
+      graphExpression.dispatchEvent(new Event('input', { bubbles: true }));
+      graphExpression.focus({ preventScroll: true });
+    });
+    document.getElementById('graphExamples').appendChild(chip);
+  });
 
   sidebarToggle.addEventListener('click', toggleSidebar);
   window.addEventListener('beforeprint', function () {
@@ -10115,6 +10210,23 @@ window.NotesReady = (async function () {
       mask.width,mask.height,(point.x-view.x)*sx,(point.y-view.y)*sy,true,30,1);
     if(!region && !containing)return false;
     var x=region?view.x+region.x/sx:0,y=region?view.y+region.y/sy:0,w=region?region.w/sx:0,h=region?region.h/sy:0;
+    // Trace the region again, zoomed to just its box, so its edge follows the outline closely; then keep a smooth
+    // outline instead of pixel boxes (8.8). A small gap that the coarse view bridged can leak at the finer scale,
+    // and then the coarse region is kept.
+    if(region){
+      var pad=8, fine={x:x-pad,y:y-pad,w:w+pad*2,h:h+pad*2};
+      var fineScale=Math.min(4,1600/Math.max(fine.w,fine.h),Math.sqrt(1500000/(fine.w*fine.h)));
+      if(fineScale>Math.max(sx,sy)*1.15){
+        var fineMask=document.createElement('canvas');
+        fineMask.width=Math.max(1,Math.round(fine.w*fineScale));fineMask.height=Math.max(1,Math.round(fine.h*fineScale));
+        drawInkRegion(fineMask,fine,ink,null,false,false);
+        var fx=fineMask.width/fine.w,fy=fineMask.height/fine.h;
+        var detailed=NotesInkGeometry.closedRegion(fineMask.getContext('2d').getImageData(0,0,fineMask.width,fineMask.height).data,
+          fineMask.width,fineMask.height,(point.x-fine.x)*fx,(point.y-fine.y)*fy,true,30,Math.max(1,Math.round(fineScale*.8)));
+        if(detailed&&detailed.w/fx<=w+pad&&detailed.h/fy<=h+pad){region=detailed;sx=fx;sy=fy;view=fine;x=view.x+region.x/sx;y=view.y+region.y/sy;w=region.w/sx;h=region.h/sy;}
+      }
+      region.outline=NotesInkGeometry.regionOutline(region.boxes,region.w,region.h);
+    }
     // Keep enclosed islands and intersecting strokes as holes instead of flooding their whole parent shape.
     var shape=containing;
     if(shape && region){
@@ -10128,7 +10240,8 @@ window.NotesReady = (async function () {
     else{
       var previous=note.objects.find(function(o){return o.shape==='region'&&Math.abs(o.x-x)<1.4&&Math.abs(o.y-y)<1.4&&Math.abs(o.w-w)<2&&Math.abs(o.h-h)<2;});
       var object={id:previous?.id||makeId(),type:'shape',shape:'region',x:x,y:y,w:w,h:h,regionW:region.w,regionH:region.h,
-        boxes:region.boxes,fill:colour,inkOrder:previous?.inkOrder??note.nextInkOrder++};
+        fill:colour,inkOrder:previous?.inkOrder??note.nextInkOrder++};
+      if(region.outline?.length)object.outline=region.outline;else object.boxes=region.boxes;
       filled=object;note.objects=previous?note.objects.map(function(o){return o===previous?object:o;}):note.objects.concat(object);
     }
     // The ripple confirms the fill; a toast is kept for drops that miss a closed outline (8.7).

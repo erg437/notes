@@ -372,8 +372,11 @@ export default [
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches(span) });
     await page.waitForTimeout(16);
   }
+  // A 4 px capture around the probe point is fast enough to land inside the app's 220 ms hold; a full-page capture took
+  // about 450 ms on slow runners and photographed the moment after the hold had ended.
   async function pixel() {
-    const shot = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: false });
+    const shot = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: false, optimizeForSpeed: true,
+      clip: { x: x - 2, y: y - 2, width: 4, height: 4, scale: 1 } });
     return shot.data;
   }
   const preview = await pixel();
@@ -402,7 +405,7 @@ export default [
     ctx.drawImage(image, Math.floor(image.width * point[0]), Math.floor(image.height * point[1]), 1, 1, 0, 0, 1, 1);
     const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
     return r > 190 && g < 60 && b > 50 && b < 120;
-  })), {frames: [preview, awaitingScroll, settled], point: [x / vw.width, y / vw.height]});
+  })), {frames: [preview, awaitingScroll, settled], point: [.5, .5]});
   return held.every(Boolean) ? pass('the same point was visible before lift, during the delayed scroll, and after the real PDF settled') :
     fail(JSON.stringify({preview:held[0], awaitingScroll:held[1], settled:held[2], beforeFrame, afterFrame}));
 }},

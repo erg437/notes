@@ -455,3 +455,71 @@
     min-height: var(--ctl-lg);
   }
 }
+
+/* 8.8 Maths dialogs: one reading order (input, action, what it needs, answer), steady placement and calmer frames. */
+/* Maths actions grows downward from a fixed top instead of re-centring, so the actions never jump while you type. */
+#studyDialog.math-actions-dialog { margin-block: clamp(12px, 6vh, 64px) auto; }
+#studyDialog.math-actions-dialog .study-body { gap: var(--sp-3); }
+#studyDialog .math-input-meta { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md, 36px); }
+#studyDialog .math-input-meta .math-input-preview { flex: 1 1 auto; min-width: 0; padding: 0 var(--sp-1); }
+#studyDialog .math-input-meta .math-input-preview:empty { display: block; }
+#studyDialog .math-input-meta .math-keypad-toggle { flex: none; margin: 0 0 0 auto; }
+#studyDialog .math-input-meta .math-examples { flex: 1 1 auto; align-items: center; margin: 0; }
+#studyDialog .math-input-meta:has(.math-examples:not([hidden])) .math-input-preview { display: none; }
+.math-examples-label { color: var(--muted); font: 400 var(--fs-xs)/1 var(--note-ui); margin-right: var(--sp-1); }
+.math-examples .example-chip { font: 400 var(--fs-sm)/1 var(--note-ui); color: var(--ink); }
+#studyDialog .math-action-choices button { min-height: 58px; font-size: var(--fs-xs); }
+#studyDialog .math-action-choices button .math-action-symbol { font: 400 1.2rem/1 Georgia, 'Times New Roman', serif; color: var(--ink); }
+#studyDialog .math-action-choices button.is-suggested:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--iris-line); }
+#studyDialog .math-action-help { margin: calc(var(--sp-1) * -1) var(--sp-1) 0; }
+/* The settings the action needs sit on one strip, with short fields sized to what goes in them. */
+.math-action-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2) var(--sp-3); }
+.math-action-settings:not(:has(> :not([hidden], .study-feedback:empty))) { display: none; }
+.math-action-settings > .study-fields { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); flex: 0 1 auto; margin: 0; }
+.math-action-settings > .study-fields[hidden] { display: none; }
+.math-action-settings .study-field { display: flex; flex: 0 1 auto; align-items: center; gap: var(--sp-2); min-width: 0; }
+.math-action-settings .study-field > span { white-space: nowrap; color: var(--muted); }
+.math-action-settings .study-field input[type="text"] { width: 7.5rem; }
+.math-action-settings .study-field input[placeholder="x"] { width: 4.5rem; text-align: center; font-family: var(--font-title); font-size: 1.05rem; }
+.math-action-settings > .math-options { flex: 1 1 14rem; align-self: center; }
+.math-action-settings > .math-options[open] { flex-basis: 100%; }
+.math-action-settings > .study-feedback { flex-basis: 100%; margin: 0; }
+.math-action-settings > .study-feedback:empty { display: none; }
+/* The answer card: a quiet label, the answer large and centred, then what you can do with it. */
+#studyDialog .math-action-card { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); transition: border-color var(--dur-2, 200ms) ease; }
+#studyDialog .math-action-card.has-result { border-color: var(--iris-line); }
+#studyDialog .math-action-card h3 { display: flex; align-items: center; gap: var(--sp-2); }
+.math-result-action { margin-left: auto; padding: 2px var(--sp-2); border-radius: 999px; background: var(--iris-soft); color: var(--iris); font: 500 var(--fs-xs)/1.5 var(--note-ui); }
+.math-result-action:empty { display: none; }
+#studyDialog .math-action-result { min-height: 76px; font-size: 1.35rem; }
+#studyDialog .math-action-result[data-latex=""] { color: var(--muted); font: 400 var(--fs-sm)/1.4 var(--note-ui); }
+#studyDialog .math-action-card > .study-feedback:not(:empty) { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.math-result-tools { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0 calc(var(--sp-2) * -1); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
+.math-result-tools :is(.quiet-button, .dock-launcher) { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: var(--ctl-md, 36px); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md, 8px); background: transparent; color: var(--ink); font: 400 var(--fs-sm)/1 var(--note-ui); }
+.math-result-tools .icon { width: 16px; height: 16px; color: var(--iris); }
+.math-result-tools :is(.quiet-button, .dock-launcher):disabled { opacity: .45; }
+@media (hover: hover) { .math-result-tools :is(.quiet-button, .dock-launcher):hover:not(:disabled) { background: var(--hover); } }
+@media (pointer: coarse) { .math-result-tools :is(.quiet-button, .dock-launcher) { min-height: 44px; padding: 0 var(--sp-3); } }
+
+/* Graph: one frame around the plot, a hint and examples under the expression, facts as a tidy list. */
+#graphDialog .graph-editor-preview { border: 0; background: transparent; padding: 0; gap: var(--sp-2); }
+#graphDialog .graph-preview { border-radius: var(--r-lg, 12px); background: var(--panel); }
+.graph-input-hint { margin: var(--sp-1) 0 0; color: var(--muted); font: 400 var(--fs-xs)/1.45 var(--note-ui); }
+.graph-input-hint kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; font: inherit; color: var(--ink); }
+#graphDialog .graph-examples { margin-block: var(--sp-2) 0; }
+#graphDialog .graph-examples .example-chip { font: 400 var(--fs-sm)/1 var(--note-ui); color: var(--ink); }
+#graphDialog .graph-result { display: grid; gap: 2px; padding: 0 var(--sp-1); white-space: normal; color: var(--ink); }
+.graph-fact { display: grid; grid-template-columns: minmax(7.5rem, auto) 1fr; gap: var(--sp-3); padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.graph-fact:last-child { border-bottom: 0; }
+.graph-fact-label { color: var(--muted); }
+.graph-fact-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.graph-note { color: var(--muted); padding: 3px 0; }
+#graphDialog .graph-result.input-error { color: var(--danger); }
+#graphDialog .graph-information-trigger { font-weight: 400; min-height: var(--ctl-md, 36px); }
+#graphDialog .graph-settings > summary .graph-settings-count { color: var(--muted); font-size: var(--fs-xs); }
+@media (max-width: 860px) { .graph-fact { grid-template-columns: minmax(6.5rem, auto) 1fr; } }
+
+/* Equation: the preview gets one frame, not two, and a label in the same voice as the others. */
+#equationDialog .equation-editor-preview { border: 0; padding: 0; }
+#equationDialog .equation-preview-label { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); margin-bottom: var(--sp-1); }
+#equationDialog .equation-preview { border-radius: var(--r-lg, 12px); }

@@ -243,7 +243,10 @@
           context.globalCompositeOperation='destination-over';
           context.translate(shape.x+(shape.flipX?shape.w:0),shape.y+(shape.flipY?shape.h:0));
           context.scale((shape.flipX?-1:1)*shape.w/Math.max(1,shape.regionW),(shape.flipY?-1:1)*shape.h/Math.max(1,shape.regionH));
-          context.beginPath();(shape.boxes||[]).forEach(function(rect){context.rect(rect[0],rect[1],rect[2],rect[3]);});context.fill();
+          context.beginPath();
+          // 8.8 fills carry a smooth outline; older ones are painted from their pixel boxes.
+          if(shape.outline?.length){shape.outline.forEach(function(loop){context.moveTo(loop[0],loop[1]);for(var k=2;k<loop.length;k+=2)context.lineTo(loop[k],loop[k+1]);context.closePath();});context.fill('evenodd');}
+          else{(shape.boxes||[]).forEach(function(rect){context.rect(rect[0],rect[1],rect[2],rect[3]);});context.fill();}
           context.restore();return;
         }
         if(fillBlooms.has(shape)){

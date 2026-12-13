@@ -194,7 +194,14 @@
           frame = requestAnimationFrame(check);
         }
         handoff.complete = complete;
-        timer = setTimeout(complete, 220); // a cold or unavailable PDF must never hold the viewport indefinitely
+        // A cold or unavailable PDF must never hold the viewport indefinitely, so the hold ends after 220 ms. While the
+        // scroll position itself has not arrived yet, though, letting go would show the page in the wrong place, so the
+        // hold continues for that, up to 900 ms in all (8.8).
+        var begun = performance.now();
+        timer = setTimeout(function expire() {
+          if (!zoomTargetReached(zoomScrollTarget()) && performance.now() - begun < 900) { pinToAnchor(); timer = setTimeout(expire, 40); return; }
+          complete();
+        }, 220);
         frame = requestAnimationFrame(check);
       });
     }
