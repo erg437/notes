@@ -1,0 +1,57 @@
+{
+ "label": "v88r2",
+ "base": "http://127.0.0.1:8788/site/",
+ "date": "2026-12-13T14:13:42.174Z",
+ "results": [
+  {
+   "id": "X40",
+   "area": "Notebook editor and pages",
+   "name": "On the infinite canvas the dots grow and shrink with the zoom, and thin out instead of crowding",
+   "kind": "B",
+   "w": 820,
+   "pal": "paper",
+   "status": "pass",
+   "note": "dots 1.05px at 100%, 2.05px at 195%, 0.7px at 13%; fine dots fade to 0.00, coarse spacing 47px"
+  },
+  {
+   "id": "U5",
+   "area": "Notebook editor and pages",
+   "name": "Settings disclosures reverse cleanly and expand instantly with either motion preference off",
+   "kind": "B",
+   "w": 820,
+   "pal": "paper",
+   "status": "pass",
+   "note": "rapid reversals leave options open; reduced motion and animations off remove disclosure movement"
+  },
+  {
+   "id": "PT2",
+   "area": "Pinch interaction recovery",
+   "name": "A pinch cancels a provisional text-object drag without changing its position",
+   "kind": "T",
+   "w": 820,
+   "pal": "paper",
+   "status": "pass",
+   "note": "text position, size and contents unchanged; view zooms after interrupted finger drag"
+  },
+  {
+   "id": "MG1",
+   "area": "Motion: camera glides and object entry (8.6)",
+   "name": "Canvas zoom buttons glide, compound quick presses, and reset glides home; reduced motion jumps",
+   "kind": "T",
+   "w": 820,
+   "pal": "paper",
+   "status": "pass",
+   "note": "zoom 100% 101% 106% 110% 114% 119% 122% 124% 125%; three presses 195%; reset 8 steps; reduced motion immediate"
+  },
+  {
+   "id": "MG2",
+   "area": "Motion: camera glides and object entry (8.6)",
+   "name": "Paged zoom buttons glide and settle into a real layout; reduced motion jumps",
+   "kind": "T",
+   "w": 820,
+   "pal": "paper",
+   "status": "pass",
+   "note": "zoom 100% 104% 108% 111% 114% 117% 119% 121% 122% 123% 124% 125%; page 763→953px with no preview transform left"
+  }
+ ]
+}

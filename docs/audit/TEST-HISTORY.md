@@ -126,3 +126,14 @@ Each full run of `tests/browser/all.sh`. Current releases use six configurations
 - 2026-12-13 `v87-frozen` (8.7, six configurations, frozen copy of `d02124e`): pass 1,125, fail 8. New checks MU1–MU8 (exact solving, inequalities, systems, simplify and calculate, tidy calculus, multi-curve graphs, answer reveal, colour drop) pass in every configuration.
   - Rerun alone on the same frozen copy (`v87r0`, `v87r1`, `v87r3`, `v87r5`): MG1 (×4, glide frames sampled under six-way load), X8 and MC2 at 820/Midnight, and PT2 at 1440/Paper all passed.
   - X22 at 1440/Paper (PDF pinch settling) failed again alone (`v87x22`). It fails the same way on the 8.6 source (`d16cb5c`) in this environment, so it is not caused by 8.7; it stays recorded as the known X22 failure.
+- 2026-12-13 `v88-frozen` (8.8, six configurations, frozen copy of `c426c17`): **1,149 passed, 8 failed / 1,157** under six-way load. Command: `bash tests/browser/all.sh http://127.0.0.1:8788/site/ v88-frozen`. `node tests/unit/geometry.test.cjs`: ALL OK.
+  - X22 (PDF pinch hands off without a blurry frame) now passes in every configuration it runs in. It had failed on 8.6 and 8.7. New checks MD1–MD4 (`t22-maths-ui.mjs`) pass everywhere.
+  - Every failure was rerun alone on the same frozen copy (`v88r0`, `v88r1`, `v88r2`, `v88r5`) and passed 5/5 in each configuration:
+    - X40 at 1440/Paper and 800/Midnight.
+    - MG1 at 1440/Paper, 1440/Midnight and 800/Midnight.
+    - MG2 at 800/Midnight.
+    - U5 at 1440/Midnight.
+    - PT2 at 820/Paper.
+  - All of these are zoom-glide or motion timing checks sampled under load. None is in code 8.8 changed.
+  - 8.8.1 (example chips can be hidden, MD5) and 8.8.2 (guidance toasts follow Disable all prompts, MD6) were checked with targeted runs at 1440/Paper and 800/Midnight: MD5, MD6, MU8, P10, P11, PC1 and S5 all pass.
+  - Limits: Chromium with simulated touch and pen; not verified on the owner's Yoga 7 or in Safari.
