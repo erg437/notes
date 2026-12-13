@@ -33,6 +33,7 @@
   }
 
   function inferMathAction(parsed) {
+    if (parsed.inequality || parsed.system) return 'solve';
     if (parsed.wrapper) return parsed.wrapper.fn.name === 'integral' ? 'integrate' : 'differentiate';
     var declaration = declaredFunction(parsed);
     if (declaration) return 'differentiate';
@@ -70,7 +71,11 @@
     var input = actionTex(nodes[0], opts);
     if (fields.format?.value !== 'decimal') {
       var answer = exact[0] ? fractionLatex(exact[0]) : actionTex(utils.simplifyExact(angleInput(nodes[0], fields)), opts);
-      return { latex: input === answer ? answer : input + '=' + answer };
+      // Irrational answers such as \sqrt{2}, \ln 5 or e^2 also show their decimal value (8.7).
+      var decimal = mathAnswerNumber(values[0], 10);
+      if (!exact[0] && Number.isInteger(values[0]) && Math.abs(values[0]) < 1e15) answer = decimal;
+      var approx = !exact[0] && answer !== decimal && !/^-?\d+(?:\.\d+)?$/.test(answer) ? '\\approx ' + decimal : '';
+      return { latex: (input === answer ? answer : input + '=' + answer) + approx };
     }
     return { latex: input + '\\approx ' + mathAnswerNumber(values[0]), info: 'Decimal result' };
   }
@@ -165,7 +170,50 @@
       const absolute = args.length === 1 ? args[0] : args.length ? new math.OperatorNode(part.op, part.fn, args, part.implicit) : new math.ConstantNode(1);
       return negative ? new math.OperatorNode('-', 'unaryMinus', [absolute]) : absolute;
     }
-    var implicit = signs(node).transform(function (part) {
+    // Tidy the tree first: flatten nested products, write constant fractions over the whole denominator and show
+    // decimal powers such as 1.5 as fractions (8.7).
+    function tidy(part) {
+      part = part.map(tidy);
+      if (part.isOperatorNode && part.op === '*' && part.args.length > 1) {
+        var flat = [];
+        part.args.forEach(function (factor) {
+          var inner = factor.isParenthesisNode ? factor.content : factor;
+          if (inner.isOperatorNode && inner.op === '*' && inner.args.length > 1) flat.push.apply(flat, inner.args); else flat.push(factor);
+        });
+        if (flat.length !== part.args.length) return new math.OperatorNode('*', 'multiply', flat, part.implicit);
+      }
+      if (part.isOperatorNode && part.op === '/' && part.args.length === 2) {
+        var top = part.args[0];
+        while (top.isParenthesisNode) top = top.content;
+        if (top.isOperatorNode && top.op === '/' && top.args.every(function (arg) { return arg.isConstantNode; })) {
+          return new math.OperatorNode('/', 'divide', [top.args[0],
+            new math.OperatorNode('*', 'multiply', [top.args[1], part.args[1]], true)]);
+        }
+        if (top.isConstantNode && math.isFraction(top.value) && top.value.d !== 1n) {
+          var below = new math.OperatorNode('*', 'multiply', [new math.ConstantNode(math.fraction(top.value.d)), part.args[1]], true);
+          var above = new math.ConstantNode(math.fraction(top.value.s * top.value.n));
+          return new math.OperatorNode('/', 'divide', [above, below]);
+        }
+      }
+      if (part.isOperatorNode && part.op === '^') {
+        var base = part.args[0];
+        while (base.isParenthesisNode) base = base.content;
+        if (base.isOperatorNode && base.op === '/' && base.args[0].isConstantNode && Number(base.args[0].value) === 1) {
+          return new math.OperatorNode('/', 'divide', [base.args[0], new math.OperatorNode('^', 'pow', [base.args[1], part.args[1]])]);
+        }
+      }
+      if (part.isOperatorNode && part.op === '^' && part.args[1].isConstantNode && typeof part.args[1].value === 'number' &&
+          !Number.isInteger(part.args[1].value)) {
+        try {
+          var power = math.fraction(part.args[1].value);
+          if (power.d <= 12n && Math.abs(Number(power) - part.args[1].value) < 1e-12) {
+            return new math.OperatorNode('^', 'pow', [part.args[0], new math.ConstantNode(power)]);
+          }
+        } catch (error) { /* Leave the decimal power. */ }
+      }
+      return part;
+    }
+    var implicit = signs(tidy(node)).transform(function (part) {
       if (!part.isOperatorNode || part.op !== '*') return part;
       var numeric = [], symbolic = [];
       part.args.forEach(function (factor) {
@@ -176,7 +224,10 @@
       }
       return new math.OperatorNode(part.op, part.fn, numeric.concat(symbolic), true, part.isPercentage);
     });
-    return implicit.toTex(Object.assign({}, options, { implicit: 'hide' })).replace(/\\cdot(?=[A-Za-z])/g, '\\cdot ');
+    return implicit.toTex(Object.assign({}, options, { implicit: 'hide' })).replace(/\\cdot(?=[A-Za-z])/g, '\\cdot ')
+      .replace(/(\d+(?:\.\d+)?)\\cdot\s*\\frac\{\\pi\}\{180\}|\\left\((\d+(?:\.\d+)?)\\cdot\s*\\frac\{\\pi\}\{180\}\\right\)/g,
+        function (_, a, b) { return (a || b) + '^{\\circ}'; })
+      .replace(/(?<![A-Za-z}_^])\{\s*e\s*\}(?=\^)/g, 'e').replace(/~(?!\d)/g, '');
   }
 
   function trigSolutions(sides, fields, options) {
@@ -232,6 +283,8 @@
     return node.transform(function (part) {
       if (!['sin', 'cos', 'tan', 'sec', 'csc', 'cot'].includes(part.fn?.name)) return part;
       var argument = angleInput(part.args[0], fields);
+      // An angle written with a degree sign is already converted.
+      if (/pi\s*\/\s*180/.test(argument.toString())) return new math.FunctionNode(part.fn, [argument]);
       return new math.FunctionNode(part.fn, [math.parse('(' + argument.toString() + ')*pi/180')]);
     });
   }
@@ -252,10 +305,25 @@
       return actionTex(form?.node || simplifyMathNode(node, decimal), opts);
     }
     var sides = parsed.sides || [parsed.node];
+    var notes = [], solver = window.MathpadSolve;
+    // Cancel a common polynomial factor first, noting the values it excluded (8.7).
+    if (solver && !decimal) sides = sides.map(function (side) {
+      try {
+        var cancelled = solver.cancelFraction(side);
+        if (cancelled) {
+          notes.push('Cancelled the common factor ' + solver.plain(cancelled.factor.toTex()) + (cancelled.restrictions.length ? ', so ' + cancelled.restrictions.map(function (root) {
+            return cancelled.variable + ' \u2260 ' + solver.plain(root); }).join(', ') : '') + '.');
+          return cancelled.node;
+        }
+        var identity = solver.trigIdentities(side);
+        if (identity && identity !== side) { notes.push('Used a trigonometric identity.'); return identity; }
+      } catch (error) { /* Fall back to the general simplifier. */ }
+      return side;
+    });
     var latex = sides.map(format).join('=');
     var info = factorise && !factored ? (polynomial ? 'No rational factors found by this tool.' :
       'Factorise works with polynomials in one variable with rational coefficients.') : '';
-    return { latex: latex, info: info };
+    return { latex: latex, info: [notes.join(' '), info].filter(Boolean).join(' ') };
   }
 
   function simplifyMathNode(node, decimal) {

@@ -61,16 +61,17 @@ export default [
   const r = await page.evaluate(() => { const b = [...document.querySelectorAll('#colourDisc button')].map(x => x.getBoundingClientRect()); const cx = b.reduce((s, r) => s + r.x + r.width / 2, 0) / b.length, cy = b.reduce((s, r) => s + r.y + r.height / 2, 0) / b.length; const d = b.map(r => Math.hypot(r.x + r.width / 2 - cx, r.y + r.height / 2 - cy)); return { n: b.length, spread: Math.max(...d) - Math.min(...d) }; });
   return r.n >= 8 && r.spread < 6 ? pass(`${r.n} swatches on a circle`) : fail(JSON.stringify(r));
 }},
-{ id: 'P10', area: A, name: 'Colour drag fills a closed outline, closes the menu, works where dropped', run: async (page, { base }) => {
+{ id: 'P10', area: A, name: 'Colour drag fills a closed outline, keeps the wheel open but out of the way, works where dropped', run: async (page, { base }) => {
   const c = await editor(page, base); await tool(page, 'pen'); const cx = c.x + 260, cy = c.y + 330; await stroke(page, circle(cx, cy, 70));
   await penOptions(page); await page.locator('#colourWheel').click(); await page.waitForTimeout(250);
   const sw = await page.locator('#colourDisc button[data-colour="#dfab37"]').boundingBox();
   await page.mouse.move(sw.x + 8, sw.y + 8); await page.mouse.down(); await page.mouse.move(sw.x + 30, sw.y - 30, { steps: 4 });
-  const menuClosed = !(await visible(page, '#wheelPanel'));
+  const menuClosed = await page.evaluate(() => { const s = getComputedStyle(document.getElementById('wheelPanel')); return s.pointerEvents === 'none' && +s.opacity < .5; });
   await page.mouse.move(cx, cy, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(800);
   const ripple = await page.evaluate(() => !!document.querySelector('.fill-ripple'));
   const region = (await saved(page, n => n.objects.some(o => o.shape === 'region'))).objects.some(o => o.shape === 'region' && o.fill === '#dfab37');
-  return region && menuClosed ? pass(`filled; menu closed during drag${ripple ? '; ripple shown' : ''}`) : fail(JSON.stringify({ region, menuClosed }));
+  const stays = await visible(page, '#wheelPanel');
+  return region && menuClosed && stays ? pass(`filled; wheel faded during the drag and still open after${ripple ? '; ripple shown' : ''}`) : fail(JSON.stringify({ region, menuClosed, stays }));
 }},
 { id: 'P11', area: A, name: 'Fill sits under the outline with no halo', run: async (page, { base }) => {
   const c = await editor(page, base); await tool(page, 'pen'); const cx = c.x + 260, cy = c.y + 330, R = 70; await stroke(page, circle(cx, cy, R));

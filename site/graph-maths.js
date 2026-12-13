@@ -4,10 +4,12 @@
   // The plot area inside a graph card, in card pixels (the card is 600 × 310).
   var GRAPH_PLOT = { x: 49, y: 14, w: 533, h: 267 };
 
+  var CURVE_NAMES = ['g', 'h', 'k'];
   function graphFormulaLatex(spec, model) {
     if (model.relation) return model.formulaLatex;
+    var others = (model.others || []).map(function (other, i) { return ',\\quad ' + CURVE_NAMES[i] + '(x) = ' + other.formulaLatex; }).join('');
     return spec.timeAxis ? '\\mathrm{Time}\\ (t)\\quad ' + model.formulaLatex.replace(/\bx\b/g, 't') :
-      'f(x) = ' + model.formulaLatex;
+      'f(x) = ' + model.formulaLatex + others;
   }
 
   function evaluateCompiled(code, x, params, y) {
@@ -329,8 +331,22 @@
       if (!spec.timeAxis) fitted.xMin = Math.min(fitted.xMin, x - 1);
       fitted.xMax = Math.max(fitted.xMax, x + 1);
     });
+    var comparing = Boolean(model.others?.length);
     if (!full && !spec.timeAxis && !anchors.length) frameInterestingPoints(fitted, model);
-    var functions = [model.fn];
+    // With several curves, frame where they meet instead of zooming in on one curve's turning point (8.7).
+    if (!full && !spec.timeAxis && comparing) {
+      var meets = [];
+      model.others.forEach(function (other) {
+        findRoots(function (x) { return model.fn(x) - other.fn(x); }, -60, 60, 2400).forEach(function (x) {
+          if (Number.isFinite(model.fn(x)) && Math.abs(model.fn(x) - other.fn(x)) < 1e-6 * Math.max(1, Math.abs(model.fn(x)))) meets.push(x);
+        });
+      });
+      if (meets.length && meets.length <= 12) {
+        var near = meets.concat([0]), lo = Math.min.apply(null, near), hi = Math.max.apply(null, near), pad = Math.max(2, (hi - lo) * .35);
+        fitted.xMin = lo - pad; fitted.xMax = hi + pad;
+      }
+    }
+    var functions = [model.fn].concat((model.others || []).map(function (other) { return other.fn; }));
     if (spec.derivative && model.derivative) functions.push(model.derivative);
     if (spec.secondDerivative && model.secondDerivative) functions.push(model.secondDerivative);
 
@@ -352,7 +368,7 @@
       var trim = Math.floor(values.length * .04), ordinarySpan = Math.max(1, values.at(-1 - trim) - values[trim]);
       if (high - low > ordinarySpan * 5) { low = values[trim]; high = values.at(-1 - trim); }
     }
-    if (!full && !spec.timeAxis) {
+    if (!full && !spec.timeAxis && !comparing) {
       var left = fitted.xMin, right = fitted.xMax;
       var roots = spec.roots ? findRoots(model.fn, left, right, 560) : [];
       var turns = spec.turning && model.derivative ? findRoots(model.derivative, left, right, 560).filter(function (x) {

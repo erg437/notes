@@ -195,6 +195,7 @@
       .replace(/~/g, ' ')
       .replace(/\\(?:cdot|times)\b/g, '*')
       .replace(/\\div\b/g, '/')
+      .replace(/\\(?:leq?|leqslant)\b/g, '<=').replace(/\\(?:geq?|geqslant)\b/g, '>=').replace(/\\lt\b/g, '<').replace(/\\gt\b/g, '>')
       .replace(/\\(pi|tau|theta)\b/g, ' $1 ')
       .replace(/\\([a-z]+)\b/g,function(command,name){
         return name.length>1 && window.MathpadMath.variableName(name) ? ' '+name+' ' : command;
@@ -208,6 +209,7 @@
     while (expression.includes('{')) {
       var converted = expression
         .replace(/\\(?:frac|dfrac|tfrac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '(($1)/($2))')
+        .replace(/\\(?:binom|dbinom|tbinom)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, 'combinations($1,$2)')
         .replace(/\\sqrt\[(\d+)\]\s*\{([^{}]*)\}/g, 'nthRoot($2,$1)')
         .replace(/\\sqrt\s*\{([^{}]*)\}/g, 'sqrt($1)')
         .replace(/\^\s*\{([^{}]*)\}/g, '^($1)')
@@ -309,10 +311,52 @@
     '((?:\\d+(?:\\.\\d*)?\\s*)?(?:theta|pi|tau|[a-z])|\\d+(?:\\.\\d+)?)(?![\\w.]|\\s*\\()', 'g'
   );
 
+  // Several equations separated by commas, semicolons, new lines, "and" or a LaTeX cases block (8.7).
+  function splitSystem(source) {
+    var text = source.replace(/\\begin\{(?:cases|aligned|gathered|array)\}(?:\{[^}]*\})?|\\end\{(?:cases|aligned|gathered|array)\}/g, function (block) {
+      return block.startsWith('\\begin') ? ';' : '';
+    });
+    if (/\\begin|\\end/.test(source)) text = text.replace(/&/g, '');
+    var parts = [], depth = 0, current = '';
+    for (var i = 0; i < text.length; i += 1) {
+      var character = text[i];
+      if ('([{'.includes(character)) depth += 1;
+      if (')]}'.includes(character)) depth -= 1;
+      var escaped = text[i - 1] === '\\';
+      var lineBreak = character === '\\' && text[i + 1] === '\\' && !escaped;
+      if (!depth && (lineBreak || !escaped && (character === ',' || character === ';' || character === '\n'))) {
+        parts.push(current); current = '';
+        if (lineBreak) i += 1;
+        continue;
+      }
+      current += character;
+    }
+    parts.push(current);
+    return parts.flatMap(function (part) { return part.split(/\s+and\s+/i); }).map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+
+  var actionFunctions = ['combinations', 'permutations', 'gcd', 'lcm', 'mod'];
+  var inequalityOps = { '<': '<', '>': '>', '<=': '<=', '>=': '>=', smaller: '<', larger: '>', smallerEq: '<=', largerEq: '>=' };
+
   function parseMathAction(source) {
     if (!window.math) throw new Error('Maths tools could not load. Refresh and try again.');
     if (!source.trim() || source.length > 1200) throw new Error('Enter one equation or expression.');
+    var parts = splitSystem(source.trim());
+    if (parts.length > 1 && parts.every(function (part) { return /(?<![<>!=])=(?!=)/.test(part); })) {
+      if (parts.length > 4) throw new Error('Solve up to four equations at a time.');
+      var system = parts.map(function (part) {
+        var parsed = parseMathAction(part);
+        if (!parsed.sides) throw new Error('Write each part as an equation, such as 2x + y = 5.');
+        return parsed;
+      });
+      return { node: system[0].node, wrapper: null, sides: null, system: system };
+    }
+    // Degrees written as 30°, 30^\circ or 30 deg (8.7).
+    source = source.replace(/\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree\b/g, '°');
     var clean = normaliseEquation(mathsActionSource(source.trim().replace(/(?<![<>=!])=\s*$/, '')))
+      .replace(/\s*(?:°|\bdeg\b)/g, '*(pi/180)')
+      .replace(/\bn\s*C\s*r\s*\(/g, 'combinations(').replace(/\bn\s*P\s*r\s*\(/g, 'permutations(')
+      .replace(/(\d+)\s*([CP])\s*(\d+)/g, function (_, n, kind, k) { return (kind === 'C' ? 'combinations(' : 'permutations(') + n + ',' + k + ')'; })
       .replace(/\b(?:inf|infinity)\b/gi, 'Infinity')
       .replace(actionShorthand, function (_, prefix, name, exponent, argument) {
         return (prefix ? prefix.split('').join('*') + '*' : '') + name + '(' + argument + ')' + (exponent || '');
@@ -326,6 +370,12 @@
     var relation = node.isOperatorNode && node.op === '==' || node.isRelationalNode && node.conditionals?.length === 1 &&
       node.conditionals[0] === 'equal';
     var sides = relation ? (node.args || node.params) : null;
+    // x² − 4 > 0, 2x + 1 ≤ 7 and chains such as 1 < 2x + 1 < 5 (8.7).
+    var inequality = null;
+    if (node.isOperatorNode && inequalityOps[node.op] && node.args.length === 2) inequality = [{ op: inequalityOps[node.op], sides: node.args }];
+    if (node.isRelationalNode && node.conditionals.every(function (name) { return inequalityOps[name]; })) {
+      inequality = node.conditionals.map(function (name, i) { return { op: inequalityOps[name], sides: [node.params[i], node.params[i + 1]] }; });
+    }
     var remaining = 260;
     function valid(part) {
       if (--remaining < 0) return false;
@@ -335,8 +385,8 @@
       if (part.isOperatorNode) return ['+', '-', '*', '/', '^', '!'].includes(part.op) && part.args.every(valid);
       if (!part.isFunctionNode || !part.fn?.isSymbolNode) return false;
       var name = part.fn.name, count = part.args.length;
-      var multi = ['min', 'max', 'log', 'nthRoot', 'round'].includes(name);
-      return (graphFunctions.includes(name) || /^[A-Za-z]$/.test(name)) &&
+      var multi = ['min', 'max', 'log', 'nthRoot', 'round'].concat(actionFunctions).includes(name);
+      return (graphFunctions.includes(name) || actionFunctions.includes(name) || /^[A-Za-z]$/.test(name)) &&
         count >= 1 && count <= (multi ? (name === 'min' || name === 'max' ? 12 : 2) : 1) && part.args.every(valid);
     }
     if (wrapper) {
@@ -345,8 +395,9 @@
         throw new Error('Use ' + wrapper.fn.name + '(expression, variable), with two optional bounds for integrals.');
       }
     }
-    if (!(wrapper?.args || sides || [node]).every(valid)) throw new Error('Use a single expression with numbers, variables and standard maths functions.');
-    return { node: node, wrapper: wrapper, sides: sides };
+    var checked = wrapper?.args || sides || (inequality ? inequality.flatMap(function (part) { return part.sides; }) : [node]);
+    if (!checked.every(valid)) throw new Error('Use a single expression with numbers, variables and standard maths functions.');
+    return { node: node, wrapper: wrapper, sides: sides, inequality: inequality };
   }
 
   function mathsActionBound(text) {

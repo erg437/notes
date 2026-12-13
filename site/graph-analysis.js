@@ -1194,5 +1194,5 @@
         label === 'Other inflections (POI)' ? 'Inflections without a horizontal tangent' : '' }))));
   }
 
-  window.NotesGraphAnalysis = { report, sampledZeros, sameNumber, unicodeFormula };
+  window.NotesGraphAnalysis = { report, sampledZeros, sameNumber, unicodeFormula, exactRoots };
 })();

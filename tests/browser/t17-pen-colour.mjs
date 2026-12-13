@@ -31,20 +31,21 @@ export default [
   for(const [cx,cy] of centres)await stroke(page,circle(cx,cy,26));
   const original=(await current(page,n=>n.strokes.length===5)).strokes[0].color,cdp=await page.context().newCDPSession(page),results=[];
   for(let i=0;i<5;i++){
-    await tool(page,'pen');await page.waitForTimeout(450);
+    if(await page.locator('#activeToolDock').isHidden())await tool(page,'pen');await page.waitForTimeout(450);
     const swatch=page.locator('#inkMenu .color-swatch:not([data-highlight-color])').nth(i),r=await swatch.boundingBox();
     const kind=['mouse','pen','touch','mouse','pen'][i],drop=await drag(page,cdp,kind,[r.x+r.width/2,r.y+r.height/2],centres[i]);
-    const state=await page.evaluate(()=>({colour:document.querySelector('.colour-ghost')?.style.getPropertyValue('--drop-colour'),closed:document.getElementById('activeToolDock').hidden}));
+    const state=await page.evaluate(()=>({colour:document.querySelector('.colour-ghost')?.style.getPropertyValue('--drop-colour'),through:getComputedStyle(document.getElementById('activeToolDock')).pointerEvents==='none'}));
     await drop();
+    const open=await page.evaluate(()=>!document.getElementById('activeToolDock').hidden&&!document.querySelector('.toast:not([hidden])')?.textContent?.includes('Colour dropped'));
     const note=await current(page,n=>n.objects.some(o=>o.shape==='region'&&o.fill===state.colour));
-    results.push({kind,...state,filled:note.objects.some(o=>o.shape==='region'&&o.fill===state.colour)});
+    results.push({kind,...state,open,filled:note.objects.some(o=>o.shape==='region'&&o.fill===state.colour)});
   }
   await penLine(page,cdp,x,440);let note=await current(page,n=>n.strokes.length>=6);
   const noClick=note.strokes.at(-1).color===original&&note.objects.filter(o=>o.shape==='region').length===5;
-  await tool(page,'pen');const blue=page.locator('#inkMenu .color-swatch:not([data-highlight-color])').nth(1),colour=await blue.getAttribute('data-color');await blue.click();await page.keyboard.press('Escape');
+  if(await page.locator('#activeToolDock').isHidden())await tool(page,'pen');const blue=page.locator('#inkMenu .color-swatch:not([data-highlight-color])').nth(1),colour=await blue.getAttribute('data-color');await blue.click();await page.keyboard.press('Escape');
   await penLine(page,cdp,x,510);note=await current(page,n=>n.strokes.length>=7);
   const selected=note.strokes.at(-1).color===colour,clean=await page.evaluate(()=>!document.querySelector('.colour-ghost')&&!document.body.classList.contains('dragging-colour'));
-  return results.every(r=>r.colour&&r.closed&&r.filled)&&noClick&&selected&&clean?pass('five filled regions; mouse, pen and touch; options close; drag does not change pen colour; tap does; pen writes afterward'):fail(JSON.stringify({results,noClick,selected,clean}));
+  return results.every(r=>r.colour&&r.through&&r.open&&r.filled)&&noClick&&selected&&clean?pass('five filled regions; mouse, pen and touch; the pen dock stays open and lets drops through; drag does not change pen colour; tap does; pen writes afterward'):fail(JSON.stringify({results,noClick,selected,clean}));
 }},
 {id:'PC2',area,context,name:'A fresh pen contact recovers after the previous release and capture-loss events were missed',run:async(page,{base})=>{
   await openApp(page,base);await newNotebook(page,'Pen recovery',{layout:'canvas'});await page.locator('#dismissPageIntro').click().catch(()=>{});await tool(page,'erase');

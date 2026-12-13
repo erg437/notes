@@ -3885,6 +3885,7 @@ window.NotesReady = (async function () {
       indicator = svgElement('circle', { r: 4.6, class: 'graph-indicator', visibility: 'hidden' });
       view.svg.append(tangentLine, indicator);
       plot.replaceChildren(view.svg);
+      if (freshGraphs.delete(object.id)) drawGraphIn(view.svg);
       showReading(pinned);
     }
 
@@ -4178,7 +4179,10 @@ window.NotesReady = (async function () {
 
   function graphSpecFromControls() {
     var spec = graphDefaults(graphEditSpec);
-    spec.expression = document.getElementById('graphExpression').value;
+    var curves = splitGraphCurves(document.getElementById('graphExpression').value);
+    spec.expression = curves[0] || '';
+    if (curves.length > 4) throw new Error('Plot up to four curves at a time.');
+    if (curves.length > 1) spec.also = curves.slice(1); else delete spec.also;
     graphFlags.forEach(function (key) {
       spec[key] = document.getElementById('graph' + key.charAt(0).toUpperCase() + key.slice(1)).checked;
     });
@@ -4193,8 +4197,21 @@ window.NotesReady = (async function () {
     return spec;
   }
 
+  // Curves are separated by semicolons outside brackets, so min(x, 2) and log(x, 2) stay whole (8.7).
+  function splitGraphCurves(value) {
+    var parts = [], depth = 0, current = '';
+    for (var i = 0; i < value.length; i += 1) {
+      var character = value[i];
+      if ('([{'.includes(character)) depth += 1;
+      if (')]}'.includes(character)) depth -= 1;
+      if (character === ';' && depth <= 0) { parts.push(current); current = ''; } else current += character;
+    }
+    parts.push(current);
+    return parts.map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+
   function setGraphControls(spec) {
-    document.getElementById('graphExpression').value = spec.expression;
+    document.getElementById('graphExpression').value = [spec.expression].concat(spec.also || []).join('; ');
     graphFlags.forEach(function (key) {
       document.getElementById('graph' + key.charAt(0).toUpperCase() + key.slice(1)).checked = Boolean(spec[key]);
     });
@@ -4223,7 +4240,7 @@ window.NotesReady = (async function () {
         !spec.areaRightInfinite && !Number.isFinite(spec.areaTo))) throw new Error('Enter both integral bounds.');
     var model = prepareGraph(spec, compiled);
     spec.expression = spec.expression.trim();
-    if (!graphEditSpec || spec.expression.trim() !== graphEditSpec.expression.trim() || !validGraphRange(spec)) {
+    if (!graphEditSpec || spec.expression.trim() !== graphEditSpec.expression.trim() || String(spec.also || '') !== String(graphEditSpec.also || '') || !validGraphRange(spec)) {
       spec = fitGraphRanges(spec, model);
     }
     return { spec: spec, model: model };
@@ -4429,6 +4446,25 @@ window.NotesReady = (async function () {
     return graph;
   }
 
+  // A newly placed graph draws its curves along the axes, then its markers appear (8.7). Only on insertion, never on redraws.
+  var freshGraphs = new Set();
+  function drawGraphIn(svg) {
+    requestAnimationFrame(function () {
+      if (!svg.isConnected) return;
+      svg.querySelectorAll('path[stroke]').forEach(function (path) {
+        var length = path.getTotalLength?.() || 0;
+        if (!length || path.getAttribute('fill') !== 'none' || path.getAttribute('stroke-dasharray')) return;
+        path.animate([{ strokeDasharray: length + ' ' + length, strokeDashoffset: length }, { strokeDasharray: length + ' ' + length, strokeDashoffset: 0 }],
+          { duration: 520, easing: 'cubic-bezier(.65,0,.35,1)' });
+      });
+      svg.querySelectorAll('.graph-marker').forEach(function (marker, i) {
+        marker.style.transformBox = 'fill-box'; marker.style.transformOrigin = 'center';
+        marker.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }],
+          { duration: 200, delay: 380 + i * 30, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' });
+      });
+    });
+  }
+
   function showGraphChange(graph) {
     app.selection = { strokeIds: [], objectIds: [], rect: null };
     renderObjects();
@@ -4452,15 +4488,96 @@ window.NotesReady = (async function () {
       var anchor = app.selection.rect;
       closeGraphDialog();
       previewPlacement('Graph', 620, 342, anchor, function (position) {
-        showGraphChange(insertGraphObject(spec, null, true, position));
+        var graph = insertGraphObject(spec, null, true, position);
+        if (boardMotionEnabled()) freshGraphs.add(graph.id);
+        showGraphChange(graph);
       });
     }
   }
 
+  // Different simplifiers give different shapes for the same answer; show the shortest (8.7). A rational answer
+  // also has its denominator factorised, so (x−1)² is not shown expanded.
+  function shortestTex(node, opts, variable) {
+    variable = variable || 'x';
+    var math = window.math, utils = window.MathpadMath, shown = actionTex(node, opts);
+    function size(tex) { return tex.replace(/\\left|\\right|[{}]/g, '').length; }
+    function factorDenominator(part) {
+      var negative = part.isOperatorNode && part.op === '-' && part.args.length === 1, body = negative ? part.args[0] : part;
+      if (!body.isOperatorNode || body.op !== '/') return part;
+      var form = utils.polynomialForm(body.args[1], false, true);
+      if (!form?.factored) return part;
+      var result = new math.OperatorNode('/', 'divide', [body.args[0], form.node]);
+      return negative ? new math.OperatorNode('-', 'unaryMinus', [result]) : result;
+    }
+    // (a/2 + b/4)/3 becomes a/6 + b/12.
+    function distribute(part) {
+      while (part.isParenthesisNode) part = part.content;
+      if (part.isOperatorNode && part.op === '/' && !utils.variables(part.args[1]).length) {
+        var top = part.args[0];
+        while (top.isParenthesisNode) top = top.content;
+        if (top.isOperatorNode && ['+', '-'].includes(top.op) && top.args.length === 2) {
+          return new math.OperatorNode(top.op, top.fn, top.args.map(function (term) {
+            return distribute(new math.OperatorNode('/', 'divide', [term, part.args[1]]));
+          }));
+        }
+        return utils.simplifyExact(part);
+      }
+      if (part.isOperatorNode && ['+', '-'].includes(part.op)) return new math.OperatorNode(part.op, part.fn, part.args.map(distribute));
+      return part;
+    }
+    [function () { return math.simplify(node); }, function () { return window.MathpadSolve.trigIdentities(node); }, function () { return distribute(node); },
+      function () { return factorDenominator(math.simplify(math.rationalize(node))); },
+      function () { return factorDenominator(math.rationalize(node)); }].forEach(function (make) {
+      try {
+        var candidate = make(), other = actionTex(candidate, opts);
+        if (size(other) < size(shown) && !(/\d\.\d/.test(other) && !/\d\.\d/.test(shown)) && Math.abs(utils.evaluateReal(candidate.compile(), variable, 0.7317) - utils.evaluateReal(node.compile(), variable, 0.7317)) < 1e-7) shown = other;
+      } catch (error) { /* Keep the current form. */ }
+    });
+    return shown;
+  }
+
   function mathsActionAnswer(parsed, action, fields) {
     var math = window.math, utils = window.MathpadMath, opts = { handler: formatEquationNode, parenthesis: 'auto' };
+    if ((parsed.inequality || parsed.system) && action !== 'solve') throw new Error(parsed.system ? 'Use Solve for simultaneous equations.' : 'Use Solve for an inequality.');
     if (action === 'calculate') return calculateMath(parsed, opts, fields);
     if (action === 'simplify') return simplifyMath(parsed, opts, fields);
+    var solver = window.MathpadSolve;
+    // Every real root of sides[0] = sides[1] in x: exact where the solver can be sure, numerical otherwise (8.7).
+    function rootsOf(sides) {
+      var exact = fields.format?.value !== 'decimal' ? solver.exactSolve(sides) : null;
+      if (exact?.complete) return { roots: exact.roots, approximate: exact.approximate, message: exact.roots.length ? '' : 'No real solutions' };
+      var numeric = utils.realRoots(sides[0], sides[1], 'x', function (fn) {
+        return [[-1000, -10], [-10, 10], [10, 1000]].flatMap(function (interval) { return findRoots(fn, interval[0], interval[1]); });
+      }, [-1000, 1000]);
+      var roots = (numeric.values || []).map(function (value) {
+        var match = exact?.roots.find(function (root) { return Math.abs(root.value - value) <= 1e-7 * Math.max(1, Math.abs(value)); });
+        if (match) return match;
+        var known = fields.format?.value !== 'decimal' && !numeric.approximate && utils.exactNumber(value);
+        return { value: value, latex: known?.latex || mathAnswerNumber(value), node: math.parse(String(value)) };
+      });
+      exact?.roots.forEach(function (root) { if (!roots.some(function (r) { return Math.abs(r.value - root.value) <= 1e-7 * Math.max(1, Math.abs(root.value)); })) roots.push(root); });
+      roots.sort(function (a, b) { return a.value - b.value; });
+      var approximate = numeric.approximate && !exact?.roots.length;
+      return { roots: roots, approximate: approximate, message: roots.length ? '' : numeric.message || 'No real solutions',
+        info: approximate ? 'Numerical search from −1000 to 1000. Some roots may be missed.' : '' };
+    }
+    if (action === 'solve' && parsed.system) {
+      return solver.solveSystem(parsed.system, function (equation, name) {
+        var renamed = equation.transform(function (part) { return part.isSymbolNode && part.name === name ? new math.SymbolNode('x') : part; });
+        return rootsOf([angleInput(renamed, fields), math.parse('0')]);
+      });
+    }
+    if (action === 'solve' && parsed.inequality) {
+      var letters = Array.from(new Set(parsed.inequality.flatMap(function (part) { return part.sides.flatMap(utils.variables); })));
+      if (letters.length > 1) throw new Error('Use one letter in an inequality, such as x.');
+      var letter = letters[0] || 'x';
+      var constraints = parsed.inequality.map(function (part) {
+        return { op: part.op, sides: part.sides.map(function (side) {
+          return angleInput(side.transform(function (node) { return node.isSymbolNode && node.name === letter ? new math.SymbolNode('x') : node; }), fields);
+        }) };
+      });
+      return solver.solveInequality(constraints, new math.SymbolNode(letter).toTex(opts));
+    }
     var declaration = declaredFunction(parsed);
     var node = parsed.wrapper?.args[0] || declaration?.body || parsed.node;
     if (action === 'solve') {
@@ -4482,26 +4599,24 @@ window.NotesReady = (async function () {
         var converted=mathsActionAnswer({sides:normalised,node:rel},'solve',Object.assign({},fields,{variable:{value:'x'}}));
         converted.latex=converted.latex.replace(/\bx(?==)/g,function(){return solveTex;});converted.variable=solveTex;return converted;
       }
+      var angleSides = sides.map(function (side) { return angleInput(side, fields); });
+      // a·sin(bx + c) + d = k and the cos and tan forms give every solution as a family (8.7).
+      var general = solver.trigFamilies(angleSides, fields);
+      if (general) return general;
       var family = trigSolutions(sides, fields, opts);
       if (family) return family;
-      var exactRoots = isolatedExactRoots(sides, fields, opts);
-      if (exactRoots) return exactRoots;
       var other = sides.flatMap(utils.variables).filter(function (name) { return name !== 'x'; });
       if (other.length) throw new Error('Use one unknown, x, and give any other letters a value.');
-      var bounds = [-1000, 1000];
-      sides = sides.map(function (side) { return angleInput(side, fields); });
-      var roots = utils.realRoots(sides[0], sides[1], 'x', function (fn) {
-        return [[-1000, -10], [-10, 10], [10, 1000]].flatMap(function (interval) {
-          return findRoots(fn, interval[0], interval[1]);
-        });
-      }, bounds);
-      var info = roots.approximate ? 'Numerical search from −1000 to 1000. Some roots may be missed.' : '';
-      if (roots.message) return { latex: '\\text{' + roots.message + '}', info: info };
-      var values = roots.values.map(function (root) {
-        var exact = fields.format?.value !== 'decimal' && !roots.approximate && utils.exactNumber(root);
-        return 'x=' + (exact?.latex || mathAnswerNumber(root));
-      });
-      return { latex: values.join(',\\;'), info: info };
+      var found = rootsOf(angleSides);
+      if (found.message) return { latex: '\\text{' + found.message + '}', info: found.info };
+      var shown = found.roots, info = found.info || (found.approximate ? 'Some roots are decimals.' : '');
+      if (shown.length > 10) {
+        // A periodic equation has a root every period; list the ones nearest zero instead of hundreds.
+        shown = shown.slice().sort(function (a, b) { return Math.abs(a.value) - Math.abs(b.value); }).slice(0, 8)
+          .sort(function (a, b) { return a.value - b.value; });
+        info = 'Showing the 8 solutions nearest 0 of ' + found.roots.length + ' found between −1000 and 1000.';
+      }
+      return { latex: shown.map(function (root) { return 'x=' + root.latex; }).join(',\\;'), info: info };
 
     }
     if (parsed.sides && !declaration) throw new Error('Enter a single expression or a function such as y = sin(x).');
@@ -4520,7 +4635,8 @@ window.NotesReady = (async function () {
           if (derivative.isConstantNode && Number(derivative.value) === 0) break; // every later derivative is zero too
         }
       } catch (error) { throw new Error(order > 1 && done ? 'The ' + fields.order.selectedOptions[0].text.replace(' derivative', '') + ' derivative could not be worked out; the ' + (done === 1 ? '1st' : done + 'th') + ' was reached.' : 'Differentiation is unavailable for this expression.'); }
-      return { latex: actionTex(derivative, opts), info: order > 1 ? fields.order.selectedOptions[0].text : '' };
+      return { latex: fields.format?.value === 'decimal' ? actionTex(derivative, opts) : shortestTex(derivative, opts, variable),
+        info: order > 1 ? fields.order.selectedOptions[0].text : '' };
     }
     var embeddedBounds = parsed.wrapper?.fn.name === 'integral' && parsed.wrapper.args.length === 4;
     var rawBounds = embeddedBounds ? parsed.wrapper.args.slice(2).map(function (part) { return part.toString(); }) :
@@ -4533,8 +4649,8 @@ window.NotesReady = (async function () {
     } catch (error) { /* No antiderivative found; below, that is an error without bounds or a numeric integral with them. */ }
     if (!rawBounds.some(Boolean)) {
       if (!primitive) throw new Error('An antiderivative is unavailable for this expression. Add bounds to try a definite integral.');
-      var antiderivative = fields.format?.value === 'decimal' ? simplifyMathNode(primitive, true) : primitive;
-      return { latex: actionTex(antiderivative, opts) + '+C' };
+      if (fields.format?.value === 'decimal') return { latex: actionTex(simplifyMathNode(primitive, true), opts) + '+C' };
+      return { latex: shortestTex(primitive, opts, variable) + '+C' };
     }
     if (symbols.some(function (name) { return name !== variable; })) throw new Error('Give other variables a value before integrating between bounds.');
     var ends = rawBounds.map(mathsActionBound);
@@ -4673,7 +4789,7 @@ window.NotesReady = (async function () {
     samplePreview.className = 'math-action-samples';
     resultCard.append(heading, preview, fields.samples.parentElement, samplePreview);
     studyBody.appendChild(resultCard);
-    var feedback = studyFeedback(resultCard), chosen, result, timer;
+    var feedback = studyFeedback(resultCard), chosen, result, timer, revealNext = false;
     var copyResult = document.createElement('button');
     copyResult.type = 'button'; copyResult.className = 'quiet-button result-copy'; copyResult.textContent = 'Copy LaTeX';
     heading.appendChild(copyResult);
@@ -4752,6 +4868,8 @@ window.NotesReady = (async function () {
     function compute() {
       clearTimeout(timer);
       if (!studyDialog.open || !studyBody.contains(source)) return;
+      var reveal = revealNext;
+      revealNext = false;
       var action = chosen || 'calculate';
       result = null;
       var typed = source.value.trim(), typedLatex = '';
@@ -4772,6 +4890,10 @@ window.NotesReady = (async function () {
       }
       feedback.hidden = !feedback.textContent;
       renderMathPreview(preview, result?.latex || '', true, 'The result will appear here');
+      // A pressed action's answer rises into place; live results while typing change without motion (8.7).
+      if (reveal && result?.latex && boardMotionEnabled()) {
+        preview.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' });
+      }
       fields.samples.parentElement.hidden = !result?.samples?.length;
       fields.samples.previousElementSibling.textContent = 'Sample solutions · ' + fields.samples.value;
       samplePreview.hidden = !result?.samples?.length;
@@ -4796,6 +4918,7 @@ window.NotesReady = (async function () {
       button.addEventListener('click', function () {
         chosen = action;
         updateControls(action);
+        revealNext = true;
         compute();
       });
       choices.appendChild(button);
@@ -7437,7 +7560,20 @@ window.NotesReady = (async function () {
       var valid = revised.slice(1, 4).find(function (candidate) { return candidate.includes('=') && likelyEquation(candidate); });
       if (valid) choices.unshift(valid);
     }
+    // In general, prefer one of the model's next readings when the first cannot be worked as maths and the other can,
+    // and the two are a similar length (8.7).
+    if (!parsesAsMaths(choices[0])) {
+      var workable = revised.slice(1, 5).find(function (candidate) {
+        return candidate && Math.abs(candidate.length - choices[0].length) <= Math.max(3, choices[0].length * .3) && parsesAsMaths(candidate);
+      });
+      if (workable) choices.unshift(workable);
+    }
     return Array.from(new Set([choices[0], originals[0]].concat(choices.slice(1), alternatives, originals.slice(1)).filter(Boolean)));
+  }
+
+  function parsesAsMaths(candidate) {
+    if (!candidate || !window.math) return false;
+    try { parseMathAction(candidate); return true; } catch (error) { return false; }
   }
 
   function typesetProof(text) {
@@ -9995,7 +10131,8 @@ window.NotesReady = (async function () {
         boxes:region.boxes,fill:colour,inkOrder:previous?.inkOrder??note.nextInkOrder++};
       filled=object;note.objects=previous?note.objects.map(function(o){return o===previous?object:o;}):note.objects.concat(object);
     }
-    animateFill(filled,point);drawAll();renderObjects();saveSoon();showToast('Colour dropped · Undo to restore.','action');return true;
+    // The ripple confirms the fill; a toast is kept for drops that miss a closed outline (8.7).
+    animateFill(filled,point);drawAll();renderObjects();saveSoon();return true;
   }
   async function thumbnail(note,index,target) {
     var generation=(target.thumbnailGeneration||0)+1;target.thumbnailGeneration=generation;

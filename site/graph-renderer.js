@@ -55,6 +55,13 @@
       if (wave?.kind === 'sinc' && Math.abs(wave.frequency * x) < 1e-4) return -wave.amplitude * wave.frequency ** 3 / 3;
       return evaluateCompiled(secondDerivativeCode, x, params);
     } : null;
+    // Up to three more curves to compare with the first, written after semicolons: x^2; 2x + 1 (8.7).
+    var others = (spec.also || []).slice(0, 3).map(function (source) {
+      var other = compileGraphExpression(source, true);
+      if (other.relation) throw new Error('Extra curves must be functions of x, such as 2x + 1.');
+      return { expression: other.expression, formulaLatex: graphExpressionLatex(other),
+        fn: function (x) { return spec.timeAxis && x < 0 ? NaN : evaluateCompiled(other.code, x, params); } };
+    });
     var bounds = graphAreaBounds(spec);
     var exactArea = spec.area && window.MathpadMath?.reciprocalQuadratic(compiled.node, 'x');
     var area;
@@ -70,7 +77,7 @@
     return {
       compiled, params, derivativeNode, secondDerivativeNode,
       hole: wave?.kind === 'sinc' ? { x: 0, y: wave.amplitude * wave.frequency } : null,
-      fn: fn, expression: compiled.expression, derivative: derivativeFn, secondDerivative: secondDerivativeFn,
+      fn: fn, expression: compiled.expression, derivative: derivativeFn, secondDerivative: secondDerivativeFn, others: others,
       formulaLatex: graphExpressionLatex(compiled),
       areaBounds: bounds, area: area || null
     };
@@ -247,6 +254,24 @@
           'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': dash || '' }));
       }
       plotFunction(fn, 'var(--plot-primary)', 2.8);
+      var curveColours = ['var(--plot-curve-2, var(--plot-turning))', 'var(--plot-curve-3, var(--plot-tangent))', 'var(--plot-curve-4, var(--plot-second-derivative))'];
+      var curveNames = ['g', 'h', 'k'], meetings = [];
+      (model.others || []).forEach(function (other, i) {
+        plotFunction(other.fn, curveColours[i], 2.4);
+        var gap = function (x) { return fn(x) - other.fn(x); };
+        sampledZeros(gap, xMin, xMax, analysisStepsFor()).filter(function (x) {
+          var y = fn(x);
+          return Number.isFinite(y) && Number.isFinite(other.fn(x)) && Math.abs(y - other.fn(x)) <= Math.max(1e-6, (yMax - yMin) * 1e-4);
+        }).slice(0, 8).forEach(function (x) {
+          addMarker('Intersection with ' + curveNames[i] + '(x)', x, fn(x), 'var(--plot-intersection, var(--plot-axis))');
+          meetings.push('(' + formatCoordinate(x) + ', ' + formatCoordinate(fn(x)) + ')');
+        });
+      });
+      if (model.others?.length) {
+        summary.push(model.others.map(function (other, i) { return curveNames[i] + '(x) = ' + other.expression; }).join('; ') + ' plotted for comparison.');
+        summary.push('Intersections: ' + (meetings.length ? meetings.slice(0, 8).join(', ') : 'none found in this range'));
+      }
+      function analysisStepsFor() { return 580; }
       if (model.hole && xMin <= 0 && xMax >= 0 && model.hole.y >= yMin && model.hole.y <= yMax) {
         appendPlotNode(svgElement('circle', { cx: px(0), cy: py(model.hole.y), r: 3.6, fill: 'var(--panel)', stroke: 'var(--plot-primary)', 'stroke-width': 1.5 }));
         summary.push('Open circle at x = 0, where the expression is undefined.');

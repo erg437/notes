@@ -551,6 +551,15 @@
     if (node.isSymbolNode && !['pi', 'tau', 'e'].includes(node.name)) return power(node, direction);
     if (node.isOperatorNode && node.op === '^') {
       var exponent = constant(b);
+      // Squares of trigonometric functions and their reciprocals (8.7).
+      var trig = unwrap(a);
+      if (exponent !== null && trig.isFunctionNode && trig.args?.length === 1 && Math.abs(exponent) === 2) {
+        var v = text(trig.args[0]), squares = direction * exponent === 2 ? {
+          sin: v + '/2-sin(2*' + v + ')/4', cos: v + '/2+sin(2*' + v + ')/4', tan: 'tan' + v + '-' + v,
+          sec: 'tan' + v, csc: '-cot' + v, cot: '-cot' + v + '-' + v
+        } : { cos: 'tan' + v, sin: '-cot' + v, tan: '-cot' + v + '-' + v };
+        if (Object.hasOwn(squares, trig.fn.name)) return { inner: trig.args[0], formula: squares[trig.fn.name] };
+      }
       if (exponent !== null) return power(a, direction * exponent);
       var base = constant(a);
       if (base !== null && base > 0 && base !== 1) {
@@ -565,8 +574,9 @@
       var forms = direction === 1 ? {
         sin: '-cos' + u, cos: 'sin' + u, tan: '-log(abs(cos' + u + '))',
         exp: 'exp' + u, log: u + '*log' + u + '-' + u,
-        sinh: 'cosh' + u, cosh: 'sinh' + u, sec: 'log(abs(sec' + u + '+tan' + u + '))'
-      } : { exp: '-exp(-' + u + ')' };
+        sinh: 'cosh' + u, cosh: 'sinh' + u, sec: 'log(abs(sec' + u + '+tan' + u + '))',
+        csc: '-log(abs(csc' + u + '+cot' + u + '))', cot: 'log(abs(sin' + u + '))'
+      } : { exp: '-exp(-' + u + ')', cos: 'log(abs(sec' + u + '+tan' + u + '))', sin: '-log(abs(csc' + u + '+cot' + u + '))' };
       if (Object.hasOwn(forms, name)) return { inner: a, formula: forms[name] };
     }
     return direction === -1 ? power(node, -1) : null;

@@ -57,7 +57,8 @@
         if(!prefs.enableFill)return;
         drag.ghost=signal(e,drag.colour,'colour-ghost');
         try{document.body.setPointerCapture(e.pointerId);}catch{abandon();return;}
-        document.body.classList.add('dragging-colour');api.close();app.dockOpen=false;api.docks();
+        // The pen dock and colour wheel stay open while a colour is dragged and after it lands (8.7).
+        document.body.classList.add('dragging-colour');
       }
       if(drag.ghost){e.stopPropagation();drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';e.preventDefault();}
     }
@@ -67,7 +68,6 @@
       if(value.from.hasPointerCapture(e.pointerId))value.from.releasePointerCapture(e.pointerId);
       if(!value.ghost)return;e.preventDefault();e.stopPropagation();if(document.body.hasPointerCapture(e.pointerId))document.body.releasePointerCapture(e.pointerId);value.ghost.remove();suppressClick=true;setTimeout(()=>{suppressClick=false;},0);
       if(e.type==='pointercancel')return;
-      api.close();
       const page=document.querySelector('.canvas-scroller').getBoundingClientRect();
       if(e.clientX<page.left||e.clientX>page.right||e.clientY<page.top||e.clientY>page.bottom)return;
       const point=api.point(e);if(!point)return;

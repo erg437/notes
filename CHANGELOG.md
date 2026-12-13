@@ -4,6 +4,24 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.7 (13 Dec 2026) · stronger maths, graphs that compare and a steadier colour drop
+### Added
+- **New `site/math-solve.js` (`window.MathpadSolve`).** Exact polynomial roots through the rational root theorem and the quadratic formula with simplified surds (`polynomialRoots`, `quadraticRoots`). Exact isolation for other equations through `NotesGraphAnalysis.exactRoots`, with each candidate checked. `trigFamilies` for a·f(bx + c) + d = k (sin, cos, tan) in radians or degrees. `solveInequality` builds sign tables from exact roots, numeric roots, denominator roots, domain edges and vertical asymptotes; periodic inequalities are solved over one turn. `solveSystem` solves linear systems by exact Gaussian elimination and others by substitution. `cancelFraction` cancels a polynomial gcd and reports restrictions. `trigIdentities` applies Pythagorean, quotient and double-angle rules.
+- **Parser.** `parseMathAction` returns `system` (two to four equations split at top-level commas, semicolons, new lines, `\\`, "and" or a cases/aligned block) and `inequality` (`<`, `>`, `<=`, `>=`, including chains). nCr/nPr, `5C2` and `\binom` map to combinations/permutations; gcd, lcm and mod are allowed. Degrees written as `°`, `deg`, `^\circ` or `\degree` become `·π/180`, and `angleInput` leaves those arguments alone. `\le`, `\ge`, `\leq`, `\geq`, `\lt` and `\gt` are read in LaTeX.
+- **Multi-curve graphs.** `spec.also` holds up to three extra explicit curves, entered after semicolons. They are plotted in theme colours (`--plot-curve-2…4`, falling back to existing plot tokens). Intersections with the first curve are marked and summarised, and `fitGraphRanges` frames them instead of zooming in on one turning point. The formula preview names them g, h and k.
+- **Motion.** A newly placed graph draws its solid curves with a 520 ms dash animation and then shows its markers (`drawGraphIn`, insertion only). A maths answer produced by pressing an action rises in over 220 ms; live results while typing do not animate. Both honour reduced motion and the interface motion setting.
+### Improved
+- `calculateMath` appends `\approx` and a decimal for irrational exact answers and shows integer results such as C(5,2) directly.
+- `actionTex` flattens nested products, writes (p/q)/D as p/(qD) and (1/u)^n as 1/u^n, shows decimal powers as fractions, writes degree arguments as `30^\circ`, and drops the implicit-multiplication `~`.
+- Differentiate and Integrate show the shortest of several equivalent forms (`shortestTex`): math.js simplify, trigonometric identities, rationalised with a factorised denominator, and constant division distributed over sums. Forms that only add decimals, or that evaluate differently, are rejected.
+- `primitiveRule` integrates sin², cos², tan², sec², csc², cot², 1/cos², 1/sin², csc, cot, 1/cos and 1/sin of a linear argument.
+- Handwriting: `mathRecognitionChoices` prefers one of the next four model readings when the first cannot be parsed and the other can and is of similar length.
+### Fixed
+- Dragging a colour no longer closes the pen dock or the colour wheel. The wheel fades to 18% and ignores the pointer during the drag (`!important` so the panel's entrance animation cannot hold it at full opacity). The "Colour dropped" toast is gone; the ripple confirms the fill, and the hint toast appears only for a drop outside a closed outline.
+### Checks
+- New `tests/browser/t21-maths-upgrade.mjs`: MU1 exact surds, logarithms, trig families and degrees; MU2 inequalities; MU3 systems; MU4 simplify and calculate; MU5 tidy derivatives and integrals; MU6 multi-curve graph, intersections, saved spec and draw-in; MU7 answer reveal only on a pressed action; MU8 colour drop keeps the dock open, no success toast, hint on an open area.
+- PC1 and P10 now expect the dock and the colour wheel to stay open, out of the pointer's way, during and after a colour drop.
+
 ## 8.6 (13 Dec 2026) · smoother zoom, gentler changes and a lighter interface
 ### Improved
 - **Camera glides.** The zoom buttons, the zoom reset, Fit, jumping to an object and tapping or arrow-keying the overview map glide over 280 ms (easeOutQuart; the view centre moves linearly and zoom on a log scale) instead of jumping (`glideCamera` in editor.js). Repeated presses build on the glide's target, so three presses still land on 195%. Pointer, wheel, touch and key input outside the zoom controls stops a glide. Dragging the overview still follows the finger directly once it moves 5 px.

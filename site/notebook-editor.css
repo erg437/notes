@@ -164,6 +164,7 @@
   .laser-colour {display:flex;align-items:center;gap:6px;}
   .dragging-colour #floatingTools,.dragging-colour .text-mini-dock {visibility:hidden;pointer-events:none!important;}
   .dragging-colour .active-tool-dock {pointer-events:none!important;}
+  .dragging-colour #wheelPanel {opacity:.18!important;pointer-events:none!important;transition:opacity var(--dur-2,.18s) var(--ease-out,ease-out);}
   body .visual-option-sample[data-preview=toolbar][data-value=left]::before,body .visual-option-sample[data-preview=toolbar][data-value=right]::before {width:4px;height:75%;align-self:center;margin:0 2px;justify-self:start;}
   body .visual-option-sample[data-preview=toolbar][data-value=right]::before {justify-self:end;}
   .palette-tile {position:relative;}
