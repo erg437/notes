@@ -76,4 +76,17 @@ export default [
   const ok = loops.length >= 1 && points >= 24 && fractional && !region.boxes && filledNow > 20 && legacy > 20;
   return ok ? pass(`${loops.length} loop, ${points} points, no boxes; drawn (${filledNow}) and legacy boxes drawn (${legacy})`) : fail(JSON.stringify({ loops: loops.length, points, fractional, boxes: !!region.boxes, filledNow, legacy }));
 }},
+{ id: 'MD5', area, name: 'The examples row can be hidden with its × and brought back in Settings → Maths', run: async (page, { base }) => {
+  await editor(page, base); await openActions(page);
+  await page.locator('#studyBody .examples-dismiss').click(); await page.waitForTimeout(250);
+  const hidden = await page.evaluate(() => getComputedStyle(document.querySelector('#studyBody .math-examples')).display === 'none');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.getElementById('openGraph').click()); await page.waitForSelector('#graphDialog[open]'); await page.waitForTimeout(300);
+  const graphHidden = await page.evaluate(() => getComputedStyle(document.getElementById('graphExamples')).display === 'none'); await page.keyboard.press('Escape');
+  await page.reload(); await page.waitForFunction(() => window.NotesStudio); await page.waitForTimeout(600);
+  const kept = await page.evaluate(() => document.body.dataset.mathExamples === 'off' && !document.getElementById('mathExamplesEnabled').checked);
+  await page.evaluate(() => document.getElementById('mathExamplesEnabled').click());
+  const back = await page.evaluate(() => document.body.dataset.mathExamples === 'on');
+  return hidden && graphHidden && kept && back ? pass('hidden in maths and graph, remembered after reload, back on from Settings') : fail(JSON.stringify({ hidden, graphHidden, kept, back }));
+}},
 ];

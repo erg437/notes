@@ -88,6 +88,7 @@ window.NotesReady = (async function () {
     rightAngleSnap: true,
     lineAxisLock: true,
     exactValues: true,
+    mathExamples: true,
     recognitionPreference: 'math',
     autoRecognition: false,
     pdfTextSelect: false,
@@ -225,6 +226,8 @@ window.NotesReady = (async function () {
       app.rightAngleSnap = prefs.rightAngleSnap !== false;
       app.lineAxisLock = prefs.lineAxisLock !== false;
       app.exactValues = prefs.exactValues !== false;
+      app.mathExamples = prefs.mathExamples !== false;
+      applyMathExamples();
       if (['math', 'text'].includes(prefs.recognitionPreference)) app.recognitionPreference = prefs.recognitionPreference;
       app.labChoice.autoRecognition = prefs.autoRecognition === true;
       app.labChoice.pdfTextSelect = prefs.pdfTextSelect === true;
@@ -289,6 +292,7 @@ window.NotesReady = (async function () {
         rightAngleSnap: app.rightAngleSnap,
         lineAxisLock: app.lineAxisLock,
         exactValues: app.exactValues,
+        mathExamples: app.mathExamples,
         recognitionPreference: app.recognitionPreference,
         autoRecognition: app.labChoice.autoRecognition,
         pdfTextSelect: app.labChoice.pdfTextSelect,
@@ -4783,6 +4787,7 @@ window.NotesReady = (async function () {
         });
         examples.appendChild(chip);
       });
+      examples.appendChild(examplesDismiss());
     }
     inputMeta.insertBefore(examples, inputPreview);
     document.querySelector('#studyDialog .dialog-mark use')?.setAttribute('href', '#i-maths');
@@ -5248,6 +5253,7 @@ window.NotesReady = (async function () {
       });
       return chip;
     }));
+    box.appendChild(examplesDismiss());
     box.hidden = Boolean(equationInput.value.trim());
   }
   equationInput.addEventListener('input', function () { document.getElementById('equationExamples').hidden = Boolean(equationInput.value.trim()); });
@@ -5271,6 +5277,24 @@ window.NotesReady = (async function () {
     }
     equationDrafts[equationMode] = input;
     showEquationFormat(format);
+  }
+
+  // Example chips in the maths, graph and equation dialogs can be switched off from the row itself or in Settings → Maths (8.8.1).
+  function applyMathExamples() { document.body.dataset.mathExamples = app.mathExamples === false ? 'off' : 'on'; }
+  function examplesDismiss() {
+    var button = document.createElement('button');
+    button.type = 'button'; button.className = 'icon-button examples-dismiss';
+    button.setAttribute('aria-label', 'Hide examples'); button.title = 'Hide examples';
+    button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
+    button.addEventListener('click', function () {
+      var dialog = button.closest('dialog'), field = dialog && dialog.querySelector('textarea:not([hidden]), input[type="text"]:not([hidden])');
+      app.mathExamples = false;
+      applyMathExamples();
+      savePreferences();
+      showToast('Examples hidden. Turn them back on in Settings → Maths.');
+      field?.focus({ preventScroll: true });
+    });
+    return button;
   }
 
   // Plain maths input as it reads on paper, for example chips: x^2 → x², sqrt(72) → √(72), - → − (8.8).
@@ -9227,7 +9251,7 @@ window.NotesReady = (async function () {
     ['gridSnap', 'gridSnap'], ['showSnapMarker', 'showSnapMarker'],
     ['straightHighlight', 'straightHighlight'], ['rightAngleSnap', 'rightAngleSnap'], ['lineAxisLock', 'lineAxisLock'],
     ['dockOpposite', 'dockOpposite'],
-    ['highlightOverlap', 'highlightOverlap'], ['defaultAutoLock', 'defaultAutoLock'], ['exactValues', 'exactValues']];
+    ['highlightOverlap', 'highlightOverlap'], ['defaultAutoLock', 'defaultAutoLock'], ['exactValues', 'exactValues'], ['mathExamplesEnabled', 'mathExamples']];
   document.getElementById('fingerMode').addEventListener('change', function (event) {
     app.fingerMode = event.target.value; refreshSettings(); savePreferences();
   });
@@ -9250,6 +9274,7 @@ window.NotesReady = (async function () {
       }
       if (field[1] === 'highlightOverlap') { drawAll(); paintDoubleInk(); }
       if (field[1] === 'exactValues') refreshGraphReadouts();
+      if (field[1] === 'mathExamples') applyMathExamples();
       if (field[1] === 'pdfTextSelect') {
         clearPdfTextSelection();
         pdfWords.forEach(function (entry, key) { if (entry.error) pdfWords.delete(key); });
@@ -9857,6 +9882,7 @@ window.NotesReady = (async function () {
     });
     document.getElementById('graphExamples').appendChild(chip);
   });
+  document.getElementById('graphExamples').appendChild(examplesDismiss());
 
   sidebarToggle.addEventListener('click', toggleSidebar);
   window.addEventListener('beforeprint', function () {

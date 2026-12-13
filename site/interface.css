@@ -523,3 +523,11 @@
 #equationDialog .equation-editor-preview { border: 0; padding: 0; }
 #equationDialog .equation-preview-label { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); margin-bottom: var(--sp-1); }
 #equationDialog .equation-preview { border-radius: var(--r-lg, 12px); }
+
+/* 8.8.1 Example chips can be hidden from the row's × or in Settings → Maths. */
+body[data-math-examples="off"] :is(.math-examples, #graphExamples, #equationExamples) { display: none !important; }
+.examples-dismiss { width: 28px; height: 28px; min-width: 28px; min-height: 28px; margin-left: auto; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); }
+.examples-dismiss .icon { width: 14px; height: 14px; }
+#studyDialog .math-input-meta .examples-dismiss { margin-left: 0; }
+@media (hover: hover) { .examples-dismiss:hover { background: var(--hover); color: var(--ink); } }
+@media (pointer: coarse) { .examples-dismiss { width: 40px; height: 40px; min-width: 40px; min-height: 40px; } }

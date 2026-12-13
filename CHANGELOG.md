@@ -4,6 +4,14 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.8.1 (13 Dec 2026) · hide the example chips
+### Added
+- **A way to switch off the example chips.**
+  - New `mathExamples` preference, on by default and saved with the other preferences. `applyMathExamples` sets `body[data-math-examples]`, and when it is `off` one CSS rule hides `.math-examples`, `#graphExamples` and `#equationExamples`.
+  - New `examplesDismiss()` adds an × button ("Hide examples", 40 px on touch screens) to the end of each example row. It turns the preference off, saves it, shows a toast that points to Settings, and returns focus to the input.
+  - New "Show examples to try" switch (`#mathExamplesEnabled`) in Settings → Maths.
+- **Tests.** New check MD5 in `tests/browser/t22-maths-ui.mjs`: the × hides the examples in the maths and graph dialogs, the choice survives a reload, and Settings turns them back on.
+
 ## 8.8 (13 Dec 2026) · clearer maths dialogs, smooth colour fills and a steadier PDF pinch
 ### Changed
 - **Maths actions (`openMathActions` in `site/editor.js`).**
