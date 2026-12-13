@@ -72,7 +72,7 @@
       document.querySelector('.app-shell').inert = true;
       gallery.hidden = false;
       document.title = '_notes · Your notebooks';
-      render();
+      render({arriving: true});   // the shelf was hidden, so there are no old positions to move cards from (8.6)
       syncAddress(!quiet);
       if (departure) gallery.scrollTop = departure.scroll;
       const button = note?.id === departure?.id &&
@@ -256,10 +256,10 @@
       [...folders.children].forEach((row, i) => row.firstElementChild.setAttribute('aria-pressed',
         String(galleryState.view === 'folder' && galleryState.folder === folderNames[i])));
     }
-    function render(){
+    function render(options={}){
       if(!isHome())return;
       const state=galleryState; const area=$('shelfItems'), trash=state.view==='trash';
-      const motion=window.NotesMotion;
+      const motion=options.arriving?null:window.NotesMotion;
       const before=motion?.capture(area, '[data-shelf-id]', 'shelfId');
       const recentBefore=motion?.capture($('continueItems'), '[data-shelf-id]', 'shelfId');
       $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];

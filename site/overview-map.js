@@ -166,20 +166,26 @@
       });
     }
 
-    function moveTo(event) {
+    function moveTo(event, glide) {
       if (!map) return;
       const rect = body.getBoundingClientRect();
       const wx = (event.clientX - rect.left - map.ox) / map.scale, wy = (event.clientY - rect.top - map.oy) / map.scale;
-      api.centre(wx, wy);
+      api.centre(wx, wy, glide);
     }
     body.addEventListener('pointerdown', event => {
       if (event.button > 0) return;
-      event.preventDefault(); dragging = true; frozen = map;   // the picture holds still while the view is dragged
+      event.preventDefault(); dragging = { x: event.clientX, y: event.clientY, moved: false }; frozen = map;   // the picture holds still while the view is dragged
       body.setPointerCapture(event.pointerId); body.focus({ preventScroll: true });
       root.classList.add('is-dragging');
+      moveTo(event, true);   // a tap glides there; dragging afterwards follows the finger
+    });
+    body.addEventListener('pointermove', event => {
+      if (!dragging) return;
+      // A tap's small wobble leaves the glide running; a real drag follows the finger.
+      if (!dragging.moved && Math.hypot(event.clientX - dragging.x, event.clientY - dragging.y) < 5) return;
+      dragging.moved = true;
       moveTo(event);
     });
-    body.addEventListener('pointermove', event => { if (dragging) moveTo(event); });
     const stop = () => { dragging = false; frozen = null; root.classList.remove('is-dragging'); update(); };
     body.addEventListener('pointerup', stop); body.addEventListener('pointercancel', stop); body.addEventListener('lostpointercapture', stop);
     body.addEventListener('keydown', event => {
@@ -187,7 +193,7 @@
       if (!step) return;
       event.preventDefault();
       const cam = api.camera(), size = api.viewport();
-      api.centre(cam.x + size.w / cam.zoom / 2 + step[0] * size.w / cam.zoom * .25, cam.y + size.h / cam.zoom / 2 + step[1] * size.h / cam.zoom * .25);
+      api.centre(cam.x + size.w / cam.zoom / 2 + step[0] * size.w / cam.zoom * .25, cam.y + size.h / cam.zoom / 2 + step[1] * size.h / cam.zoom * .25, true);
     });
     window.addEventListener('resize', update);
     // A palette change sets the page's colours on the root element; repaint the picture so its ink follows the paper (5.42.2).

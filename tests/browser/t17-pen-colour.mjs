@@ -77,7 +77,7 @@ export default [
   await openApp(page,base);await openFirst(page);await page.locator('#toolbarPosition').evaluate(e=>{e.value='left';e.dispatchEvent(new Event('change',{bubbles:true}));});
   await tool(page,'pen');await page.waitForTimeout(500);await page.locator('#floatingTools .nt-tool[data-slot="erase"]').evaluate(e=>e.click());await page.waitForTimeout(90);
   const slider=page.locator('#eraserSize');await slider.waitFor();const r=await slider.boundingBox(),cdp=await page.context().newCDPSession(page);
-  const rtl=await slider.evaluate(e=>getComputedStyle(e).direction==='rtl'),x=r.x+r.width/2,from=rtl?r.y+r.height-4:r.y+4,to=rtl?r.y+4:r.y+r.height-4;
+  const rtl=await slider.evaluate(e=>getComputedStyle(e).direction==='rtl'),x=r.x+r.width/2,from=r.y+r.height/2,to=rtl?r.y+4:r.y+r.height-4;
   await penEvent(cdp,'mouseMoved',x,from,0);await penEvent(cdp,'mousePressed',x,from,1);
   const rect=()=>page.locator('#activeToolDock').evaluate(e=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height];});
   const held=await rect();await page.waitForTimeout(120);const still=await rect();

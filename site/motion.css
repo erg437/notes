@@ -73,6 +73,16 @@
     }
   }
 
+  /* The toolbar fades out of the way of the Pages panel and back (8.6). */
+  :root:not([data-motion="off"]) .workspace > #floatingTools {
+    transition: opacity var(--dur-2) var(--ease-out), visibility var(--dur-2);
+  }
+  :root:not([data-motion="off"]) .workspace[data-split]:has(> #pageRail:not([hidden])) > #floatingTools,
+  :root:not([data-motion="off"]) .workspace:has(> #pageRail:not([hidden])) > #floatingTools[data-position="left"] { opacity: 0; }
+  @media (max-width: 649px) {
+    :root:not([data-motion="off"]) .workspace:has(> #pageRail:not([hidden])) > #floatingTools { opacity: 0; }
+  }
+
   #toast {
     opacity: 0;
     visibility: hidden;

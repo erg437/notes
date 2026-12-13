@@ -4,6 +4,23 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.6 (13 Dec 2026) · smoother zoom, gentler changes and a lighter interface
+### Improved
+- **Camera glides.** The zoom buttons, the zoom reset, Fit, jumping to an object and tapping or arrow-keying the overview map glide over 280 ms (easeOutQuart; the view centre moves linearly and zoom on a log scale) instead of jumping (`glideCamera` in editor.js). Repeated presses build on the glide's target, so three presses still land on 195%. Pointer, wheel, touch and key input outside the zoom controls stops a glide. Dragging the overview still follows the finger directly once it moves 5 px.
+- **Paged zoom glides.** On paged notebooks the zoom buttons preview the zoom with `liveZoomBy` over 240 ms and then settle into the real layout through `settleLiveZoom`, so the page keeps its sharp layout afterwards.
+- **Objects enter and leave.** Objects added to the open notebook fade and scale in (200 ms); removed ones fade out (150 ms) and are then removed. Opening or switching notebooks, printing and re-rendering a changed object show them at once. At most 24 animate at a time.
+- **Guide tabs and toolbar.** A Guide section revealed by its tab settles in with `NotesMotion.reveal`. The floating toolbar fades instead of vanishing when the Pages panel hides it.
+### Performance
+- `NotesMotion.surface` adds corner-radius keyframes and the children's counter-scale only when a surface changes shape by more than 4%. Surfaces that only appear, move or barely resize animate their transform alone, which the compositor runs. Measured at 4× CPU throttling: opening and closing panels went from four long tasks (252 ms in total) to none, and the settings dialog from 225 ms to 161 ms of long tasks.
+- `NotesMotion.capture` and `reveal` use `checkVisibility()` instead of `getClientRects()`, so they no longer force a layout halfway through the caller's DOM changes. Returning to the Library skips a card capture that could not be used.
+- `placeSideDock` reads every size before it writes, and only writes the dock position when it changed.
+### Fixed
+- A held surface (a slider pressed with the pen) kept springing until the next frame, because `Animation.pause()` only takes effect then. Setting `currentTime` now completes the pause at once.
+- The page-turn glide, the camera glide, the paged zoom glide and the book turn computed progress from a requestAnimationFrame time that can be earlier than the start time, so their first frame could step slightly backwards. Progress is clamped at zero.
+### Checks
+- New `tests/browser/t20-motion-glide.mjs`: MG1 canvas zoom glide, compounding and reset (rising and falling only); MG2 paged zoom glide settles to 125% with no preview transform; MG3 object entry, undo exit and none on open; MG4 Guide tab motion. Each also checks that reduced motion is immediate.
+- PC4 presses the middle of the slider. Pressing 4 px from its end, measured while the dock was still springing, could land on the menu around it, so the check passed or failed by timing.
+
 ## 8.5.4 (11 Dec 2026) · steadier touch gestures and clean page corners
 ### Fixed
 - A two-finger pan on the infinite canvas could repeatedly change zoom as finger spacing varied slightly. Native touch gestures now read both contacts from one sample and distinguish panning from intentional zooming. The camera keeps its world anchor beneath the moving midpoint, including when a pan becomes a pinch. Selected-content takeover, zoom-limit reversal and the adaptive background are preserved.

@@ -7,6 +7,9 @@
   const rangeContacts = new Map(), heldSurfaces = new Map();
   const easing = 'cubic-bezier(.23, 1, .32, 1)';
   const enabled = () => !preference.matches && document.documentElement.dataset.motion !== 'off';
+  // Whether an element is rendered, from style alone: unlike getClientRects() this never forces a layout in the middle of
+  // the caller's DOM changes (8.6).
+  const rendered = element => element.checkVisibility ? element.checkVisibility() : element.getClientRects().length > 0;
 
   function stopAll() {
     for (const animation of active.values()) animation.cancel();
@@ -27,7 +30,7 @@
   }
 
   function capture(container, selector, key) {
-    if (!enabled() || !container?.getClientRects().length) return null;
+    if (!enabled() || !container || !rendered(container)) return null;
     const positions = new Map();
     for (const element of container.querySelectorAll(selector)) {
       const rect = element.getBoundingClientRect();
@@ -97,23 +100,33 @@
       surfaces.set(element, {from: to, to, velocity: [0, 0, 0, 0], key, visible: true, animations: []});
       return;
     }
-    const frames = [], counter = [], radius = parseFloat(style.borderTopLeftRadius) || 0;
+    const samples = [], radius = parseFloat(style.borderTopLeftRadius) || 0;
+    let stretch = 0;
     for (let ms = 0; ms <= duration; ms += 16) {
       const value = origin.map((start, i) => ms === duration ? to[i] : spring(start, to[i], velocity[i], ms / 1000)[0]);
       const sx = Math.max(1, value[2]) / to[2], sy = Math.max(1, value[3]) / to[3];
-      frames.push({offset: ms / duration, transform: `translate(${value[0] - to[0] - ox * (1 - sx)}px, ${value[1] - to[1] - oy * (1 - sy)}px) scale(${sx}, ${sy})`,
-        transformOrigin: style.transformOrigin, borderRadius: `${radius / sx}px / ${radius / sy}px`});
-      counter.push({offset: ms / duration, scale: `${1 / sx} ${1 / sy}`, transformOrigin: '0 0'});
+      stretch = Math.max(stretch, Math.abs(1 - sx), Math.abs(1 - sy));
+      samples.push({ms, value, sx, sy});
     }
+    // Only a surface that visibly changes shape needs its corners and contents corrected while it scales. Corner radius and
+    // the contents' counter-scale run on the main thread every frame, so a surface that only appears, moves or barely
+    // resizes animates its transform alone, which the compositor runs by itself (8.6).
+    const reshapes = stretch > .04;
+    const frames = samples.map(({ms, value, sx, sy}) => Object.assign({offset: ms / duration,
+      transform: `translate(${value[0] - to[0] - ox * (1 - sx)}px, ${value[1] - to[1] - oy * (1 - sy)}px) scale(${sx}, ${sy})`,
+      transformOrigin: style.transformOrigin}, reshapes && radius ? {borderRadius: `${radius / sx}px / ${radius / sy}px`} : {}));
     const animation = element.animate(frames, {duration, easing: 'linear'});
     const animations = [animation];
-    for (const child of element.children) {
-      if (!child.hidden && child.getClientRects().length) animations.push(child.animate(counter, {duration, easing: 'linear'}));
-      if (animations.length >= 17) break;
+    if (reshapes) {
+      const counter = samples.map(({ms, sx, sy}) => ({offset: ms / duration, scale: `${1 / sx} ${1 / sy}`, transformOrigin: '0 0'}));
+      for (const child of element.children) {
+        if (!child.hidden && child.getClientRects().length) animations.push(child.animate(counter, {duration, easing: 'linear'}));
+        if (animations.length >= 17) break;
+      }
     }
     const record = {from: origin, to, velocity, key, visible: true, animations};
     surfaces.set(element, record);
-    if (heldSurfaces.has(element)) animations.forEach(item => item.pause());
+    if (heldSurfaces.has(element)) animations.forEach(hold);
     animation.onfinish = () => {
       if (surfaces.get(element) !== record) return;
       animations.forEach(item => item.cancel());
@@ -122,6 +135,10 @@
       settled?.();
     };
   }
+
+  // pause() only takes effect at the next frame, so a busy frame let a held surface keep springing under the pen. Setting the
+  // time completes the pause at once (8.6).
+  function hold(animation) { animation.pause(); animation.currentTime = animation.currentTime; }
 
   function releaseRange(id) {
     const elements = rangeContacts.get(id);
@@ -143,7 +160,7 @@
     for (let element = event.target.closest('.motion-surface'); element; element = element.parentElement?.closest('.motion-surface')) {
       if (!surfaces.has(element)) continue;
       const contacts = heldSurfaces.get(element) || new Set(); contacts.add(event.pointerId); heldSurfaces.set(element, contacts);
-      surfaces.get(element).animations.forEach(animation => animation.pause()); elements.push(element);
+      surfaces.get(element).animations.forEach(hold); elements.push(element);
     }
     if (elements.length) rangeContacts.set(event.pointerId, elements);
   }, true);
@@ -158,7 +175,7 @@
   }
 
   function reveal(element, distance = 6, duration = 200) {
-    if (!element || !enabled() || !element.getClientRects().length) return;
+    if (!element || !enabled() || !rendered(element)) return;
     const previous = contents.get(element), style = previous && getComputedStyle(element);
     const opacity = style ? style.opacity : 0;
     const y = style && style.transform !== 'none' ? new DOMMatrixReadOnly(style.transform).m42 : distance;

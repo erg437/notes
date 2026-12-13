@@ -2630,16 +2630,18 @@ window.NotesReady = (async function () {
   // bottom of the page.
   function placeSideDock() {
     var layer = document.getElementById('floatingTools'), dock = document.getElementById('activeToolDock');
+    // Every size is read before anything is written, so placing the options costs one layout, not three (8.6).
+    var layerW = layer.offsetWidth, layerH = layer.offsetHeight, dockW = dock.offsetWidth, dockH = dock.offsetHeight;
     if (!dock.hidden && ['left', 'right'].includes(app.toolbarPosition)) {
       var bar = layer.querySelector('.toolbar').getBoundingClientRect(), box = layer.getBoundingClientRect();
       var x = (app.toolbarPosition === 'left' ? bar.right - box.left : box.right - bar.left) + 8;
-      var y = bar.top - box.top + (bar.height - dock.offsetHeight) / 2;
-      y = Math.max(8, Math.min(box.height - dock.offsetHeight - 8, y));
-      layer.style.setProperty('--side-dock-x', x + 'px');
-      layer.style.setProperty('--side-dock-y', y + 'px');
+      var y = bar.top - box.top + (bar.height - dockH) / 2;
+      y = Math.max(8, Math.min(box.height - dockH - 8, y));
+      if (layer.style.getPropertyValue('--side-dock-x') !== x + 'px') layer.style.setProperty('--side-dock-x', x + 'px');
+      if (layer.style.getPropertyValue('--side-dock-y') !== y + 'px') layer.style.setProperty('--side-dock-y', y + 'px');
     }
-    window.NotesMotion?.surface(dock, [app.toolbarPosition, layer.offsetWidth, layer.offsetHeight,
-      dock.offsetWidth, dock.offsetHeight, layer.style.getPropertyValue('--side-dock-x'), layer.style.getPropertyValue('--side-dock-y')].join('/'), overviewMap?.update);
+    window.NotesMotion?.surface(dock, [app.toolbarPosition, layerW, layerH, dockW, dockH,
+      layer.style.getPropertyValue('--side-dock-x'), layer.style.getPropertyValue('--side-dock-y')].join('/'), overviewMap?.update);
     if (overviewMap) overviewMap.update();
   }
   var dockPlacementFrame = 0;
@@ -3648,10 +3650,25 @@ window.NotesReady = (async function () {
   }
 
   var objectElements = new Map();
+  // Objects added to or removed from the notebook that is already open (inserted, pasted, deleted, undone) fade and scale in or
+  // out (8.6). Opening a notebook, switching notebooks and re-rendering an object that changed show it at once.
+  var renderedObjectsNote = null;
+  function animateObjectEntry(element) {
+    element.animate([{ opacity: 0, scale: .94 }, { opacity: 1, scale: 1 }], { duration: 200, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+  }
+  function animateObjectExit(element) {
+    element.style.pointerEvents = 'none';
+    element.removeAttribute('data-object-id');
+    objectsLayer.appendChild(element);
+    var exit = element.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .96 }], { duration: 150, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
+    exit.onfinish = exit.oncancel = function () { element.remove(); };
+  }
   function renderObjects() {
     var note = currentNote();
     if (!note) return;
     var remaining = new Set(objectElements.keys()), typeset = [], removed = [];
+    var animate = renderedObjectsNote === note.id && boardMotionEnabled() && !app.printing && !document.hidden, entries = 0;
+    renderedObjectsNote = note.id;
     note.objects.forEach(function (object) {
       if (object.type === 'reveal') return;
       remaining.delete(object.id);
@@ -3661,15 +3678,20 @@ window.NotesReady = (async function () {
       if (record) {
         removed.push(record.element);
         record.element.replaceWith(element);
-      } else objectsLayer.appendChild(element);
+      } else {
+        objectsLayer.appendChild(element);
+        if (animate && entries++ < 24) animateObjectEntry(element);
+      }
       objectElements.set(object.id, { noteId: note.id, object: object, element: element });
       if (object.type === 'graph') updateGraphLabels(element.querySelector('.graph-plot'));
       if (['graph', 'math', 'study'].includes(object.type) || object.mixedMath) typeset.push(element);
     });
+    var exits = 0;
     remaining.forEach(function (id) {
       var record = objectElements.get(id);
       removed.push(record.element);
-      record.element.remove();
+      if (animate && record.noteId === note.id && exits++ < 24) animateObjectExit(record.element);
+      else record.element.remove();
       objectElements.delete(id);
     });
     confineRenderedObjects(note);
@@ -5941,7 +5963,7 @@ window.NotesReady = (async function () {
       updatePagePosition(); drawPdfBackgrounds(); queueInkFrame();
     }
     function frame(now) {
-      var t = Math.min(1, (now - begun) / duration), eased = 1 - Math.pow(1 - t, 3);
+      var t = Math.min(1, Math.max(0, now - begun) / duration), eased = 1 - Math.pow(1 - t, 3);
       canvasScroller[axis] = start + distance * eased;
       if (t < 1) pageGlideFrame = requestAnimationFrame(frame); else settle();
     }
@@ -7750,6 +7772,7 @@ window.NotesReady = (async function () {
 
   function zoomPaper(factor, cx, cy) {
     if (!Number.isFinite(factor) || factor <= 0 || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
+    if (cameraGlide) { cancelAnimationFrame(cameraGlide.frame); cameraGlide = null; }
     var camera = app.camera, from = camera.zoom;
     var to = Math.min(8, Math.max(.1, from * factor));
     camera.x += cx / from - cx / to;
@@ -7809,19 +7832,20 @@ window.NotesReady = (async function () {
   } = paperViewport;
 
   // Overview map (5.37): a small picture of the whole infinite canvas, with the visible part outlined.
-  function centreCamera(x, y) {
-    var camera = app.camera;
-    camera.x = x - canvasScroller.clientWidth / camera.zoom / 2;
-    camera.y = y - canvasScroller.clientHeight / camera.zoom / 2;
+  function centreCamera(x, y, glide) {
+    var zoom = glide ? cameraTarget().zoom : app.camera.zoom;
+    var to = { x: x - canvasScroller.clientWidth / zoom / 2, y: y - canvasScroller.clientHeight / zoom / 2, zoom: zoom };
+    if (glide) { glideCamera(to); return; }
+    if (cameraGlide) { cancelAnimationFrame(cameraGlide.frame); cameraGlide = null; }   // dragging the overview's frame follows the finger directly
+    app.camera = to;
     cameraDirty = true;
     requestCameraUpdate();
     saveCameraAfterPan();
   }
   function fitCameraTo(box) {
-    var width = Math.max(40, box.x1 - box.x0), height = Math.max(40, box.y1 - box.y0);
-    app.camera.zoom = Math.min(8, Math.max(.1, Math.min(canvasScroller.clientWidth / (width * 1.15), canvasScroller.clientHeight / (height * 1.15))));
-    centreCamera((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
-    saveCamera();
+    var width = Math.max(40, box.x1 - box.x0), height = Math.max(40, box.y1 - box.y0), w = canvasScroller.clientWidth, h = canvasScroller.clientHeight;
+    var zoom = Math.min(8, Math.max(.1, Math.min(w / (width * 1.15), h / (height * 1.15))));
+    glideCamera({ x: (box.x0 + box.x1) / 2 - w / zoom / 2, y: (box.y0 + box.y1) / 2 - h / zoom / 2, zoom: zoom });
   }
   if (window.NotesOverviewMap) {
     overviewMap = window.NotesOverviewMap.create({
@@ -7851,11 +7875,93 @@ window.NotesReady = (async function () {
     });
   }
 
+  // Camera glide (8.6): the zoom buttons, 100%, the overview picture and "bring into view" move the infinite canvas's camera
+  // over about a quarter of a second instead of jumping. The view centre moves in a straight line and the zoom changes at an
+  // even rate on a log scale, so zooming from the centre keeps the centre still. Any touch, pen, wheel or key input stops it.
+  var cameraGlide = null;
+  function stopCameraGlide() {
+    if (!cameraGlide) return;
+    cancelAnimationFrame(cameraGlide.frame);
+    cameraGlide = null;
+    saveCamera();
+  }
+  function cameraTarget() { return cameraGlide ? cameraGlide.to : app.camera; }
+  function glideCamera(to) {
+    var w = canvasScroller.clientWidth, h = canvasScroller.clientHeight;
+    to = { x: to.x, y: to.y, zoom: Math.min(8, Math.max(.1, to.zoom)) };
+    if (cameraGlide) { cancelAnimationFrame(cameraGlide.frame); cameraGlide = null; }
+    var from = { x: app.camera.x, y: app.camera.y, zoom: app.camera.zoom };
+    var moves = Math.abs(Math.log(to.zoom / from.zoom)) > .001 || Math.hypot((to.x - from.x) * from.zoom, (to.y - from.y) * from.zoom) > .5;
+    if (!boardMotionEnabled() || !w || !moves || document.hidden) {
+      app.camera = to; cameraDirty = true; requestCameraUpdate(); saveCamera();
+      return;
+    }
+    var c0 = { x: from.x + w / from.zoom / 2, y: from.y + h / from.zoom / 2 }, c1 = { x: to.x + w / to.zoom / 2, y: to.y + h / to.zoom / 2 };
+    var glide = cameraGlide = { to: to, begun: performance.now(), duration: 280, frame: 0 };
+    function frame(now) {
+      if (cameraGlide !== glide) return;
+      if (displayMode() !== 'canvas' || document.body.classList.contains('gallery-open')) { cameraGlide = null; return; }
+      var t = Math.min(1, Math.max(0, now - glide.begun) / glide.duration), eased = 1 - Math.pow(1 - t, 4);
+      var zoom = t === 1 ? to.zoom : from.zoom * Math.pow(to.zoom / from.zoom, eased);
+      var cx = c0.x + (c1.x - c0.x) * eased, cy = c0.y + (c1.y - c0.y) * eased;
+      app.camera = t === 1 ? { x: to.x, y: to.y, zoom: to.zoom } : { x: cx - w / zoom / 2, y: cy - h / zoom / 2, zoom: zoom };
+      cameraDirty = true;
+      requestCameraUpdate();
+      if (t < 1) glide.frame = requestAnimationFrame(frame);
+      else { cameraGlide = null; saveCamera(); }
+    }
+    glide.frame = requestAnimationFrame(frame);
+  }
+  ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      if ((!cameraGlide && !pagedZoom) || event.target.closest?.('#zoomCanvasIn, #zoomCanvasOut, #resetCanvas, .overview-map')) return;
+      stopCameraGlide();
+      stopPagedZoom();
+    }, { capture: true, passive: true });
+  });
+
   function zoomFromCentre(factor, target) {
+    if (displayMode() === 'canvas' && target === undefined) {
+      // Repeated presses add up from where the glide is heading, not from where it has got to.
+      var aim = cameraTarget(), w = canvasScroller.clientWidth, h = canvasScroller.clientHeight;
+      var zoom = Math.min(8, Math.max(.1, aim.zoom * factor));
+      glideCamera({ x: aim.x + w / aim.zoom / 2 - w / zoom / 2, y: aim.y + h / aim.zoom / 2 - h / zoom / 2, zoom: zoom });
+      return;
+    }
     var rect = canvasScroller.getBoundingClientRect();
+    if (target === undefined && displayMode() !== 'canvas' && boardMotionEnabled() && !document.hidden) {
+      glidePagedZoom(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return;
+    }
+    stopPagedZoom();
     zoomAtScreen(factor, rect.left + rect.width / 2, rect.top + rect.height / 2, target);
     if (displayMode() === 'canvas') saveCamera();
     else saveSoon();
+  }
+
+  // Paged notebooks (8.6): the zoom buttons scale the page as a preview, as a pinch does, then lay it out once at the end.
+  var pagedZoom = null;
+  function glidePagedZoom(factor, x, y) {
+    var now = performance.now();
+    if (pagedZoom) { pagedZoom.from = pagedZoom.applied; pagedZoom.target *= factor; pagedZoom.begun = now; return; }
+    var glide = pagedZoom = { applied: 1, from: 1, target: factor, begun: now, frame: 0 };
+    function frame(time) {
+      if (pagedZoom !== glide) return;
+      var t = Math.min(1, Math.max(0, time - glide.begun) / 240), eased = 1 - Math.pow(1 - t, 3);
+      var want = glide.from * Math.pow(glide.target / glide.from, eased);
+      liveZoomBy(want / glide.applied, x, y);
+      glide.applied = want;
+      if (t < 1) { glide.frame = requestAnimationFrame(frame); return; }
+      pagedZoom = null;
+      settleLiveZoom();
+    }
+    glide.frame = requestAnimationFrame(frame);
+  }
+  function stopPagedZoom() {
+    if (!pagedZoom) return;
+    cancelAnimationFrame(pagedZoom.frame);
+    pagedZoom = null;
+    settleLiveZoom();
   }
 
   function bringObjectIntoView(object) {
@@ -7863,11 +7969,10 @@ window.NotesReady = (async function () {
       var point = paperPosition(object.x, object.y);
       var w = canvasScroller.clientWidth * pageScale(), h = canvasScroller.clientHeight * pageScale();
       var box = objectBounds(object);
-      if (point.x < 16 || point.x + box.w > w - 16) app.camera.x = object.x - 20;
-      if (point.y < 16 || point.y + box.h > h - 16) app.camera.y = object.y - 20;
-      cameraDirty = true;
-      requestCameraUpdate();
-      saveCamera();
+      var to = { x: app.camera.x, y: app.camera.y, zoom: app.camera.zoom };
+      if (point.x < 16 || point.x + box.w > w - 16) to.x = object.x - 20;
+      if (point.y < 16 || point.y + box.h > h - 16) to.y = object.y - 20;
+      glideCamera(to);
       return;
     }
     if(displayMode()==='spread'){
@@ -8205,6 +8310,8 @@ window.NotesReady = (async function () {
   }
 
   function stopBoardMotion() {
+    stopCameraGlide();
+    stopPagedZoom();
     stopPageGlide();
     stopGlide();
     stopWheelPan();
@@ -8320,12 +8427,8 @@ window.NotesReady = (async function () {
   document.getElementById('zoomCanvasOut').addEventListener('click', function () { zoomFromCentre(.8); });
   document.getElementById('zoomCanvasIn').addEventListener('click', function () { zoomFromCentre(1.25); });
   document.getElementById('resetCanvas').addEventListener('click', function () {
-    if (displayMode() === 'canvas') {
-      app.camera = { x: 0, y: 0, zoom: 1 };
-      cameraDirty = true;
-      requestCameraUpdate();
-      saveCamera();
-    } else zoomFromCentre(1, 1);
+    if (displayMode() === 'canvas') glideCamera({ x: 0, y: 0, zoom: 1 });
+    else zoomFromCentre(1, 1);
   });
   document.getElementById('fitPage').addEventListener('click', function () {
     var index = app.pageIndex;
@@ -9036,10 +9139,11 @@ window.NotesReady = (async function () {
   // The guide's sections are tabs: one Tab stop, arrow keys, Home and End move between them.
   function showGuideTab(button, focus) {
     guideTabs.forEach(function (tab) {
-      var active = tab === button;
+      var active = tab === button, pane = document.getElementById(tab.dataset.guide), opening = active && pane.hidden;
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
-      document.getElementById(tab.dataset.guide).hidden = !active;
+      pane.hidden = !active;
+      if (opening) window.NotesMotion?.reveal(pane, 4, 180);   // the new section settles in (8.6)
     });
     if (focus) button.focus();
   }

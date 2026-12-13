@@ -131,7 +131,7 @@
           cancel();
           return;
         }
-        const time = Math.min(1, (now - started) / duration);
+        const time = Math.min(1, Math.max(0, now - started) / duration);
         const ease = time * time * (3 - 2 * time);
         const progress = start + (destination - start) * ease;
         const lift = naturalLift(t, progress) + (startLift - naturalLift(t, start)) * (1 - ease);
