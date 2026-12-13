@@ -89,4 +89,23 @@ export default [
   const back = await page.evaluate(() => document.body.dataset.mathExamples === 'on');
   return hidden && graphHidden && kept && back ? pass('hidden in maths and graph, remembered after reload, back on from Settings') : fail(JSON.stringify({ hidden, graphHidden, kept, back }));
 }},
+{ id: 'MD6', area, name: 'Disable all prompts silences the open-area fill hint and the examples message', run: async (page, { base }) => {
+  const c = await editor(page, base);
+  await page.evaluate(() => document.getElementById('topSettings').click()); await page.waitForSelector('#settingsDialog[open]');
+  await page.locator('[data-settings="prompts"]').click(); await page.locator('#mutePrompts').check({ force: true }); await page.waitForTimeout(200);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  const toast = () => page.evaluate(() => document.getElementById('toast').classList.contains('visible') ? document.getElementById('toast').textContent : '');
+  await tool(page, 'pen'); if (!(await page.locator('#colourWheel').isVisible())) await tool(page, 'pen');
+  await page.locator('#colourWheel').click(); await page.waitForTimeout(200);
+  const sw = await page.locator('#colourDisc button[data-colour="#65915e"]').boundingBox();
+  await page.mouse.move(sw.x + 8, sw.y + 8); await page.mouse.down(); await page.mouse.move(sw.x + 30, sw.y - 30, { steps: 4 });
+  await page.mouse.move(c.x + 240, c.y + 300, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(300);
+  const fill = await toast();
+  await page.keyboard.press('Escape'); await openActions(page);
+  await page.locator('#studyBody .examples-dismiss').click(); await page.waitForTimeout(250);
+  const examples = await toast(); await page.keyboard.press('Escape');
+  // A real problem still speaks up while prompts are off.
+  await page.evaluate(() => window.NotesBackup.toast('Could not save this change.')); const problem = await toast();
+  return !fill && !examples && /Could not save/.test(problem) ? pass('no hint for the open-area drop or hidden examples; errors still show') : fail(JSON.stringify({ fill, examples, problem }));
+}},
 ];

@@ -4,6 +4,15 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 8.8.2 (13 Dec 2026) · prompts off means off
+### Fixed
+- **Guidance toasts ignored Disable all prompts.** Before this fix, `showToast` muted only the `tool` and `action` kinds, so every other message always appeared, including the open-area colour-drop hint and the new "Examples hidden" message.
+  - New kind `hint`, checked by `promptMuted(kind)`. It is silent under Disable all prompts or when Tool tips is off.
+  - 18 guidance messages are now tagged `hint`: the colour-drop hint in `ink-studio.js`, plus messages such as "select some handwriting first", "page already clear", "PDF still loading", "reading selected maths…", the crossed-out strokes note, and the reading-mode note.
+  - `studio.js` also hides a visible hint the moment prompts are turned off.
+  - Untagged messages are now reserved for real problems: saving, reading files, connection and import failures.
+- **Tests.** New check MD6 in `tests/browser/t22-maths-ui.mjs`: with all prompts off, the open-area drop and hiding the examples show nothing, while an error message still shows.
+
 ## 8.8.1 (13 Dec 2026) · hide the example chips
 ### Added
 - **A way to switch off the example chips.**

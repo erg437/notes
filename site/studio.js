@@ -394,7 +394,7 @@
       for(const id of ['mutePrompts','toolPrompts','actionPrompts'])$(id).checked=!!prefs[id];
       for(const id of ['toolPrompts','actionPrompts','pageIntroEnabled'])$(id).disabled=prefs.mutePrompts;
       document.body.classList.toggle('hide-tool-prompts',prefs.mutePrompts||!prefs.toolPrompts);
-      const toast=$('toast');if(toast.dataset.kind==='tool'&&(prefs.mutePrompts||!prefs.toolPrompts)||toast.dataset.kind==='action'&&(prefs.mutePrompts||!prefs.actionPrompts))toast.classList.remove('visible');
+      const toast=$('toast');if(['tool','hint'].includes(toast.dataset.kind)&&(prefs.mutePrompts||!prefs.toolPrompts)||toast.dataset.kind==='action'&&(prefs.mutePrompts||!prefs.actionPrompts))toast.classList.remove('visible');
       syncToolTitles();api.prompts();
     }
     for(const id of ['mutePrompts','toolPrompts','actionPrompts'])$(id).onchange=e=>{prefs[id]=e.target.checked;persist();syncPrompts();};

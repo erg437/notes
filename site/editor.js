@@ -1070,7 +1070,7 @@ window.NotesReady = (async function () {
   function extendCanvas(record) {
     var note = currentNote();
     if (note.pageHeight + PAGE_HEIGHT > trailingPageLimit(note)) {
-      if (record) showToast('There are already five blank pages at the end.');
+      if (record) showToast('There are already five blank pages at the end.', 'hint');
       return false;
     }
     if (record) checkpoint(true);
@@ -3259,7 +3259,7 @@ window.NotesReady = (async function () {
   function addImageFile(file) {
     if (!file) return;
     if (!file.type || file.type.indexOf('image/') !== 0) {
-      showToast('Choose an image file.');
+      showToast('Choose an image file.', 'hint');
       return;
     }
     if (file.size > 25000000) {
@@ -3285,7 +3285,7 @@ window.NotesReady = (async function () {
       var note = app.notes.find(function (item) { return item.id === targetNoteId; });
       if (!note) return;
       if (!currentNote() || currentNote().id !== targetNoteId) {
-        showToast('Image not added. Open the picker from the notebook you want it in.');
+        showToast('Image not added. Open the picker from the notebook you want it in.', 'hint');
         return;
       }
       var noteId = targetNoteId;
@@ -5208,8 +5208,14 @@ window.NotesReady = (async function () {
     saveSoon(note);
   }
 
+  // Kinds: 'tool' and 'hint' (guidance such as "select some handwriting first") follow Tool tips, 'action' follows Action
+  // confirmations, and all three stay silent under Disable all prompts. Untagged messages are problems you need to know about (8.8.2).
+  function promptMuted(kind) {
+    if (kind !== 'tool' && kind !== 'hint' && kind !== 'action') return false;
+    return studioPrefs.mutePrompts || (kind === 'action' ? !studioPrefs.actionPrompts : !studioPrefs.toolPrompts);
+  }
   function showToast(message, kind) {
-    if ((kind === 'tool' || kind === 'action') && (studioPrefs.mutePrompts || (kind === 'tool' ? !studioPrefs.toolPrompts : !studioPrefs.actionPrompts))) return;
+    if (promptMuted(kind)) return;
     var toast = document.getElementById('toast');
     toast.textContent = message;
     toast.dataset.kind=kind || 'status';toast.classList.add('visible');
@@ -5291,7 +5297,7 @@ window.NotesReady = (async function () {
       app.mathExamples = false;
       applyMathExamples();
       savePreferences();
-      showToast('Examples hidden. Turn them back on in Settings → Maths.');
+      showToast('Examples hidden. Turn them back on in Settings → Maths.', 'hint');
       field?.focus({ preventScroll: true });
     });
     return button;
@@ -5513,7 +5519,7 @@ window.NotesReady = (async function () {
       return middleY >= start && middleY < end;
     }
     if (!note.strokes.some(strokeInPage) && !note.objects.some(inPage)) {
-      showToast('This page is already clear.');
+      showToast('This page is already clear.', 'hint');
       return;
     }
     if (!await confirmAction('Clear page ' + (pageIndex + 1) + '?', 'Everything on this page is removed. Undo brings it back.', 'Clear page')) return;
@@ -5706,11 +5712,11 @@ window.NotesReady = (async function () {
   async function importPdfFile(file, options) {
     if (!file) return;
     if (!window.pdfjsLib) {
-      showToast('PDF tools are still loading. Try again in a moment.');
+      showToast('PDF tools are still loading. Try again in a moment.', 'hint');
       return;
     }
     var importButton = document.getElementById('importPdf');
-    if (importButton.disabled) { showToast('A PDF is already being imported.'); return; }
+    if (importButton.disabled) { showToast('A PDF is already being imported.', 'hint'); return; }
     options = options || {};
     var target = options.into, first = options.at || 0;
     importButton.disabled = true;
@@ -6932,7 +6938,7 @@ window.NotesReady = (async function () {
   function markReviewSelection() {
     var rect = app.selection.rect;
     if (!rect || !app.selection.strokeIds.length && !app.selection.objectIds.length) {
-      showToast('Select a line of working first.');
+      showToast('Select a line of working first.', 'hint');
       return;
     }
     var note = currentNote();
@@ -7506,7 +7512,7 @@ window.NotesReady = (async function () {
     convertPdfSource.textContent = isPdf ? inkDraft.readings.text.value : '';
     convertDialog.showModal();
     showInkMode();
-    if (inkDraft.ignoredCount) showToast('Left out ' + inkDraft.ignoredCount + ' crossed-out ' + (inkDraft.ignoredCount === 1 ? 'stroke' : 'strokes') + '.');
+    if (inkDraft.ignoredCount) showToast('Left out ' + inkDraft.ignoredCount + ' crossed-out ' + (inkDraft.ignoredCount === 1 ? 'stroke' : 'strokes') + '.', 'hint');
     document.querySelector('[data-convert-mode="' + convertMode + '"]').focus({ preventScroll: true });
   }
 
@@ -7566,7 +7572,7 @@ window.NotesReady = (async function () {
   function startQuickReading(draft) {
     draft.quick=true;
     draft.originalStrokes=currentNote().strokes;draft.originalObjects=currentNote().objects;
-    showToast(convertMode === 'math' ? 'Reading selected maths…' : 'Reading selected text…');
+    showToast(convertMode === 'math' ? 'Reading selected maths…' : 'Reading selected text…', 'hint');
     return recogniseSelectedInk(false);
   }
 
@@ -7575,7 +7581,7 @@ window.NotesReady = (async function () {
     var pdf = selectedPdfText();
     if (pdf) { openPdfConversion(pdf, forcedMode); return; }
     var allStrokes = conversionStrokes();
-    if (!allStrokes.length) { showToast('Select or lasso some handwriting first.'); return; }
+    if (!allStrokes.length) { showToast('Select or lasso some handwriting first.', 'hint'); return; }
     var split = splitCorrections(allStrokes), strokes = split.kept;
     var bounds = strokes.map(strokeBounds);
     var x = Math.min(...bounds.map(function (box) { return box.x; }));
@@ -7583,7 +7589,7 @@ window.NotesReady = (async function () {
     var w = Math.max(...bounds.map(function (box) { return box.x + box.w; })) - x;
     var h = Math.max(...bounds.map(function (box) { return box.y + box.h; })) - y;
     if (h > PAGE_HEIGHT || w > PAGE_WIDTH * 3) {
-      showToast('Select a smaller area of handwriting to convert.');
+      showToast('Select a smaller area of handwriting to convert.', 'hint');
       return;
     }
     function reading(output) { return { value: '', candidates: [], started: false, running: false, edited: false, output: output }; }
@@ -7781,7 +7787,7 @@ window.NotesReady = (async function () {
       reading.retried = alternate || draft.justEquals;
       if (draft.quick && live()) {
         if (draft.originalStrokes!==currentNote().strokes || draft.originalObjects!==currentNote().objects) {
-          showToast('The page changed. Select the writing again.');return;
+          showToast('The page changed. Select the writing again.', 'hint');return;
         }
         convertResult.value=reading.value;
         insertConvertedInk(false,true);showToast(draft.source==='pdf'?'Converted PDF selection inserted.':'Handwriting replaced · Undo to restore.','action');
@@ -9659,8 +9665,8 @@ window.NotesReady = (async function () {
     var files = Array.from(event.dataTransfer.files).filter(function (file) {
       return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     });
-    if (!files.length) { showToast('Drop a PDF file to insert pages.'); return; }
-    if (displayMode() === 'canvas') { showToast('Open a notebook with pages to insert PDF pages.'); return; }
+    if (!files.length) { showToast('Drop a PDF file to insert pages.', 'hint'); return; }
+    if (displayMode() === 'canvas') { showToast('Open a notebook with pages to insert PDF pages.', 'hint'); return; }
     var note = currentNote(), index = app.pageIndex;
     for (var file of files) {
       var before = Object.keys(note.pdfPages).length;
@@ -9700,7 +9706,7 @@ window.NotesReady = (async function () {
     if (app.drawerOpen) setDrawerOpen(false);
     // PDF pages load on demand as you scroll; printing needs all of them ready first, or they print blank.
     if (lastPdfPage(note)) {
-      showToast('Preparing the PDF pages…');
+      showToast('Preparing the PDF pages…', 'hint');
       var notReady = await loadAllPdfPages(note);
       if (notReady) showToast(notReady + (notReady === 1 ? ' page' : ' pages') + ' of this PDF could not be prepared and may print blank. Close other tabs and try again.');
     }
@@ -10075,7 +10081,7 @@ window.NotesReady = (async function () {
     refreshToolDocks(); updatePlacement(); savePreferences();
   }
   function runWorkspaceAction(id) {
-    if (app.readOnly && !['pagePosition','topSettings','openGuide','scroll','fitPage','showPages','readingMode','returnGallery','openDoubleNote'].includes(id)) { showToast('You’re reading. Choose Edit to make changes.'); return; }
+    if (app.readOnly && !['pagePosition','topSettings','openGuide','scroll','fitPage','showPages','readingMode','returnGallery','openDoubleNote'].includes(id)) { showToast('You’re reading. Choose Edit to make changes.', 'hint'); return; }
     if(id==='studioSticky'){previewPlacement('Sticky note',230,150,app.selection.rect,function(pos){openTextEditor(null,Object.assign({w:230,sticky:studioPrefs.sticky},pos));});return;}
     if(id==='studioLaser'){setTool('laser');return;}
     if (['pen', 'highlighter', 'text', 'select', 'scroll', 'stroke-eraser'].includes(id)) { setTool(id); return; }
