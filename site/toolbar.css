@@ -250,40 +250,25 @@
 
   #floatingTools #selectionStudyActions { display: flex; gap: var(--sp-1); }
   #floatingTools #selectionStudyActions .dock-command {
-    min-height: var(--ctl-md);
-    padding-inline: var(--sp-2);
+    min-height: var(--ctl-sm);
     background: var(--iris-soft);
     color: var(--iris);
   }
   #floatingTools #selectionStudyActions .dock-command:hover { background: var(--hover); color: var(--ink); }
-  #floatingTools:not([data-position="left"], [data-position="right"]) #selectionStudyActions { order: -1; }
+
+  /* Keep both orientations the same size as the other tool options. */
+  #floatingTools:is([data-position="top"], [data-position="bottom"]) #selectionStudyActions { order: -1; }
+  #floatingTools:is([data-position="top"], [data-position="bottom"]) #selectionStudyActions .dock-command > span {
+    position: static;
+    clip-path: none;
+  }
   #floatingTools:is([data-position="left"], [data-position="right"]) #selectionStudyActions {
     width: 100%;
+    align-items: center;
     flex-direction: column;
+    gap: 2px;
     border-top: 1px solid var(--line);
-    padding-top: var(--sp-2);
-  }
-  #floatingTools:is([data-position="left"], [data-position="right"]) #selectionStudyActions .dock-command {
-    display: flex;
-    width: auto;
-    height: auto;
-    justify-content: flex-start;
-  }
-  #floatingTools #selectionStudyActions .dock-command > span {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-    overflow: visible;
-  }
-  @media (max-width: 560px) {
-    #floatingTools:is([data-position="top"], [data-position="bottom"]) #activeToolDock:has(#selectMenu:not([hidden]) #selectionStudyActions:not([hidden])) {
-      max-height: none;
-    }
-    #floatingTools:is([data-position="top"], [data-position="bottom"]) #selectMenu:has(#selectionStudyActions:not([hidden])) {
-      flex-wrap: wrap;
-    }
-    #floatingTools:is([data-position="top"], [data-position="bottom"]) #selectionStudyActions { flex-basis: 100%; }
+    padding-top: var(--sp-1);
   }
 }
 
