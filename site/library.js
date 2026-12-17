@@ -302,11 +302,14 @@
       const recentBefore=motion?.capture($('continueItems'), '[data-shelf-id]', 'shelfId');
       $('shelfTitle').textContent=({all:'My notebooks',pinned:'Pinned notebooks',trash:'Recently deleted',folder:state.folder})[state.view];
       $('shelfHeading').textContent=trash?'Deleted items':state.view==='all'?'All notebooks':'Notebooks';
-      $('coverShowcase').hidden=state.view!=='all'||!!$('librarySearch').value||app.notes.length>0;
       document.querySelector('.gallery-create').hidden=trash;
       renderFolders();
       document.querySelectorAll('[data-collection]').forEach(b=>b.setAttribute('aria-pressed',String(state.view===b.dataset.collection)));
       const query=$('librarySearch').value.trim(), terms=MathpadNotebook.searchTerms(query);
+      const [first] = app.notes;
+      const isStarting = !first || (app.notes.length === 1 && !first.strokes.length && !first.objects.length &&
+        !Object.keys(first.pdfPages || {}).length);
+      $('libraryWelcome').hidden = !isStarting || state.view !== 'all' || kind !== 'all' || Boolean(query) || selectingNotes;
       area.classList.toggle('list-mode',prefs.shelfList||trash);
       $('shelfSort').parentElement.hidden=trash;$('emptyTrash').hidden=!trash;
       if(trash){
@@ -341,8 +344,8 @@
       motion?.settle(area, '[data-shelf-id]', 'shelfId', before);
       motion?.settle($('continueItems'), '[data-shelf-id]', 'shelfId', recentBefore);
     }
-    function openCover(note,kind){
-      api.close();galleryState.edit=note||null;galleryState.cover=Object.assign({kind:kind||(note?art(note).className.split('jacket-')[1]:'estuary'),colour:'#a65c45'},note?.cover||{});
+    function openCover(note){
+      api.close();galleryState.edit=note||null;galleryState.cover=Object.assign({kind:note?art(note).className.split('jacket-')[1]:'estuary',colour:'#a65c45'},note?.cover||{});
       for(const [id,value] of Object.entries({coverTitle:note?api.name(note):'',coverGrid:note?.grid||'grid',coverPaper:note?.paperSize||(note?'legacy':prefs.paperSize),coverLayout:note?.layout||app.defaultLayout,coverColour:galleryState.cover.colour||'#a65c45'}))$(id).value=value;
       const used=!!note&&(note.strokes.length||note.objects.length||Object.keys(note.pdfPages||{}).length);
       $('coverPaper').disabled=!!used; $('coverPaper').title=used?'Paper size is fixed once a notebook contains work.':'';
@@ -384,14 +387,19 @@
       if(!edit){app.notes.unshift(n);openNote(n);}else if(n===api.current())api.redrawCurrent();
       api.save(n);render();};
     for(const [id,label] of Object.entries(sizes)){for(const field of ['coverPaper','defaultPaperSize'])$(field).add(new Option(label,id));}
-    for(const id of Object.keys(covers).filter(k=>k!=='solid')){
-      const cover=button(covers[id],()=>openCover(null,id),null,'edition-sample');
-      cover.prepend(art({cover:{kind:id}}));$('coverSamples').append(cover);
+    function openSample() {
+      if ($('guideDialog').open) $('guideDialog').close();
+      const note = api.makeSample();
+      app.notes.unshift(note);
+      openNote(note);
+      api.save(note);
     }
+    $('openSampleNotebook').onclick = openSample;
+    $('openSampleFromGuide').onclick = openSample;
     document.querySelectorAll('[data-collection]').forEach(b=>b.onclick=()=>switchView(b.dataset.collection));
     $('homeWordmark').onclick=e=>{e.preventDefault();switchView('all');};$('returnGallery').onclick=home;
     $('gallerySettings').onclick=api.settings;$('galleryGuide').onclick=()=>{$('openGuide').click();document.querySelector('[data-guide*="ersion" i]')?.click();};
-    $('galleryNewFolder').onclick=()=>api.folder();$('galleryNew').onclick=()=>openCover(null);$('browseCovers').onclick=()=>openCover(null);
+    $('galleryNewFolder').onclick=()=>api.folder();$('galleryNew').onclick=()=>openCover(null);
     $('galleryImport').onclick=()=>$('importPdf').click();$('changeCover').onclick=()=>openCover(api.menuNote());
     // Narrow screens cannot fit the full placeholder, so it shortens rather than being cut off.
     const narrow=matchMedia('(max-width: 560px)'), placeholder=()=>{$('librarySearch').placeholder=narrow.matches?'Search':'Search notebooks';};
