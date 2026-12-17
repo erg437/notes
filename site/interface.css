@@ -13,6 +13,32 @@
   }
   .library-navigation { top: calc(var(--library-mast-height) + var(--sp-4)); }
   .gallery-mast h1 { overflow-wrap: anywhere; }
+  .library-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-5);
+    padding: clamp(20px, 3.2vw, 44px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    background: var(--panel);
+  }
+  .welcome-copy h2 {
+    margin: 0;
+    font: 400 clamp(1.85rem, 3.5vw, 3.2rem)/1.05 var(--font-title);
+    letter-spacing: -.04em;
+    text-wrap: balance;
+  }
+  .welcome-copy p { max-width: 43ch; margin: var(--sp-3) 0 var(--sp-4); color: var(--muted); }
+  .welcome-copy .folio-button { min-height: var(--ctl-md); color: var(--iris); }
+  .welcome-copy .welcome-storage { margin: var(--sp-4) 0 0; color: var(--quiet); font-size: var(--fs-xs); }
+  .welcome-cover { width: clamp(84px, 11vw, 146px); }
+  .welcome-cover .book-art { transform: rotate(5deg); }
+  @media (max-width: 520px) {
+    .library-welcome { gap: var(--sp-3); }
+    .welcome-cover { display: none; }
+    .library-welcome { grid-template-columns: minmax(0, 1fr); }
+  }
   .version-chip.has-update span::after {
     content: '';
     display: inline-block;
@@ -75,7 +101,22 @@
   }
   .notebook-mast .notebook-breadcrumb { padding-inline-start: var(--sp-1); }
   .notebook-mast .notebook-breadcrumb .save-dot { flex: none; }
-  .notebook-mast #saveStatus { flex: 0 1 auto; }
+  .notebook-mast #openSaveSettings {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+    min-height: 24px;
+    padding: 0 var(--sp-1);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    pointer-events: auto;
+  }
+  .notebook-mast #openSaveSettings:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }
+  .notebook-mast #openSaveSettings .icon { flex: none; width: 10px; height: 10px; }
   .notebook-mast .book-navigation {
     padding: 2px;
     border-color: transparent;

@@ -4,6 +4,15 @@ All notable changes to _notes. Each entry says what changed and why, grouped und
 
 **Version numbers.** A whole number marks a big release (8.0), a second number a smaller one (8.1) and a third a tiny fix (8.1.1). Releases 1.0 to 5.3.6 already followed this. From 5.4 to 5.44.2 the first number never went up; those releases were renumbered 6.0 to 8.2 in 8.3, and `docs/VERSIONS.md` lists every old number beside its new one.
 
+## 9.1 (17 Dec 2026) · a sample notebook and maths shortcuts
+
+### Improved
+
+- The Library offers an editable worked example with handwriting, an equation and an interactive graph. Open a fresh copy at any time from the Guide.
+- Select handwriting to open the conversion preview directly in maths mode. Select an equation to plot it or go straight to differentiation.
+- Toolbar dividers make the tool groups easier to scan. The selected tool has an outline as well as a tint. On narrow screens, More stays within reach and Import PDF keeps its label.
+- Select the save status to open the Account settings for local storage, backups and Drive sync.
+
 ## 9.0 (14 Dec 2026) · saved pens, searchable pages and calculus
 
 ### Improved

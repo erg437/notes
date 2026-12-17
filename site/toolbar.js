@@ -218,7 +218,7 @@
       dock.replaceChildren(tools, divider, pinned, customise);
     }
     function fittingToolCount(count) {
-      const vertical = ['left', 'right'].includes(app.toolbarPosition);
+      const vertical = ['left', 'right'].includes(floating.dataset.position);
       const size = vertical ? tools.clientHeight : tools.clientWidth;
       const contents = vertical ? tools.scrollHeight : tools.scrollWidth;
       if (contents <= size + 1) return count;
@@ -525,7 +525,8 @@
     });
 
     /* ---------- housekeeping ---------- */
-    let seenSize = '', seenPosition = floating.dataset.position;
+    const layout = () => [floating.dataset.position, floating.dataset.labels, floating.dataset.folded].join(':');
+    let seenSize = '', seenLayout = layout(), inLibrary = document.body.classList.contains('gallery-open');
     new ResizeObserver(() => {
       const size = floating.clientWidth + 'x' + floating.clientHeight;
       if (size === seenSize) return;
@@ -533,12 +534,20 @@
       if (editing) placeTray(); else if (!draft) render();
     }).observe(floating);
     new MutationObserver(() => {
-      if (floating.dataset.position === seenPosition) return;
-      seenPosition = floating.dataset.position;
+      const next = layout();
+      if (next === seenLayout) return;
+      seenLayout = next;
       if (editing) placeTray(); else render();
-    }).observe(floating, {attributes: true, attributeFilter: ['data-position']});
-    new MutationObserver(() => { if (editing && document.body.classList.contains('gallery-open')) exit(); })
-      .observe(document.body, {attributes: true, attributeFilter: ['class']});
+    }).observe(floating, {attributes: true, attributeFilter: ['data-position', 'data-labels', 'data-folded']});
+    new MutationObserver(() => {
+      const home = document.body.classList.contains('gallery-open');
+      if (home === inLibrary) return;
+      inLibrary = home;
+      if (home && editing) exit();
+      // Opening a notebook may leave the workspace the same size as it was behind the Library.
+      // Refit the visible bar so More is reachable even if ResizeObserver has nothing to report.
+      if (!home && !editing) render();
+    }).observe(document.body, {attributes: true, attributeFilter: ['class']});
     document.addEventListener('pointerdown', e => {
       if (!editing || e.target.closest('.nt-bar, .nt-tray, .nt-ghost')) return;
       e.preventDefault(); e.stopPropagation();

@@ -200,6 +200,41 @@ window.NotesReady = (async function () {
     };
   }
 
+  function makeSampleNote() {
+    var note = makeNote('A quadratic in three forms');
+    var latex = 'y = x^2 - 4';
+    var text = (y, value, style = 'body') => ({
+      id: makeId(), type: 'text', x: 62, y: y, w: 665, text: value,
+      textStyle: style, font: style === 'title' ? 'notebook-display' : 'notebook-sans', fontSize: 24
+    });
+    var equation = { id: makeId(), type: 'math', x: 62, y: 302, latex: latex, expression: latex };
+    Object.assign(note, {
+      cover: { kind: 'orrery' }, layout: 'vertical', paperSize: 'a4', pageHeight: 1100,
+      pageOptions: { 0: { title: 'A quadratic in three forms' } },
+      objects: [
+        text(48, 'A quadratic in three forms', 'title'),
+        text(108, 'Select the handwriting above the equation, then choose Read as maths to see how it converts.'),
+        equation,
+        text(365, 'Select the equation and try Differentiate. On the graph, tap or hover over the curve to inspect a point.'),
+        { id: makeId(), type: 'graph', x: 62, y: 465, w: 620, h: 342, sourceEquationId: equation.id,
+          spec: graphDefaults({ expression: 'x^2 - 4', xMin: -4, xMax: 4, yMin: -5, yMax: 7 }) }
+      ]
+    });
+    // Individual strokes make the example selectable and editable just like real writing.
+    note.strokes = [
+      [[0, 7], [6, 22], [13, 26], [22, 8]], [[22, 8], [18, 23], [11, 41], [5, 45]],
+      [[41, 14], [65, 13]], [[41, 24], [65, 23]],
+      [[85, 8], [106, 30]], [[106, 8], [85, 30]],
+      [[117, -1], [122, -6], [130, -5], [132, 0], [129, 5], [118, 14], [134, 14]],
+      [[151, 20], [173, 19]], [[198, 5], [184, 24], [209, 24]], [[201, 5], [201, 35]]
+    ].map((points, index) => ({
+      id: makeId(), inkOrder: index + 1, mode: 'pen', color: '#272e46', width: 4,
+      points: points.map(([x, y]) => ({ x: x + 64, y: y + 208, pressure: .5 }))
+    }));
+    note.nextInkOrder = note.strokes.length + 1;
+    return note;
+  }
+
   function readPreferences() {
     try {
       var prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
@@ -1844,7 +1879,11 @@ window.NotesReady = (async function () {
     document.getElementById('quickInk').hidden = !ink && !hasPdfText;
     pdfCopy.hidden = !hasPdfText;
     document.getElementById('toolbarMath').hidden = object?.type !== 'math';
-    document.getElementById('selectionPlot').hidden = object?.type !== 'math';
+    var equation = object?.type === 'math' && !hasPdfText;
+    document.getElementById('selectionStudyActions').hidden = !(ink && !hasPdfText) && !equation;
+    document.getElementById('selectionReadMath').hidden = !ink || hasPdfText;
+    document.getElementById('selectionPlot').hidden = !equation;
+    document.getElementById('selectionDifferentiate').hidden = !equation;
     document.getElementById('selectionEdit').hidden = !object || !['math', 'graph', 'table', 'text'].includes(object.type) &&
       !(object.type === 'shape' && app.geometry);
     document.getElementById('selectionCopy').hidden = !hasSelection;
@@ -3955,7 +3994,8 @@ window.NotesReady = (async function () {
         plot.setAttribute('aria-label', 'Interactive graph for ' + spec.expression);
         readout.removeAttribute('aria-label');
         readout.dataset.pointLabel = '';
-        readout.textContent = tracing ? 'Trace on' : spec.hoverInspect ? 'Hover to inspect' : 'Drag to pan';
+        var inspectHint = matchMedia('(hover: hover)').matches ? 'Hover to inspect' : 'Tap to inspect';
+        readout.textContent = tracing ? 'Trace on' : spec.hoverInspect ? inspectHint : 'Drag to pan';
       }
     }
 
@@ -4782,7 +4822,7 @@ window.NotesReady = (async function () {
     item.toggle.setAttribute('aria-expanded', String(open)); item.toggle.classList.toggle('is-open', open);
   }
 
-  function openMathActions(equation, anchor) {
+  function openMathActions(equation, anchor, initialAction) {
     if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openMathActions.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     studyHeading('Maths actions', true);
     var noteId = currentNote().id;
@@ -4920,7 +4960,7 @@ window.NotesReady = (async function () {
     samplePreview.className = 'math-action-samples';
     resultCard.append(heading, preview, fields.samples.parentElement, samplePreview);
     studyBody.appendChild(resultCard);
-    var feedback = studyFeedback(resultCard), chosen, result, timer, revealNext = false;
+    var feedback = studyFeedback(resultCard), chosen = initialAction, result, timer, revealNext = false;
     var copyResult = document.createElement('button');
     copyResult.type = 'button'; copyResult.className = 'quiet-button result-copy';
     copyResult.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy LaTeX</span>';
@@ -5138,7 +5178,7 @@ window.NotesReady = (async function () {
         compute();
       });
     });
-    updateControls('calculate');
+    updateControls(chosen || 'calculate');
     compute();
     source.focus({ preventScroll: true });
   }
@@ -7772,7 +7812,7 @@ window.NotesReady = (async function () {
     return recogniseSelectedInk(false);
   }
 
-  function openConversion(forMathAction, forcedMode) {
+  function openConversion(startWithMaths, forcedMode) {
     if (!window.math) { var args = arguments; MathpadEngine.load().then(function () { openConversion.apply(null, args); }).catch(function () { showToast('Maths tools could not load. Check your connection and try again.'); }); return; }
     var pdf = selectedPdfText();
     if (pdf) { openPdfConversion(pdf, forcedMode); return; }
@@ -7789,7 +7829,7 @@ window.NotesReady = (async function () {
       return;
     }
     function reading(output) { return { value: '', candidates: [], started: false, running: false, edited: false, output: output }; }
-    convertMode = forcedMode || (forMathAction ? 'math' : app.autoRecognition ? 'auto' : app.recognitionPreference);
+    convertMode = forcedMode || (startWithMaths ? 'math' : app.autoRecognition ? 'auto' : app.recognitionPreference);
     inkDraft = { noteId: currentNote().id, strokeIds: allStrokes.map(function (stroke) { return stroke.id; }), readStrokes: strokes, ignoredCount: split.ignored.length,
       box: { x: x, y: y, w: w, h: h }, endsWithCross: inkEndsWithCross(strokes), justEquals: inkLooksLikeEquals(strokes),
       endsWithUpright: inkEndsWithUpright(strokes), endsWithBang: inkEndsWithBang(strokes), hasTheta: inkHasTheta(strokes),
@@ -9581,6 +9621,12 @@ window.NotesReady = (async function () {
   document.getElementById('defaultLayout').addEventListener('change', function (event) { app.defaultLayout = event.target.value; savePreferences(); });
   document.getElementById('defaultFont').addEventListener('change', function (event) { app.font = event.target.value; savePreferences(); });
   document.getElementById('topSettings').addEventListener('click', openSettings);
+  document.getElementById('openSaveSettings').addEventListener('click', function () {
+    openSettings();
+    var account = document.querySelector('[data-settings="account"]');
+    account.click();
+    account.focus({ preventScroll: true });
+  });
   document.getElementById('backupFromSettings').addEventListener('click', backupNotes);
   document.getElementById('gridDivisions').addEventListener('change', function (event) {
     app.gridDivisions = window.MathpadPaperGrid.divisions(Number(event.target.value));
@@ -9633,6 +9679,11 @@ window.NotesReady = (async function () {
   });
   document.getElementById('toolbarDelete').addEventListener('click', deleteSelection);
   document.getElementById('toolbarConvert').addEventListener('click', function () { openConversion(); });
+  document.getElementById('selectionReadMath').addEventListener('click', function () { openConversion(true); });
+  document.getElementById('selectionDifferentiate').addEventListener('click', function () {
+    var object = singleSelectedObject();
+    if (object?.type === 'math') openMathActions(object, objectBounds(object), 'differentiate');
+  });
   document.getElementById('selectionPlot').addEventListener('click', function () {
     var object = singleSelectedObject();
     if (object?.type === 'math') plotEquation(object);
@@ -10584,7 +10635,7 @@ window.NotesReady = (async function () {
   }
   studio=window.NotesStudio.mount({
     app:app,prefs:studioPrefs,icon:makeIcon,disposeSelection:clearPdfTextSelection,current:currentNote,name:noteName,date:formatDate,
-    folders:readFolders,folder:function(){openFolderDialog(null);},renameFolder:function(folder){openFolderDialog(folder);},deleteFolderNamed:deleteFolderNamed,folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,
+    folders:readFolders,folder:function(){openFolderDialog(null);},renameFolder:function(folder){openFolderDialog(folder);},deleteFolderNamed:deleteFolderNamed,folderOptions:function(el){renderFolderControls();pickPanel(el,document.getElementById('folderMenu'));},menuNote:menuNote,settings:openSettings,save:saveSoon,saveMany:saveManySoon,make:makeNote,makeSample:makeSampleNote,
     archives:archiveEntries,restore:restoreArchive,purge:purgeArchive,deleteNotes:deleteNotes,thumbnail:thumbnail,fill:fillAt,point:function(e){return getPoint(e,null,true);},
     toast:showToast,confirm:confirmAction,savePen:savePreferences,setColour:setColor,displayColour:function(c){return inkForPaper(c,inkPreviewUsesDarkPaper());},
     noteOptions:function(n,el){closePanel();app.noteMenuId=n.id;updateNoteMenu();openPanel(el,document.getElementById('noteMenu'),{});},

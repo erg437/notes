@@ -346,11 +346,13 @@
     .workspace .page-intro > span { display: none; }
   }
 
-  /* ---- library header: buttons never wrap; Import becomes an icon where space is short ---- */
+  /* Keep both library actions labelled when they have their own row on phones. */
   .gallery-create .folio-button { white-space: nowrap; }
-  @media (max-width: 1100px) {
+  @media (min-width: 561px) and (max-width: 1100px) {
     #galleryImport > span { display: none; }
     #galleryImport { width: var(--ctl-md); padding: 0; }
+  }
+  @media (max-width: 1100px) {
     .gallery-mast h1 { font-size: clamp(2.4rem, 5.2vw, 3.6rem); white-space: nowrap; }
   }
 
